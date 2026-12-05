@@ -195,6 +195,7 @@ select.field { appearance: auto; }
 .cal .c.on { background: var(--hero-bg); border-color: var(--hero-bg); }
 .cal .c.hab::after { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--plate); right: 3px; bottom: 3px; }
 .cal .c.future { opacity: .35; }
+.cal .c.bm { box-shadow: inset 0 0 0 2px var(--plate); }
 .cal .c.today { outline: 2px solid var(--ink); outline-offset: 1px; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -471,6 +472,36 @@ const EX = {
     how: ["Lower your chest to the bench.", "Push back up.", "Over the weeks, use a lower surface to make it harder."],
     avoid: ["Hips sagging.", "Elbows flared straight out."],
     alts: ["chest_press", "db_bench"] },
+  hip_adduction: { name: "Hip adduction machine (inner thighs)", area: "Legs", unit: "kg", inc: 5,
+    setup: ["Sit with your back against the pad and the knee pads on the inside of your knees.", "Set the start position so you feel a light stretch in your inner thighs, not a strain."],
+    how: ["Squeeze your knees together in a smooth movement.", "Pause for a second.", "Let them open slowly back to the start."],
+    avoid: ["Letting the weight snap your legs open.", "Starting so wide that it pulls at your groin."],
+    alts: ["hip_abduction"] },
+  hip_abduction: { name: "Hip abduction machine (outer hips)", area: "Legs", unit: "kg", inc: 5,
+    setup: ["Sit with your back against the pad and the knee pads on the outside of your knees.", "Start with your knees together."],
+    how: ["Push your knees apart as far as is comfortable.", "Pause for a second.", "Bring them back together slowly."],
+    avoid: ["Rocking your body to move the weight.", "Letting the stack slam between reps."],
+    alts: ["hip_adduction"] },
+  calf_raise: { name: "Calf raise (seated calf machine or leg press)", area: "Legs", unit: "kg", inc: 5,
+    setup: ["Seated calf machine: balls of your feet on the step, pad snug on your lower thighs.", "On the leg press: only the balls of your feet on the bottom edge of the platform, knees almost straight but not locked. Keep the safety handles locked."],
+    how: ["Let your heels drop slowly for a full stretch.", "Push up onto your toes as high as you can.", "Pause at the top for a second, then lower slowly."],
+    avoid: ["Bouncing out of the bottom.", "Half reps. The full stretch is what protects your Achilles."],
+    alts: ["leg_press"] },
+  face_pull: { name: "Cable face pull", area: "Shoulders", unit: "kg", inc: 2.5,
+    setup: ["Attach a rope to the cable at about forehead height.", "Grab the rope ends with thumbs pointing back toward you and step back until your arms are straight."],
+    how: ["Pull the rope toward your face, splitting the ends apart beside your ears.", "Finish with your elbows high and your hands level with or above your elbows.", "Return slowly."],
+    avoid: ["Leaning back to pull with your body.", "Going heavy. This is a light, controlled exercise for shoulder health."],
+    alts: ["machine_row"] },
+  cable_external_rotation: { name: "Cable external rotation", area: "Shoulders", unit: "kg", inc: 2.5, side: true, rng: [12, 15],
+    setup: ["Set a handle at elbow height.", "Stand side-on with the machine on your non-working side. Hold the handle with your elbow bent at 90° and tucked against your side; a rolled towel between elbow and ribs helps."],
+    how: ["Rotate your forearm outward, away from your stomach, keeping your elbow pinned.", "Return slowly. Do all reps, then switch sides."],
+    avoid: ["Letting your elbow drift away from your side.", "Using more than a light weight. Small muscles, slow reps."],
+    alts: ["face_pull"] },
+  cable_woodchop: { name: "Cable woodchop", area: "Core", unit: "kg", inc: 2.5, side: true, rng: [10, 12],
+    setup: ["Set a handle at about shoulder height.", "Stand side-on, feet wider than your shoulders, and hold the handle with both hands."],
+    how: ["Pull the handle down and across your body toward the opposite knee, turning from your hips and chest.", "Let your back foot pivot like on a smash.", "Return slowly. Do all reps, then face the other way."],
+    avoid: ["Pulling with only your arms.", "Rounding your lower back at the bottom."],
+    alts: ["pallof_press"] },
   lateral_raise: { name: "Lateral raise machine", area: "Shoulders", unit: "kg", inc: 2.5,
     setup: ["Set the seat so your shoulders line up with the machine's pivot points.", "Sit tall with your chest against the pad and the arm pads resting on the outside of your upper arms."],
     how: ["Raise your arms out to the sides until your elbows reach shoulder height.", "Pause for a second.", "Lower slowly, keeping a little tension at the bottom."],
@@ -541,18 +572,26 @@ const AREAS = ["Legs", "Chest", "Back", "Shoulders", "Arms", "Core", "Cardio"];
 
 const PROGRAM = {
   1: {
-    A: [["leg_press", 3, 10, 12], ["chest_press", 3, 10, 12], ["seated_row", 3, 10, 12], ["leg_curl", 2, 10, 15], ["cable_curl", 2, 10, 15], ["triceps_pushdown", 2, 10, 15], ["ab_crunch_machine", 2, 10, 15]],
-    B: [["lat_pulldown", 3, 10, 12], ["leg_press", 3, 10, 12], ["shoulder_press", 3, 10, 12], ["leg_curl", 2, 10, 15], ["cable_curl", 2, 10, 15], ["triceps_pushdown", 2, 10, 15], ["pallof_press", 2, 10, 12]],
+    A: [["leg_press", 3, 10, 12], ["leg_curl", 3, 10, 15], ["chest_press", 3, 10, 12], ["hip_adduction", 2, 12, 15], ["calf_raise", 3, 12, 15], ["pallof_press", 2, 10, 12]],
+    B: [["lat_pulldown", 3, 10, 12], ["shoulder_press", 3, 10, 12], ["seated_row", 3, 10, 12], ["face_pull", 2, 12, 15], ["cable_external_rotation", 2, 12, 15], ["cable_curl", 2, 10, 15], ["triceps_pushdown", 2, 10, 15]],
+    C: [["leg_press", 3, 10, 12], ["leg_extension", 2, 12, 15], ["hip_abduction", 2, 12, 15], ["chest_press", 3, 10, 12], ["seated_row", 3, 10, 12], ["calf_raise", 2, 12, 15], ["cable_woodchop", 2, 10, 12]],
   },
   2: {
-    A: [["leg_press", 3, 8, 12], ["db_bench", 3, 8, 12], ["seated_row", 3, 10, 12], ["db_rdl", 3, 8, 12], ["cable_curl", 2, 10, 15], ["triceps_pushdown", 2, 10, 15], ["ab_crunch_machine", 2, 10, 15]],
-    B: [["goblet_squat", 3, 8, 12], ["lat_pulldown", 3, 10, 12], ["db_shoulder_press", 3, 8, 12], ["leg_curl", 2, 10, 15], ["lateral_raise", 2, 12, 15], ["cable_curl", 2, 10, 15], ["triceps_pushdown", 2, 10, 15], ["pallof_press", 2, 10, 12]],
+    A: [["leg_press", 3, 8, 12], ["leg_curl", 3, 10, 15], ["chest_press", 3, 8, 12], ["hip_adduction", 2, 12, 15], ["calf_raise", 3, 12, 15], ["pallof_press", 2, 10, 12]],
+    B: [["lat_pulldown", 3, 8, 12], ["shoulder_press", 3, 8, 12], ["seated_row", 3, 8, 12], ["face_pull", 2, 12, 15], ["cable_external_rotation", 2, 12, 15], ["cable_curl", 2, 10, 15], ["triceps_pushdown", 2, 10, 15]],
+    C: [["leg_press", 3, 8, 12], ["leg_extension", 2, 12, 15], ["hip_abduction", 2, 12, 15], ["chest_press", 3, 8, 12], ["seated_row", 3, 8, 12], ["calf_raise", 2, 12, 15], ["cable_woodchop", 2, 10, 12]],
   },
 };
 const SLOTS = new Set(Object.values(PROGRAM).flatMap(p => Object.values(p).flatMap(s => s.map(x => x[0]))));
-const PHASES = { 1: "Learn the machines", 2: "Add dumbbells", 3: "Build" };
+const PHASES = { 1: "Learn the machines", 2: "Get stronger", 3: "Build" };
+const FIN = {
+  intervals: { title: "Rally intervals", min: 10, text: "Bike or rower: 10 s hard, 20 s easy, like a rally and the break after it. Skip it if you're playing badminton within a day." },
+  steady: { title: "Steady cardio", min: 20, text: "15–20 min incline walk, bike or elliptical at a pace where you can still talk in short sentences." },
+};
+const FIN_FOR = { A: "intervals", B: "steady", C: "intervals" };
+const finFor = s => FIN[FIN_FOR[s] || "steady"];
+function intervalRounds() { return Math.min(15, 6 + doneWorkouts().filter(w => w.cardio && w.cardio.rounds).length); }
 const WARMUP = "5 min on the bike or treadmill, easy pace";
-const FINISHER = "10–15 min incline walk: 6–10% incline, about 5 km/h";
 const HABITS = [
   ["protein", "Protein at every meal", "A palm-sized portion or more: chicken, fish, eggs, Greek yogurt, beans"],
   ["veg", "Half your plate vegetables", "Fills you up for very few calories"],
@@ -655,13 +694,13 @@ function phaseNo() {
   const n = doneWorkouts().length;
   return n < 12 ? 1 : n < 24 ? 2 : 3;
 }
-function sessionMinutes(items) {
+function sessionMinutes(items, s) {
   let sec = 0;
   for (const it of items) {
     const e = EX[it.ex], sets = Array.isArray(it.sets) ? it.sets.length : it.sets, work = e.side ? 75 : 40;
     sec += sets * work + (sets - 1) * restFor(it.ex) + 90;
   }
-  return roundTo(sec / 60 + 5 + 12, 5);
+  return roundTo(sec / 60 + 5 + finFor(s).min, 5);
 }
 function introOn() { return (!P() || !P().phase || P().phase === "auto") && doneWorkouts().length < 2; }
 function deloadOn() { return !!(P() && P().deloadUntil && today() <= P().deloadUntil); }
@@ -688,7 +727,12 @@ const rangeStr = (e, lo, hi) => e.unit === "s" ? `${lo}–${hi} s` : `${lo}–${
 
 function doneWorkouts() { return Object.values(S.workouts).filter(w => w && w.status === "done").sort((a, b) => (a.date + (a.startedAt || 0)).localeCompare(b.date + (b.startedAt || 0))); }
 function activeWorkout() { return Object.values(S.workouts).find(w => w && w.status === "active") || null; }
-function nextSession() { const d = doneWorkouts(); return !d.length ? "A" : d[d.length - 1].session === "A" ? "B" : "A"; }
+function sessionKeys() { return Object.keys(PROGRAM[Math.min(phaseNo(), 2)]); }
+function nextSession() {
+  const keys = sessionKeys(), d = doneWorkouts();
+  if (!d.length) return keys[0];
+  return keys[(keys.indexOf(d[d.length - 1].session) + 1) % keys.length];
+}
 function history(ex) {
   const out = [];
   for (const w of doneWorkouts().reverse()) for (const it of w.items || []) {
@@ -792,7 +836,7 @@ function renderToday() {
   const title = aw ? `Session ${aw.session} in progress` : doneToday ? "Workout done today" : !doneWorkouts().length ? "Your first workout" : `Session ${nextSession()} is next`;
   const head = `<div class="head"><div class="eyebrow">${esc(parseYmd(D).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</div><h1>${title}</h1></div>
     <div class="card hero"><div class="between"><h3>This week</h3><span class="pill ${n >= 3 ? "good" : "blue"}">${n} of 3 workouts</span></div><div class="week">${days}</div></div>`;
-  el.innerHTML = head + (aw ? activeHTML(aw) + weighHTML() + basicsHTML() : previewHTML(doneToday) + weighHTML() + basicsHTML());
+  el.innerHTML = head + (aw ? activeHTML(aw) + weighHTML() + basicsHTML() : previewHTML(doneToday) + weighHTML() + basicsHTML() + badmintonHTML());
 }
 function previewHTML(doneToday) {
   const s = nextSession(), ph = phaseNo(), items = programFor(ph, s);
@@ -803,20 +847,20 @@ function previewHTML(doneToday) {
       : `<span class="plate none">${sg.target ? sg.target + " " + unitLabel(e) : ""}</span>`;
     return `<li><span><button class="link" data-act="guide" data-ex="${it.ex}">${esc(e.name)}</button> <span class="muted small">${it.sets} × ${rangeStr(e, it.lo, it.hi)}</span></span>${right}${sg.up ? `<span class="sub good">${esc(sg.note)}</span>` : ""}</li>`;
   }).join("");
-  const other = s === "A" ? "B" : "A";
+  const others = sessionKeys().filter(k => k !== s), fin = finFor(s);
   return `<div class="card">
     ${doneToday ? `<p class="muted">Nice work today. Rest tomorrow and get your steps in. Here's your next session.</p>` : ""}
-    <div class="between"><h2>Session ${s}</h2><span class="muted small">about ${sessionMinutes(items)} min</span></div>
+    <div class="between"><h2>Session ${s}</h2><span class="muted small">about ${sessionMinutes(items, s)} min</span></div>
     ${introOn() ? `<p class="pill blue">${doneWorkouts().length ? "One more intro workout" : "Intro workout 1 of 2"}: 2 sets each, light weights</p>
       <p class="small muted">The goal is to learn the machines and leave feeling good, not wrecked. Full sessions start from workout 3.</p>` : ""}
     ${deloadOn() ? `<p class="pill warn">Easy week until ${fmtDate(P().deloadUntil)}: fewer sets, lighter weights</p>` : ""}
     <ul class="plan">
       <li><span>Warm-up</span><span class="muted small">5 min</span><span class="sub">${WARMUP}</span></li>
       ${rows}
-      <li><span>Finisher: incline walk</span><span class="muted small">10–15 min</span><span class="sub">${FINISHER}</span></li>
+      <li><span>Finisher: ${fin.title.toLowerCase()}</span><span class="muted small">${FIN_FOR[s] === "intervals" ? `${intervalRounds()} rounds` : "15–20 min"}</span><span class="sub">${fin.text}</span></li>
     </ul>
-    <div class="row"><button class="btn" data-act="start" data-s="${s}">Start session ${s}</button><button class="btn ghost" data-act="start" data-s="${other}">Do ${other} instead</button></div>
-    <button class="link small" data-tab="machines">See the whole plan: both sessions, every phase, how-to for each exercise</button>
+    <div class="row"><button class="btn" data-act="start" data-s="${s}">Start session ${s}</button>${others.map(k => `<button class="btn ghost sm" data-act="start" data-s="${k}">Do ${k} instead</button>`).join("")}</div>
+    <button class="link small" data-tab="machines">See the whole plan: all three sessions, every phase, how-to for each exercise</button>
   </div>`;
 }
 const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -861,7 +905,8 @@ function activeHTML(w) {
     <div class="row"><span class="small muted">Start a rest timer:</span>${[60, 90, 120, 180].map(v => `<button class="chip" data-act="rest-go" data-v="${v}">${mmss(v)}</button>`).join("")}</div>
     <label class="check"><input type="checkbox" data-act="cardio" data-k="warmup" ${c.warmup ? "checked" : ""}><span>Warm-up done<small>${WARMUP}</small></span></label>
     ${items}
-    <label class="check"><input type="checkbox" data-act="cardio" data-k="finisher" ${c.finisher ? "checked" : ""}><span>Incline walk done<small>${FINISHER}</small></span></label>
+    <label class="check"><input type="checkbox" data-act="cardio" data-k="finisher" ${c.finisher ? "checked" : ""}><span>${finFor(w.session).title} done<small>${finFor(w.session).text}</small></span></label>
+    ${FIN_FOR[w.session] === "intervals" && !c.finisher ? `<button class="btn ghost block" data-act="iv-start">${T.iv ? "Stop interval timer" : `Start interval timer · ${intervalRounds()} × (10 s hard, 20 s easy)`}</button>` : ""}
     <button class="btn block" data-act="finish">Finish workout</button>
     <button class="btn danger sm" data-act="discard">${S.confirmDiscard ? "Tap again to delete this workout" : "Discard workout"}</button>
   </div>`;
@@ -894,6 +939,13 @@ function basicsHTML() {
     </div>
     <div>${checks}</div>${count}
   </div>`;
+}
+function badmintonHTML() {
+  const D = today(), h = S.habits[D] || {}, mon = mondayOf(D);
+  let week = 0; for (let i = 0; i < 7; i++) { const x = S.habits[addDays(mon, i)]; if (x && x.badminton) week += x.badminton; }
+  return `<div class="card"><div class="between"><h3>Badminton</h3><span class="muted small">${h.badminton ? `${h.badminton} min today` : week ? `${week} min this week` : ""}</span></div>
+    <form class="inline-form" data-form="badminton"><input class="field" id="bm" data-draft inputmode="numeric" aria-label="Minutes of badminton today" placeholder="Minutes played today" value="${esc(dv("bm", h.badminton || ""))}"><button class="btn ghost">${h.badminton ? "Update" : "Save"}</button></form>
+    <p class="small muted">A hard 1–2 hours burns roughly 500–900 kcal at your size. Add some carbs and protein that day, but don't eat it all back.</p></div>`;
 }
 function setupHTML() {
   const sex = S.draft.sex || "m";
@@ -1270,12 +1322,12 @@ function calendarHTML() {
     cells += `<span class="wk">${fmtDate(ws)}</span>`;
     for (let i = 0; i < 7; i++) {
       const d = addDays(ws, i);
-      const cls = ["c", done.has(d) && "on", habitsDoneOn(d) >= 4 && "hab", d > D && "future", d === D && "today", d < P().startDate && "future"].filter(Boolean).join(" ");
+      const cls = ["c", done.has(d) && "on", habitsDoneOn(d) >= 4 && "hab", S.habits[d] && S.habits[d].badminton && "bm", d > D && "future", d === D && "today", d < P().startDate && "future"].filter(Boolean).join(" ");
       cells += `<span class="${cls}" title="${fmtDate(d, { weekday: "short", day: "numeric", month: "short" })}"></span>`;
     }
   }
   return `<div class="card"><div class="between"><h2>Consistency</h2><span class="muted small">last 8 weeks</span></div><div class="cal">${cells}</div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>workout</span><span><i style="background:var(--plate);border-radius:50%;width:8px;height:8px"></i>4+ daily basics</span></div></div>`;
+    <div class="legend"><span><i style="background:var(--accent)"></i>workout</span><span><i style="background:var(--plate);border-radius:50%;width:8px;height:8px"></i>4+ daily basics</span><span><i style="box-shadow:inset 0 0 0 2px var(--plate)"></i>badminton</span></div></div>`;
 }
 function waistHTML() {
   const list = Object.values(S.waist).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
@@ -1342,8 +1394,8 @@ function checkinHTML() {
 /* Plan */
 const PHASE_INFO = {
   1: ["Phase 1", "Learn the machines", "Your first 12 workouts, about 4 weeks. Machines and cables only, so you can learn each movement safely and find your starting weights. 2–3 sets per exercise."],
-  2: ["Phase 2", "Add dumbbells", "Workouts 13–24. Goblet squat, dumbbell bench press, Romanian deadlift and dumbbell shoulder press join in, plus lateral raises for wider shoulders. Most exercises go to 3 sets."],
-  3: ["Phase 3", "Build", "Workout 25 on. Same exercises as phase 2, with a third set on arms. Keep adding weight whenever you reach the top of the rep range."],
+  2: ["Phase 2", "Get stronger", "Workouts 13–24. Same machines, heavier: the big lifts move to 8–12 reps, and the rally intervals keep growing toward 15 rounds."],
+  3: ["Phase 3", "Build", "Workout 25 on. Same exercises as phase 2, with a third set on arms. When you're ready for standing moves, lunges and step-ups are the most badminton-specific upgrade: ask the coach to swap them in."],
 };
 const domId = k => k.replace(/[^a-z0-9]/gi, "-");
 function guideBody(id, scope) {
@@ -1369,14 +1421,17 @@ function planSessionHTML(ph, s) {
     const sub = `${it.sets} × ${rangeStr(e, it.lo, it.hi)} · ${e.area}${it.ex !== it.slot ? ` · replaces ${esc(EX[it.slot].name)}` : ""}`;
     return guideRow(`p${ph}${s}${k}-${it.ex}`, it.ex, `${k + 1}. ${esc(e.name)}`, sub, right);
   }).join("");
-  return `<div class="card"><div class="between"><h2>Session ${s}</h2><span class="muted small">about ${sessionMinutes(programFor(ph, s))} min</span></div>
-    <div>${guideRow(`p${ph}${s}w-bike`, "bike", "Warm-up", WARMUP)}${rows}${guideRow(`p${ph}${s}f-treadmill`, "treadmill", "Finisher: incline walk", FINISHER)}</div></div>`;
+  const fin = finFor(s), focus = { A: "Legs and court stamina", B: "Upper body and shoulder care", C: "Full body and court stamina" }[s] || "";
+  return `<div class="card"><div class="between"><h2>Session ${s}</h2><span class="muted small">about ${sessionMinutes(programFor(ph, s), s)} min</span></div>
+    ${focus ? `<p class="small muted">${focus}</p>` : ""}
+    <div>${guideRow(`p${ph}${s}w-bike`, "bike", "Warm-up", WARMUP)}${rows}${guideRow(`p${ph}${s}f-${FIN_FOR[s]}`, FIN_FOR[s] === "intervals" ? "bike" : "treadmill", `Finisher: ${fin.title.toLowerCase()}`, fin.text)}</div></div>`;
 }
 function rhythmHTML() {
   const wk = (label, days) => `<span class="wk">${label}</span>` + days.map(d => `<span class="rh${d ? " on" : ""}">${d || ""}</span>`).join("");
   return `<div class="rhythm"><span></span>${["M", "T", "W", "T", "F", "S", "S"].map(d => `<span class="h">${d}</span>`).join("")}
-    ${wk("Week 1", ["A", "", "B", "", "A", "", ""])}${wk("Week 2", ["B", "", "A", "", "B", "", ""])}</div>
-    <p class="small muted">Any 3 days with a rest day in between works. Sessions alternate, so the Today tab always shows which one is next.</p>
+    ${wk("Example", ["A", "", "B", "", "C", "", ""])}</div>
+    <p class="small muted">Any 3 days with a rest day in between works. Sessions go A, B, C in order, so the Today tab always shows which one is next.</p>
+    <p class="small muted"><b>Badminton days:</b> play on any free day. Badminton is great interval training on its own, so if you play within a day of an A or C session, swap that session's rally intervals for 10 min easy.</p>
     <p class="small muted"><b>Want to use the gym more?</b> On one or two rest days, an optional 30–40 min easy incline walk or bike burns extra calories without getting in the way of recovery. Otherwise just hit your steps.</p>`;
 }
 function renderMachines() {
@@ -1395,7 +1450,7 @@ function renderMachines() {
     <div class="card"><h2>Phase ${ph}: ${PHASE_INFO[ph][1]}</h2><p class="small muted">${PHASE_INFO[ph][2]}</p>
       ${rhythmHTML()}
       <button class="link small" data-act="why">Why this plan works, and the research behind it</button></div>
-    ${planSessionHTML(ph, "A")}${planSessionHTML(ph, "B")}
+    ${sessionKeys().map(k => planSessionHTML(ph, k)).join("")}
     <div class="card"><h3>Before your first visit</h3><ul class="small">
       <li>Tap each exercise above and watch a video or two. Knowing the movement before you get there makes the first session much calmer.</li>
       <li>Go during staffed hours and ask the coach to show you the seat settings on the leg press, chest press and lat pulldown. Ask if your club does a free intro session.</li>
@@ -1431,7 +1486,7 @@ function coachRules() {
   return `You are the coach inside Baron's Fit Log, a gym, food and progress app for a complete beginner who trains 3 days a week at an Anytime Fitness club with a fat-loss goal.
 Be warm, direct and practical. Keep answers under 150 words unless asked for more. Plain text only: short paragraphs or a few "- " bullets, no headings, no tables, no markdown bold.
 Use the user's real data below and give concrete numbers (kg, reps, grams, steps, minutes).
-Training approach: full-body sessions A and B alternating, machines first (phase 1, the first 12 workouts), dumbbells from workout 13. The first 2 workouts are a light intro with 2 sets each. Double progression: add weight once every set reaches the top of the rep range. Sets end with about 2 good reps left (no training to failure). Rest 90 s between sets, 60 s for arms and core. The user prefers machines and cables over floor exercises.
+Training approach: three sessions A, B, C in rotation, built around recreational badminton (plays about once every 1-2 weeks; wants better on-court stamina and fat loss). Machines and cables only for now, at the user's request; no free-weight or floor exercises unless they ask. A = legs + rally intervals, B = upper body + shoulder care + steady cardio, C = full body + rally intervals. Rally intervals are 10 s hard / 20 s easy on a bike or rower, starting at 6 rounds and adding one per interval session up to 15; skip them within a day of badminton. The first 2 workouts are a light intro with 2 sets each. Double progression: add weight once every set reaches the top of the rep range. Sets end with about 2 good reps left (no training to failure). Rest 90 s between sets, 60 s for arms and core. The user prefers machines and cables over floor exercises.
 Nutrition approach: a moderate deficit, the protein target, simple habits. Never suggest under 1,800 kcal for a man or 1,400 for a woman, crash diets, fat burners or skipping meals.
 Safety: you are not a doctor. For sharp pain, joint pain that lingers, chest pain, dizziness or numbness, tell them to stop that exercise and see a doctor or physiotherapist, and offer a pain-free alternative.
 ${sampleTools ? "You can change the plan with your tools. Only do that when the user asks for a change or agrees to one you suggested, then say exactly what you changed." : "You cannot change the plan yourself. Tell the user which button to use: Swap on an exercise, or Settings for targets."}`;
@@ -1448,7 +1503,7 @@ function coachContext() {
   L.push(`7-DAY AVERAGE: now ${a1 != null ? fmt1(a1) : "n/a"}, previous 7 days ${a0 != null ? fmt1(a0) : "n/a"}.`);
   const waist = Object.values(S.waist).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
   if (waist.length) L.push(`WAIST (cm): ${waist.map(w => `${w.date} ${w.cm}`).join(", ")}`);
-  for (const s of ["A", "B"]) L.push(`PROGRAM ${s}: ${programFor(ph, s).map(it => `${EX[it.ex].name} [slot ${it.slot}${it.ex !== it.slot ? `, swapped to ${it.ex}` : ""}] ${it.sets}x${it.lo}-${it.hi}${EX[it.ex].unit === "s" ? "s" : ""}`).join("; ")}`);
+  for (const s of sessionKeys()) L.push(`PROGRAM ${s}: ${programFor(ph, s).map(it => `${EX[it.ex].name} [slot ${it.slot}${it.ex !== it.slot ? `, swapped to ${it.ex}` : ""}] ${it.sets}x${it.lo}-${it.hi}${EX[it.ex].unit === "s" ? "s" : ""}`).join("; ")}`);
   L.push(`NEXT SESSION: ${nextSession()}.`);
   const aw = activeWorkout();
   const wline = w => `${w.date} ${w.session}${w.status === "active" ? " (in progress)" : ""}: ` + (w.items || []).map(it => {
@@ -1463,6 +1518,8 @@ function coachContext() {
   const td = tdee();
   L.push(`ENERGY: estimated maintenance (TDEE) about ${td.kcal} kcal/day (${td.src === "data" ? `from ${td.days} logged days and the weight trend` : "formula estimate"}); target ${p.kcal} kcal.`);
   L.push(`FOOD LOG, last 7 days: ${fdays.length ? fdays.map(d => { const t = foodTotals(d); return `${d} ${t.kcal} kcal/${t.protein} g protein`; }).join(", ") : "nothing logged"}`);
+  const bm = Array.from({ length: 14 }, (_, i) => addDays(D, -i)).filter(d => S.habits[d] && S.habits[d].badminton);
+  L.push(`BADMINTON, last 14 days: ${bm.length ? bm.map(d => `${d} ${S.habits[d].badminton} min`).join(", ") : "none logged"}`);
   L.push(`DAILY BASICS, last 7 days: ${HABITS.map(([k, l]) => `${l} ${last7.filter(d => S.habits[d] && S.habits[d][k]).length}/7`).join("; ")}`);
   const cis = Object.values(S.checkins).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date)).slice(-3);
   if (cis.length) L.push(`CHECK-INS: ${cis.map(c => `${c.date}: rate ${c.rate ?? "n/a"} kg/wk, sleep ${c.sleep}/5, energy ${c.energy}/5, soreness ${c.soreness}/5, hunger ${c.hunger}/5`).join(" | ")}`);
@@ -1480,7 +1537,7 @@ function applySwap(slot, alt) {
       if (it.slot !== slot || it.sets.some(s => s.done)) return;
       const ex = alt || slot, e = EX[ex];
       if (e.unit !== EX[it.ex].unit && e.rng) { it.lo = e.rng[0]; it.hi = e.rng[1]; }
-      else if (e.unit !== EX[it.ex].unit) { const base = PROGRAM[Math.min(phaseNo(), 2)]; const row = [...base.A, ...base.B].find(r => r[0] === slot); if (row) { it.lo = row[2]; it.hi = row[3]; } }
+      else if (e.unit !== EX[it.ex].unit) { const base = PROGRAM[Math.min(phaseNo(), 2)]; const row = Object.values(base).flat().find(r => r[0] === slot); if (row) { it.lo = row[2]; it.hi = row[3]; } }
       it.ex = ex; const sg = suggest(it); it.sets = it.sets.map(() => ({ kg: sg.kg, reps: null, done: false })); changed = true;
     });
     if (changed) put("workouts", w.id, w);
@@ -1603,9 +1660,40 @@ function startRest(sec, from = Date.now()) {
   $("#timer").hidden = false; tick();
 }
 function stopRest() { T.on = false; $("#timer").hidden = true; $("#timer").classList.remove("over"); }
+function startIntervals() {
+  const rounds = intervalRounds();
+  stopRest(); T.iv = { start: Date.now(), rounds, work: 10, rest: 20, prep: 5, phase: "" };
+  $("#timer").hidden = false; render(); tick();
+}
+function stopIntervals() { T.iv = null; $("#timer").hidden = true; $("#timer").classList.remove("over"); render(); }
+function finishIntervals() {
+  const rounds = T.iv.rounds; T.iv = null; $("#timer").hidden = true; $("#timer").classList.remove("over"); beep();
+  const w = clone(activeWorkout());
+  if (w) { w.cardio = { ...(w.cardio || {}), finisher: true, rounds }; put("workouts", w.id, w); }
+  toast(`Intervals done: ${rounds} rounds. Cool down with 2–3 min easy.`);
+}
+function tickIntervals(now) {
+  const iv = T.iv, el = (now - iv.start) / 1000, cyc = iv.work + iv.rest, box = $("#timer");
+  let phase, left, label;
+  if (el < iv.prep) { phase = "prep"; left = iv.prep - el; label = `Get ready · ${iv.rounds} rounds`; }
+  else {
+    const t = el - iv.prep, round = Math.floor(t / cyc) + 1;
+    if (round > iv.rounds) { finishIntervals(); return; }
+    const inWork = t % cyc < iv.work;
+    phase = (inWork ? "work" : "rest") + round; left = inWork ? iv.work - (t % cyc) : cyc - (t % cyc);
+    label = `${inWork ? "HARD" : "Easy"} · round ${round} of ${iv.rounds}`;
+    $("#timer-bar").style.width = `${Math.min(100, (t / (cyc * iv.rounds)) * 100)}%`;
+  }
+  $("#timer-t").textContent = mmss(Math.ceil(left));
+  $("#timer-l").textContent = label;
+  box.classList.toggle("over", phase.startsWith("work"));
+  if (iv.phase && iv.phase !== phase) beep();
+  iv.phase = phase;
+}
 function tick() {
   const now = Date.now();
-  if (T.on) {
+  if (T.iv) tickIntervals(now);
+  else if (T.on) {
     const el = Math.floor((now - T.start) / 1000), left = T.target - el, box = $("#timer");
     if (left > 0) {
       $("#timer-t").textContent = mmss(left); $("#timer-l").textContent = "Rest, then the next set";
@@ -1644,7 +1732,10 @@ async function keepAwake(on) {
 }
 
 const WHY = [
-  ["3 full-body days", "Every session trains legs, a push, a pull, arms and core, so each muscle works 1–2 times a week. When weekly sets are equal, how you spread them over the week makes little difference to muscle growth. Full-body days mean a missed session doesn't skip a muscle for a week."],
+  ["Built for badminton", "A rally lasts about 6–8 seconds with 11–15 seconds of rest, and roughly two-thirds of the energy comes from your aerobic system. So the plan trains both: short rally intervals twice a week, plus one steady cardio session."],
+  ["Intervals or steady cardio?", "For fat loss, both work about equally in studies of people with extra weight. Intervals are better practice for the stop-start pace of a match, so you get two interval sessions and one steady one."],
+  ["Injury-proofing", "Most badminton injuries are knees and ankles from lunging and landing, plus the shoulder from overhead shots. Leg press, leg curls, calf raises and the hip machines protect the lower body; face pulls and external rotations balance the shoulder muscles that smashing overdevelops."],
+  ["3 sessions, A, B and C", "Each session covers a mix of legs, upper body and core, so every muscle gets worked 1–2 times a week. When weekly sets are equal, how you spread them over the week makes little difference to muscle growth."],
   ["How many sets", "About 6–10 hard sets per muscle per week to start, rising in phases 2 and 3. Beginners make real gains on little volume. More sets keep helping with diminishing returns, so volume grows once the moves feel familiar."],
   ["Reps and effort", "8–15 reps, ending each set with about 2 good reps left. Light and heavy weights build similar muscle when the sets are hard, and going all the way to failure isn't needed."],
   ["Adding weight", "Hit the top of the rep range on every set and the weight goes up next time. Far too light (3+ reps over)? It jumps twice as far."],
@@ -1657,6 +1748,12 @@ const WHY = [
   ["Tracking", "Weigh daily, judge the weekly average, change calories only after 2 slow weeks. In trials, daily weighing led to more weight loss than weighing less often."],
 ];
 const WHY_SOURCES = [
+  ["https://pmc.ncbi.nlm.nih.gov/articles/PMC11897274", "Badminton match demands: rally and rest times, energy systems"],
+  ["https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10348806/", "Interval drills in badminton (2023)"],
+  ["https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6349321/", "HIIT vs moderate cardio in adults with overweight (meta-analysis)"],
+  ["https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5310862/", "Short-rest repeated-sprint training"],
+  ["https://pubmed.ncbi.nlm.nih.gov/37062162/", "Shoulder muscle imbalance and injury in badminton players"],
+  ["https://digibug.ugr.es/handle/10481/64168", "Injuries among amateur badminton players"],
   ["https://pubmed.ncbi.nlm.nih.gov/27102172/", "Training frequency and muscle growth (Schoenfeld et al., 2016)"],
   ["https://pubmed.ncbi.nlm.nih.gov/41343037/", "Weekly volume and frequency dose-response (Pelland et al., 2025)"],
   ["https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10933173/", "Minimal effective training for beginners (2024 review)"],
@@ -1697,8 +1794,8 @@ function dataTable(view) {
   }
   if (view === "waist") return { head: ["Date", "Waist (cm)"], rows: byDate(S.waist).map(w => [w.date, w.cm]) };
   if (view === "habits") return {
-    head: ["Date", "Protein each meal", "Half plate veg", "No sugary drinks", "Steps", "Sleep 7h+"],
-    rows: byDate(S.habits).map(h => [h.date, yn(h.protein), yn(h.veg), yn(h.drinks), yn(h.steps), yn(h.sleep)]),
+    head: ["Date", "Protein each meal", "Half plate veg", "No sugary drinks", "Steps", "Sleep 7h+", "Badminton (min)"],
+    rows: byDate(S.habits).map(h => [h.date, yn(h.protein), yn(h.veg), yn(h.drinks), yn(h.steps), yn(h.sleep), h.badminton || ""]),
   };
   if (view === "food") {
     const rows = [];
@@ -1851,7 +1948,10 @@ document.addEventListener("change", e => {
   if (act === "habit") {
     const D = today(); put("habits", D, { ...clone(S.habits[D] || { date: D }), date: D, [t.dataset.k]: t.checked });
   } else if (act === "cardio") {
-    const w = clone(activeWorkout()); if (!w) return; w.cardio = { ...(w.cardio || {}), [t.dataset.k]: t.checked }; put("workouts", w.id, w);
+    const w = clone(activeWorkout()); if (!w) return;
+    w.cardio = { ...(w.cardio || {}), [t.dataset.k]: t.checked };
+    if (t.dataset.k === "finisher" && FIN_FOR[w.session] === "intervals") { if (t.checked) w.cardio.rounds = intervalRounds(); else delete w.cardio.rounds; }
+    put("workouts", w.id, w);
   }
 });
 
@@ -1868,6 +1968,10 @@ document.addEventListener("submit", e => {
       saveProfile({ startKg: round1(v), kcal, startPending: false });
       toast(`Starting weight set to ${fmt1(v)} kg. Calories: ${thousands(kcal)} a day.`);
     } else toast("Weight saved");
+  } else if (kind === "badminton") {
+    const v = num($("#bm").value);
+    if (v == null || v < 0 || v > 600) { toast("Enter the minutes you played, like 90"); return; }
+    delete S.draft.bm; put("habits", D, { ...clone(S.habits[D] || {}), date: D, badminton: Math.round(v) || null }); toast(v ? `Badminton logged: ${Math.round(v)} min` : "Badminton cleared");
   } else if (kind === "waist") {
     const v = num($("#waist").value);
     if (!(v > 40 && v < 200)) { toast("Enter your waist in cm, like 104"); return; }
@@ -1924,8 +2028,9 @@ document.addEventListener("click", e => {
   else if (act === "settings") { if (P()) openSheet(settingsHTML()); }
   else if (act === "recalc") { const t = computeTargets({ ...P(), startKg: currentWeight() || P().startKg }); saveProfile(t); closeSheet(); toast(`Targets: ${thousands(t.kcal)} kcal, ${t.protein} g protein`); }
   else if (act === "end-deload") { saveProfile({ deloadUntil: null }); closeSheet(); toast("Easy week ended"); }
-  else if (act === "rest-add") { if (T.on) { const el = Math.ceil((Date.now() - T.start) / 1000); T.target = Math.max(T.target, el) + 30; T.beeped = false; tick(); } }
-  else if (act === "rest-skip") stopRest();
+  else if (act === "iv-start") { if (T.iv) stopIntervals(); else startIntervals(); }
+  else if (act === "rest-add") { if (T.on && !T.iv) { const el = Math.ceil((Date.now() - T.start) / 1000); T.target = Math.max(T.target, el) + 30; T.beeped = false; tick(); } }
+  else if (act === "rest-skip") { if (T.iv) stopIntervals(); else stopRest(); }
   else if (act === "rest-go") startRest(+b.dataset.v);
   else if (act === "hold") toggleHold(+b.dataset.i);
   else if (act === "why") openSheet(whyHTML());

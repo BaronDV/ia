@@ -14,10 +14,14 @@ Opened outside Claude, it falls back to saving in the browser's local storage.
 
 ## The plan it runs
 
-- Full-body sessions A and B, alternating, 3 days a week.
-- Phases advance by workouts completed, not calendar weeks: phase 1 (workouts 1–12) uses machines and cables, phase 2 (13–24) adds dumbbells, phase 3 adds a third set for arms. Phase 2 also adds lateral raises; lifting weights can be logged in kg or lb. The first 2 workouts are a light intro with 2 sets each.
-- Phase 1: A = leg press, chest press, seated row, leg curl, cable curl, triceps pushdown, ab crunch machine; B = lat pulldown, leg press, shoulder press, leg curl, cable curl, triceps pushdown, Pallof press. All machines and cables, no floor work.
-- Double progression: when every set hits the top of the rep range, the next session suggests more weight (twice the jump if every set beat it by 3+ reps).
-- Sets end about 2 reps short of failure; 90 s rest (60 s for arms and core). The rest timer counts up past zero and logs the break before each set; timed holds have their own stopwatch.
-- The first real weigh-in becomes the starting weight and recalculates calories.
-- Weekly check-in compares 7-day weight averages: two slow weeks (under 0.25 kg/week) lower calories by 150, and losing more than 1 kg/week raises them by 150.
+Built around recreational badminton (stamina, fat loss, injury-proofing), machines and cables only:
+
+- Three sessions in rotation, A → B → C, one each on any 3 non-consecutive days.
+  - A: legs and court stamina (leg press, leg curl, chest press, hip adduction, calf raise, Pallof press) + rally intervals.
+  - B: upper body and shoulder care (pulldown, shoulder press, row, face pull, cable external rotation, curl, pushdown) + steady cardio.
+  - C: full body and court stamina (leg press, leg extension, hip abduction, chest press, row, calf raise, woodchop) + rally intervals.
+- Rally intervals: 10 s hard / 20 s easy on a bike or rower, mirroring badminton's short rallies; start at 6 rounds and add one each interval session up to 15. A built-in timer runs them. Skip within a day of playing.
+- Phases advance by workouts completed (12 each); the first 2 workouts are a light intro with 2 sets each.
+- Double progression with weights in kg or lb; sets end about 2 reps short of failure; 90 s rest (60 s for arms and core).
+- Badminton minutes are logged on the Today tab and shown on the consistency calendar.
+- Weekly check-in compares 7-day weight averages and adjusts calories.
