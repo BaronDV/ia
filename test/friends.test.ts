@@ -106,3 +106,30 @@ it('delivers cheers, and allows one nudge a day', async () => {
   await api('POST', '/friends/seen', { as: ana.session, body: {} });
   expect(await inbox()).toEqual([]);
 });
+
+it('deletes an account and everything in it, and leaves the friend alone', async () => {
+  const { ana, ben } = await pair();
+  const { body } = await api('POST', '/resolutions', { as: ana.session, body: goal() });
+  await api('PUT', `/entries/${crypto.randomUUID()}`, { as: ana.session, body: { resolutionId: body.id, date: today(), amount: 5, note: '' } });
+  await api('POST', '/resolutions', { as: ben.session, body: goal() });
+  await api('POST', `/friends/${ana.id}/cheers`, { as: ben.session, body: { kind: 'cheer', message: 'Hi' } });
+
+  expect((await api('DELETE', '/auth/account', { as: ana.session, body: { confirm: 'yes' } })).status).toBe(400);
+  expect((await api('DELETE', '/auth/account', { as: ana.session, body: { confirm: 'delete' } })).status).toBe(200);
+  expect((await api('GET', '/state', { as: ana.session })).status).toBe(401);
+
+  const kept = await person('Cat');
+  const guest = await person('Dan');
+  await api('POST', '/friends/accept', { as: guest.session, body: { code: await invite(kept.session) } });
+  await api('DELETE', '/auth/account', { as: guest.session, body: { confirm: 'DELETE' } });
+
+  // Search every table for any trace of the two deleted accounts.
+  const tables = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'").all<{ name: string }>();
+  expect(tables.results.length).toBeGreaterThan(10);
+  for (const { name } of tables.results) {
+    const rows = JSON.stringify((await env.DB.prepare(`SELECT * FROM ${name}`).all()).results);
+    for (const { id } of [ana, guest]) expect(rows).not.toContain(id);
+  }
+  expect((await api('GET', '/state', { as: ben.session })).body.resolutions).toHaveLength(1);
+  expect(await seen(ben.session)).toEqual([]);
+});

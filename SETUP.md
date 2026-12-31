@@ -60,10 +60,10 @@ Keep it out of chats and out of this repository.
 2. Tap **Share**, then **Add to Home Screen**. If you don't see Share, tap **•••** first.
 3. Open **On Pace** from your Home Screen and create your account with the setup code.
 4. **Save the recovery code** in your notes or password manager. It's the way back in if Face ID isn't available.
+5. Turn on **reminders** when the app asks.
+6. In the app's **Settings**, choose **Send a test reminder** and lock your phone straight away. It should arrive about 5 seconds later.
 
 Create the account in the Home Screen app and not in Safari. iPhones keep the two separate, so you would have to sign in twice.
-
-6. Turn on **reminders** when the app asks, then send yourself a test from Settings. Close the app first to see it arrive on the lock screen.
 
 ## 6. Invite your friend
 

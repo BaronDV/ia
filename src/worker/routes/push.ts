@@ -53,12 +53,19 @@ push.delete('/subscription', async (c) => {
 });
 
 push.post('/test', async (c) => {
-  const sent = await notify(c.env.DB, c.var.user.id, {
-    title: 'Reminders are working',
-    body: "This is what they'll look like.",
-    url: '/',
-    tag: 'test',
-  });
-  if (!sent) throw new ApiError(502, 'push', "The test couldn't be delivered. Turn reminders off and on again, then retry.");
+  const { delay } = await body(c);
+  const seconds = typeof delay === 'number' ? Math.min(Math.max(delay, 0), 10) : 0;
+  const sending = (async () => {
+    if (seconds) await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    return notify(c.env.DB, c.var.user.id, {
+      title: 'Reminders are working',
+      body: "This is what they'll look like.",
+      url: '/',
+      tag: 'test',
+    });
+  })();
+  // Locking the phone drops the connection, and the test still has to go out.
+  c.executionCtx.waitUntil(sending);
+  if (!(await sending)) throw new ApiError(502, 'push', "The test couldn't be delivered. Turn reminders off and on again, then retry.");
   return c.json({ ok: true });
 });

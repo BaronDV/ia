@@ -177,6 +177,7 @@ export function FinishSignup({ code, onDone }: { code: string; onDone: () => voi
 
   return (
     <main className="welcome">
+      <h1>You're in</h1>
       {!savedCode ? (
         <RecoveryCode code={code} onDone={() => (passkeysSupported ? setSavedCode(true) : onDone())} />
       ) : (

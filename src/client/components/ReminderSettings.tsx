@@ -1,12 +1,33 @@
 import { useState } from 'react';
-import { messageOf, request } from '../api';
+import { messageOf, OfflineError, request } from '../api';
 import { turnOff, turnOn, useReminders } from '../notifications';
 import { change, showToast } from '../store';
 import { TimeSelect } from './ReminderFields';
 
+const TEST_DELAY = 5;
+
 export function ReminderSettings({ reviewTime }: { reviewTime: string | null }) {
   const state = useReminders();
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
+
+  /** Waits a few seconds, so there's time to lock the phone and see it arrive with the app closed. */
+  const sendTest = async () => {
+    let left = false;
+    const leave = () => void (left ||= document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', leave);
+    setTesting(true);
+    try {
+      await request('POST', '/push/test', { delay: TEST_DELAY });
+      showToast({ text: 'Test sent' });
+    } catch (error) {
+      // A locked phone drops the connection. The server sends the test anyway.
+      if (!(left && error instanceof OfflineError)) throw error;
+    } finally {
+      document.removeEventListener('visibilitychange', leave);
+      setTesting(false);
+    }
+  };
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -39,16 +60,11 @@ export function ReminderSettings({ reviewTime }: { reviewTime: string | null }) 
       {state === 'on' && (
         <>
           <div className="actions">
-            <button
-              type="button" disabled={busy}
-              onClick={() => void run(async () => {
-                await request('POST', '/push/test', {});
-                showToast({ text: 'Sent. It should arrive in a few seconds.' });
-              })}
-            >
-              Send a test reminder
+            <button type="button" disabled={busy} onClick={() => void run(sendTest)}>
+              {testing ? 'Lock your phone now…' : 'Send a test reminder'}
             </button>
           </div>
+          <small>The test arrives {TEST_DELAY} seconds after you tap, so you can lock your phone and watch for it.</small>
           <TimeSelect
             label="Sunday review"
             value={reviewTime}

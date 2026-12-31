@@ -121,6 +121,18 @@ export async function steps({ assert, BASE, phone, shot }) {
     await page.getByRole('heading', { name: 'Flat deposit' }).waitFor();
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('link', { name: 'Gym' }).click();
+    // Going back takes the browser a moment. A tab tapped in between has to win, and a double tap goes back once.
+    await page.getByRole('button', { name: 'Archive' }).waitFor();
+    await page.evaluate(() => {
+      const back = document.querySelector('[aria-label="Back"]');
+      back.click();
+      back.click();
+      document.querySelector('nav a[href="/settings"]').click();
+    });
+    await page.waitForTimeout(300);
+    assert.equal(new URL(page.url()).pathname, '/settings');
+    await page.goBack();
+    await page.getByRole('link', { name: 'Gym' }).click();
     await page.getByRole('button', { name: 'Archive' }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: 'Gym' }).click();
@@ -205,6 +217,8 @@ export async function steps({ assert, BASE, phone, shot }) {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await page.getByRole('button', { name: 'Log an entry' }).waitFor();
     await page.getByRole('link', { name: 'Friends' }).click();
+    await page.getByRole('button', { name: 'Invite a friend' }).waitFor();
+    await page.waitForTimeout(300);
     await shot(page, '16-no-friends');
     await page.getByRole('button', { name: 'Invite a friend' }).click();
     await page.getByRole('button', { name: 'Create invite' }).click();
@@ -248,6 +262,44 @@ export async function steps({ assert, BASE, phone, shot }) {
     await page.getByText('Keep it going!').waitFor({ state: 'detached' });
   });
 
+  await step("a resolution that hasn't started waits quietly", async () => {
+    const id = [];
+    for (const changes of [{ title: 'Practise Spanish', category: 'learning' }, { title: 'Run 500 km', kind: 'total', target: 500, unit: 'km', step: 5 }]) {
+      id.push((await call(page, 'POST', '/resolutions', resolution({ ...changes, startDate: day(1) }))).id);
+    }
+    await page.goto(BASE);
+    await page.getByText('Starts tomorrow').first().waitFor();
+    assert.equal(await page.getByRole('button', { name: /Practise Spanish|Run 500 km/ }).count(), 0);
+    await shot(page, '26-tomorrow');
+    await page.getByRole('link', { name: 'Run 500 km' }).click();
+    await page.getByText(/^Logging opens on/).waitFor();
+    for (const one of id) await call(page, 'DELETE', `/resolutions/${one}`);
+  });
+
+  await step('the year and pace views, in light and dark', async () => {
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(BASE);
+      await page.getByRole('heading', { name: 'Gym' }).waitFor();
+      await shot(page, `21-today-${colorScheme}`);
+      await page.getByRole('link', { name: 'Read 24 books' }).click();
+      await page.getByRole('slider').press('PageUp');
+      await page.getByText(/^\w+ \d+: 4$/).waitFor();
+      await shot(page, `22-pace-${colorScheme}`);
+      await page.getByRole('button', { name: 'Back' }).click();
+      await page.getByRole('link', { name: 'Gym' }).click();
+      await page.getByText('Your year').waitFor();
+      await shot(page, `23-year-${colorScheme}`);
+      for (const path of ['new', 'review', 'friends', 'settings']) {
+        await page.goto(`${BASE}/${path}`);
+        await page.getByRole('heading', { level: 1 }).waitFor();
+        await page.waitForTimeout(150);
+        await shot(page, `24-${path}-${colorScheme}`);
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+  });
+
   await step('signing out, then back in with Face ID and with the recovery code', async () => {
     await page.goto(`${BASE}/settings`);
     await shot(page, '11-settings');
@@ -264,5 +316,22 @@ export async function steps({ assert, BASE, phone, shot }) {
       }
       await page.getByRole('heading', { name: 'Flat deposit' }).waitFor();
     }
+  });
+
+  await step('exporting, then deleting the account', async () => {
+    await page.goto(`${BASE}/settings`);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Entries as a spreadsheet' }).click()]);
+    const csv = await file.createReadStream().then(async (stream) => Buffer.concat(await stream.toArray()).toString());
+    assert.match(csv, /^Date,Resolution,Amount,Unit,Note\r\n/);
+    assert.match(csv, /Flat deposit,700,\$,December bonus/);
+    await page.getByRole('button', { name: 'Delete account' }).click();
+    const remove = page.getByRole('button', { name: 'Delete everything' });
+    assert.equal(await remove.isDisabled(), true);
+    await page.getByLabel('Type DELETE to confirm').fill('delete');
+    await page.waitForTimeout(300);
+    await shot(page, '25-delete');
+    await remove.click();
+    await page.getByRole('button', { name: 'Continue in Safari instead' }).waitFor();
+    assert.equal((await call(page, 'POST', '/auth/recover', { code: recoveryCode })).error.code, 'code');
   });
 }

@@ -190,6 +190,15 @@ describe('sending', () => {
     expect(await env.DB.prepare('SELECT * FROM push_subscriptions').first()).toBeNull();
   });
 
+  it('waits before a test, so the phone can be locked first', async () => {
+    const ana = await withPhone('Ana', 'UTC');
+    const request = api('POST', '/push/test', { as: ana.session, body: { delay: 0.6 } });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(sent).toHaveLength(0);
+    expect((await request).status).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+
   it("can't be pointed at another address", async () => {
     const { session: as } = await person('Eve');
     const keys = { p256dh: toBase64Url(new Uint8Array(65)), auth: toBase64Url(new Uint8Array(16)) };

@@ -5,14 +5,14 @@
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { steps } from './steps.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 8799;
+const PORT = Number(process.env.E2E_PORT ?? 8799);
 export const BASE = `http://localhost:${PORT}`;
 const output = new URL('./output/', import.meta.url).pathname;
 mkdirSync(output, { recursive: true });
@@ -57,7 +57,14 @@ try {
     return { context, page };
   };
   const problems = [];
-  const shot = (page, name) => page.screenshot({ path: join(output, `${name}.png`), fullPage: true });
+  /** Takes a screenshot, and checks the screen for accessibility problems. */
+  const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+  const shot = async (page, name) => {
+    await page.screenshot({ path: join(output, `${name}.png`), fullPage: true });
+    await page.evaluate(axe);
+    const { violations } = await page.evaluate(() => window.axe.run());
+    for (const { id, help, nodes } of violations) problems.push(`${name}: ${id}, ${help}: ${nodes.map((n) => n.html.slice(0, 140)).join(' | ')}`);
+  };
 
   await steps({ assert, BASE, phone, shot });
   assert.deepEqual(problems, []);

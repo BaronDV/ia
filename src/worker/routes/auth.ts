@@ -132,6 +132,21 @@ auth.post('/logout', async (c) => {
   return c.json({ ok: true });
 });
 
+/** Everything a person owns is deleted along with them by the database itself. */
+auth.delete('/account', requireUser, async (c) => {
+  const input = await body(c);
+  if (typeof input.confirm !== 'string' || input.confirm.trim().toUpperCase() !== 'DELETE') {
+    throw invalid('Type DELETE to confirm.');
+  }
+  await c.env.DB.batch([
+    // The invite they joined with belongs to someone else, so it needs its own line.
+    c.env.DB.prepare('DELETE FROM invites WHERE used_by = ?').bind(c.var.user.id),
+    c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(c.var.user.id),
+  ]);
+  await endSession(c);
+  return c.json({ ok: true });
+});
+
 // Passkeys ------------------------------------------------------------------
 
 auth.post('/passkey/options', requireUser, async (c) => {

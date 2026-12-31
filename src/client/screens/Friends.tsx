@@ -46,6 +46,7 @@ export function Friends({ data, invite }: { data: AppState; invite?: string }) {
         action={!!friends?.length && <button type="button" className="text-button" onClick={() => setInviting(true)}>Invite</button>}
       />
       {error && <p className="notice">{error}</p>}
+      {!friends && !error && <p className="muted" role="status">Loading…</p>}
       {friends?.map((friend) => <FriendCard key={friend.id} friend={friend} reload={load} />)}
       {!!friends?.length && !sharing && data.resolutions.length > 0 && (
         <p className="notice">You aren't sharing anything yet. Open a resolution, choose Edit, and turn on sharing.</p>

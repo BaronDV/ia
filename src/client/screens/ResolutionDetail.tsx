@@ -4,8 +4,10 @@ import { formatAmount, formatNumber, isActive, pastWeeks, status, totalResult, w
 import type { AppState, Entry, Resolution } from '../../shared/types';
 import { messageOf } from '../api';
 import { LogSheet } from '../components/LogSheet';
+import { PaceChart } from '../components/PaceChart';
 import { PaceTrack, WeekDots } from '../components/Progress';
 import { FormError, Header, Link, Sheet } from '../components/ui';
+import { YearView } from '../components/YearView';
 import { leaveWhenDone } from '../router';
 import { change, showToast } from '../store';
 
@@ -41,6 +43,15 @@ export function ResolutionDetail({ resolution, data, today }: { resolution: Reso
           <button type="button" className="primary" onClick={() => setSheet('log')}>Log an entry</button>
         )}
       </section>
+
+      {started && (
+        <section className="card">
+          <h2>{resolution.kind === 'total' ? 'Your pace' : 'Your year'}</h2>
+          {resolution.kind === 'total'
+            ? <PaceChart resolution={resolution} entries={data.entries} today={today} />
+            : <YearView resolution={resolution} entries={data.entries} today={today} />}
+        </section>
+      )}
 
       <section className="card">
         <h2>Entries</h2>

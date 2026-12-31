@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { AppState } from '../../shared/types';
 import { messageOf, request } from '../api';
+import { DataSettings } from '../components/DataSettings';
 import { InstallSteps } from '../components/InstallGuide';
 import { ReminderSettings } from '../components/ReminderSettings';
 import { CategoryMark, Header, Link, Sheet } from '../components/ui';
@@ -36,6 +37,7 @@ export function Settings({ data }: { data: AppState }) {
           </ul>
         </section>
       )}
+      <DataSettings data={data} />
       <SignOut />
     </>
   );
