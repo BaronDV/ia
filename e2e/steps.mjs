@@ -128,6 +128,73 @@ export async function steps({ assert, BASE, phone, shot }) {
     await page.getByRole('button', { name: 'Archive' }).waitFor();
   });
 
+  await step('the weekly review sets a focus for the week', async () => {
+    // The review covers last week, except on Sundays, so check the app's own week.
+    await page.getByRole('link', { name: 'Review', exact: true }).click();
+    await page.getByLabel('What went well?').fill('Went to the gym even when it rained');
+    await page.getByLabel('One focus for next week').fill('Pack the bag the night before');
+    await page.waitForTimeout(300);
+    await shot(page, '12-review');
+    await page.getByRole('button', { name: 'Save review' }).click();
+    await page.getByText('Review saved').waitFor();
+    const { reviews } = await call(page, 'GET', '/state');
+    assert.equal(reviews[0].focus, 'Pack the bag the night before');
+    await page.getByRole('link', { name: 'Today' }).click();
+    if (new Date(`${day(0)}T00:00:00Z`).getUTCDay() !== 0) await page.getByText('Pack the bag the night before').waitFor();
+  });
+
+  await step('an installed app turns reminders on and off', async () => {
+    // Headless Chromium refuses notifications and has no push service, so both are
+    // stood in for. Encryption and delivery are covered by test/push.test.ts.
+    const installed = await phone();
+    await installed.context.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      let permission = 'default';
+      Object.defineProperty(Notification, 'permission', { get: () => permission });
+      Notification.requestPermission = async () => (permission = 'granted');
+      let subscription = null;
+      const b64 = (n, first) => btoa(String.fromCharCode(first, ...Array(n - 1).fill(7))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+      PushManager.prototype.getSubscription = async () => subscription;
+      PushManager.prototype.subscribe = async (options) =>
+        (subscription = {
+          endpoint: 'https://web.push.apple.com/fake', options: { applicationServerKey: options.applicationServerKey.buffer },
+          toJSON: () => ({ endpoint: 'https://web.push.apple.com/fake', keys: { p256dh: b64(65, 4), auth: b64(16, 1) } }),
+          unsubscribe: async () => { subscription = null; return true; },
+        });
+    });
+    const other = installed.page;
+    await other.goto(BASE);
+    await other.getByRole('button', { name: 'Use a recovery code' }).click();
+    await other.getByLabel('Recovery code').fill(recoveryCode);
+    await other.getByRole('button', { name: 'Sign in' }).click();
+    await other.getByText('Turn on reminders?').waitFor();
+    await shot(other, '13-reminder-prompt');
+    await other.getByRole('button', { name: 'Turn on' }).click();
+    await other.getByText('Reminders are on').waitFor();
+    await other.getByRole('link', { name: 'Settings' }).click();
+    const toggle = other.getByRole('switch', { name: 'Reminders on this device' });
+    assert.equal(await toggle.isChecked(), true);
+    await other.getByLabel('Sunday review').selectOption('19:30');
+    await other.waitForTimeout(300);
+    assert.equal((await call(other, 'GET', '/state')).me.reviewTime, '19:30');
+    await shot(other, '14-reminder-settings');
+    await toggle.click();
+    await other.getByRole('button', { name: 'Send a test reminder' }).waitFor({ state: 'detached' });
+
+    const [worker] = installed.context.serviceWorkers();
+    const shown = await worker.evaluate(async () => {
+      const calls = [];
+      self.registration.showNotification = async (title, options) => void calls.push([title, options.body, options.data.url]);
+      self.dispatchEvent(new PushEvent('push', { data: JSON.stringify({ title: 'Gym', body: '1 more day', url: '/review' }) }));
+      self.dispatchEvent(new PushEvent('push', { data: 'not json' }));
+      self.dispatchEvent(new PushEvent('push'));
+      return calls;
+    });
+    const fallback = ['Time to check in', 'Open On Pace to log today.', '/'];
+    assert.deepEqual(shown, [['Gym', '1 more day', '/review'], fallback, fallback]);
+    await installed.context.close();
+  });
+
   await step('signing out, then back in with Face ID and with the recovery code', async () => {
     await page.goto(`${BASE}/settings`);
     await shot(page, '11-settings');

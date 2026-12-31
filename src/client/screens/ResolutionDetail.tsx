@@ -6,7 +6,7 @@ import { messageOf } from '../api';
 import { LogSheet } from '../components/LogSheet';
 import { PaceTrack, WeekDots } from '../components/Progress';
 import { FormError, Header, Link, Sheet } from '../components/ui';
-import { goBack } from '../router';
+import { leaveWhenDone } from '../router';
 import { change, showToast } from '../store';
 
 const PAGE = 10;
@@ -19,10 +19,11 @@ export function ResolutionDetail({ resolution, data, today }: { resolution: Reso
   const started = today >= resolution.startDate;
 
   const archive = async () => {
+    const leave = leaveWhenDone();
     try {
       await change('PUT', `/resolutions/${resolution.id}`, { ...resolution, archived: !resolution.archived });
       showToast({ text: resolution.archived ? 'Back on your Today screen' : 'Archived. Find it in Settings' });
-      if (!resolution.archived) goBack();
+      if (!resolution.archived) leave();
     } catch (error) {
       showToast({ text: messageOf(error) });
     }
@@ -107,11 +108,12 @@ function DeleteSheet({ resolution, count, onClose }: { resolution: Resolution; c
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const remove = async () => {
+    const leave = leaveWhenDone();
     setBusy(true);
     try {
       await change('DELETE', `/resolutions/${resolution.id}`);
       showToast({ text: 'Resolution deleted' });
-      goBack();
+      leave();
     } catch (e) {
       setError(messageOf(e));
       setBusy(false);

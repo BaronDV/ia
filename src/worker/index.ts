@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
-import type { AppEnv } from './env';
+import type { AppEnv, Env } from './env';
 import { ApiError, sameOrigin } from './http';
+import { sendReminders } from './reminders';
 import { auth } from './routes/auth';
+import { push } from './routes/push';
 import { tracking } from './routes/tracking';
 import { ensureSchema } from './schema';
 
@@ -14,6 +16,7 @@ app.use('*', sameOrigin, async (c, next) => {
 });
 
 app.route('/auth', auth);
+app.route('/push', push);
 app.route('/', tracking);
 
 app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Not found.' } }, 404));
@@ -25,4 +28,10 @@ app.onError((error, c) => {
   return c.json({ error: { code: 'server', message: 'Something went wrong on the server. Please try again.' } }, 500);
 });
 
-export default { fetch: app.fetch };
+export default {
+  fetch: app.fetch,
+  async scheduled(controller, env) {
+    await ensureSchema(env.DB);
+    await sendReminders(env.DB, controller.scheduledTime);
+  },
+} satisfies ExportedHandler<Env>;

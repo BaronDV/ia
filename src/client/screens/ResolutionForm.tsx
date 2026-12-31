@@ -5,7 +5,7 @@ import { messageOf } from '../api';
 import { ReminderFields } from '../components/ReminderFields';
 import { CategoryMark, FormError, Header } from '../components/ui';
 import { parseAmount } from '../device';
-import { goBack } from '../router';
+import { leaveWhenDone } from '../router';
 import { change, showToast } from '../store';
 
 const EVERY_DAY = 127;
@@ -79,6 +79,7 @@ function Editor({ initial, resolution }: { initial: ResolutionInput; resolution?
     if (!amounts.target || !amounts.step) return setError('Enter amounts above zero.');
     setBusy(true);
     setError(null);
+    const leave = leaveWhenDone();
     try {
       const input = { ...form, ...amounts, unit: total ? form.unit : '' };
       if (resolution) {
@@ -87,7 +88,7 @@ function Editor({ initial, resolution }: { initial: ResolutionInput; resolution?
         await change('POST', '/resolutions', input);
       }
       showToast({ text: resolution ? 'Changes saved' : 'Resolution added' });
-      goBack();
+      leave();
     } catch (e) {
       setError(messageOf(e));
       setBusy(false);

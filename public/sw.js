@@ -65,3 +65,35 @@ async function openPage(event) {
   const slow = new Promise((resolve) => setTimeout(() => resolve(saved), 2500));
   return Promise.race([fresh.catch(() => saved), slow]);
 }
+
+// Reminders -------------------------------------------------------------------
+
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data.json();
+  } catch {
+    // iPhones turn reminders off for apps that receive one and show nothing.
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'Time to check in', {
+      body: message.body || 'Open On Pace to log today.',
+      tag: message.tag || 'reminder',
+      icon: '/icon-192.png',
+      data: { url: message.url || '/' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const { url } = event.notification.data;
+  event.waitUntil(
+    (async () => {
+      const [open] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (!open) return self.clients.openWindow(url);
+      open.postMessage({ open: url });
+      return open.focus();
+    })(),
+  );
+});

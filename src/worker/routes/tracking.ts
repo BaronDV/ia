@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addDays, isDate, isTimeZone, localNow } from '../../shared/dates';
+import { addDays, isDate, isTimeZone, localNow, weekday } from '../../shared/dates';
 import type { AppState, Review } from '../../shared/types';
 import type { AppEnv } from '../env';
 import { body, invalid, notFound, text } from '../http';
@@ -150,6 +150,26 @@ tracking.put('/entries/:id', async (c) => {
 tracking.delete('/entries/:id', async (c) => {
   await c.env.DB.prepare('DELETE FROM entries WHERE id = ? AND user_id = ?')
     .bind(c.req.param('id'), c.var.user.id)
+    .run();
+  return c.json({ ok: true });
+});
+
+// Weekly reviews ------------------------------------------------------------
+
+tracking.put('/reviews/:week', async (c) => {
+  const { user } = c.var;
+  const week = c.req.param('week');
+  const input = await body(c);
+  if (!isDate(week) || weekday(week) !== 0) throw invalid('That week is not valid.');
+  if (week > addDays(localNow(user.time_zone, Date.now()).date, 1)) throw invalid("That week hasn't happened yet.");
+  await c.env.DB.prepare(
+    `INSERT INTO reviews (user_id, week_start, went_well, focus, shared, created_at) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT (user_id, week_start) DO UPDATE SET went_well = excluded.went_well, focus = excluded.focus, shared = excluded.shared`,
+  )
+    .bind(
+      user.id, week, text(input.wentWell, 'What went well', 500), text(input.focus, 'Your focus', 140),
+      Number(validate.flag(input.shared)), Date.now(),
+    )
     .run();
   return c.json({ ok: true });
 });

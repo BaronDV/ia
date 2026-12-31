@@ -1,17 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AppState } from '../shared/types';
 import { Icon, Link, type IconName } from './components/ui';
 import { useToday } from './device';
+import { renew } from './notifications';
 import { navigate, usePath } from './router';
 import { ResolutionDetail } from './screens/ResolutionDetail';
 import { ResolutionForm } from './screens/ResolutionForm';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
+import { WeeklyReview } from './screens/WeeklyReview';
 import { FinishSignup, Welcome } from './screens/Welcome';
 import { hideToast, sync, useStore } from './store';
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Today', icon: 'today' },
+  { to: '/review', label: 'Review', icon: 'review' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
@@ -19,6 +22,9 @@ export function App() {
   const { phase, data, toast } = useStore();
   const path = usePath();
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (phase === 'ready') void renew();
+  }, [phase]);
 
   if (recoveryCode) {
     return (
@@ -74,6 +80,7 @@ export function App() {
 function Screen({ path, data }: { path: string; data: AppState }) {
   const today = useToday();
   if (path === '/settings') return <Settings data={data} />;
+  if (path === '/review') return <WeeklyReview data={data} today={today} />;
   if (path === '/new') return <ResolutionForm today={today} />;
   const [, section, id, action] = path.split('/');
   const resolution = section === 'r' ? data.resolutions.find((r) => r.id === id) : undefined;

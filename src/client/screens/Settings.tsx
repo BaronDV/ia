@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react';
 import type { AppState } from '../../shared/types';
 import { messageOf, request } from '../api';
 import { InstallSteps } from '../components/InstallGuide';
+import { ReminderSettings } from '../components/ReminderSettings';
 import { CategoryMark, Header, Link, Sheet } from '../components/ui';
 import { isInstalled, isIOS } from '../device';
+import { turnOff } from '../notifications';
 import { addPasskey, passkeysSupported, wasCancelled } from '../passkeys';
 import { navigate } from '../router';
 import { change, forget, showToast, sync, useStore } from '../store';
@@ -21,6 +23,7 @@ export function Settings({ data }: { data: AppState }) {
           <InstallSteps />
         </section>
       )}
+      <ReminderSettings reviewTime={data.me.reviewTime} />
       <Profile name={data.me.name} timeZone={data.me.timeZone} />
       <SignIn passkeys={data.me.passkeys} />
       {archived.length > 0 && (
@@ -106,6 +109,8 @@ function SignOut() {
   const [asking, setAsking] = useState(false);
   const signOut = async () => {
     try {
+      // A signed-out phone must not keep showing someone's reminders.
+      await turnOff();
       await request('POST', '/auth/logout', {});
       navigate('/', { replace: true });
       forget();

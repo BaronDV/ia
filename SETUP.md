@@ -1,6 +1,6 @@
 # Putting On Pace online
 
-You do this once, in the browser. Everything here fits Cloudflare's free plan, and you don't need to add a card. Cloudflare moves its menus around now and then, so names may differ slightly from the ones below.
+You do this once, in the browser. Everything here fits Cloudflare's free plan. Cloudflare moves its menus around now and then, so names may differ slightly from the ones below.
 
 ## 1. Create a Cloudflare account
 

@@ -64,6 +64,10 @@ try {
   console.log('\nAll steps passed.');
 } catch (error) {
   console.error(error);
+  for (const [i, page] of (browser?.contexts() ?? []).flatMap((c) => c.pages()).entries()) {
+    await page.screenshot({ path: join(output, `failed-${i}.png`) }).catch(() => {});
+    console.error(`Page ${i} was at ${page.url()}`);
+  }
   console.error('\nServer log:\n', log.slice(-3000));
   process.exitCode = 1;
 } finally {

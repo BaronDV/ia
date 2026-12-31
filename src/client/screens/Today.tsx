@@ -1,15 +1,24 @@
 import { useState } from 'react';
-import { daysBetween, formatDate, weekStart } from '../../shared/dates';
-import { formatAmount, formatNumber, isActive, loggedOn, status, totalResult, weekResult } from '../../shared/progress';
+import { addDays, daysBetween, formatDate, weekday, weekStart } from '../../shared/dates';
+import { formatAmount, formatNumber, isActive, loggedOn, reviewWeek, status, totalResult, weekResult } from '../../shared/progress';
 import type { AppState, Entry, Resolution } from '../../shared/types';
 import { LogSheet } from '../components/LogSheet';
 import { PaceTrack, WeekDots } from '../components/Progress';
+import { ReminderPrompt } from '../components/ReminderSettings';
 import { CategoryMark, Header, Icon, Link } from '../components/ui';
+import { inWeek } from './WeeklyReview';
 import { putEntry, removeEntries, showToast, useStore } from '../store';
 
 export function Today({ data, today }: { data: AppState; today: string }) {
   const { waiting } = useStore();
   const current = data.resolutions.filter((r) => !r.archived && today <= r.endDate);
+  // The focus chosen when the previous week was reviewed is for this week.
+  const focus = data.reviews.find((r) => r.weekStart === addDays(weekStart(today), -7))?.focus;
+  const lastReview = reviewWeek(today);
+  const askReview =
+    [6, 0, 1].includes(weekday(today)) && // Sunday to Tuesday
+    inWeek(data, lastReview).length > 0 &&
+    !data.reviews.some((r) => r.weekStart === lastReview);
 
   return (
     <>
@@ -23,6 +32,13 @@ export function Today({ data, today }: { data: AppState; today: string }) {
           {waiting === 1 ? '1 change is' : `${waiting} changes are`} saved on this phone and will sync when you're online.
         </p>
       )}
+      {askReview && (
+        <Link to="/review" className="card prompt">
+          <Icon name="review" />
+          <span><strong>Review your week</strong><br />Two minutes, one focus for the next.</span>
+        </Link>
+      )}
+      {focus && <p className="focus"><span>This week's focus</span>{focus}</p>}
       {current.length === 0 ? (
         <section className="card empty">
           <h2>What do you want to keep up this year?</h2>
@@ -38,6 +54,7 @@ export function Today({ data, today }: { data: AppState; today: string }) {
           ))}
         </ul>
       )}
+      {current.some((r) => r.reminderTime) && <ReminderPrompt />}
     </>
   );
 }

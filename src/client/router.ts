@@ -17,6 +17,17 @@ export function goBack(): void {
   else navigate('/', { replace: true });
 }
 
+/**
+ * Leaves a page once a request finishes, unless the person already has. Call it
+ * before the request to note which page that is.
+ */
+export function leaveWhenDone(): () => void {
+  const page = location.pathname;
+  return () => {
+    if (location.pathname === page) goBack();
+  };
+}
+
 export const usePath = (): string =>
   useSyncExternalStore((listener) => {
     listeners.add(listener);
