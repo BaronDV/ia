@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { addDays, daysBetween, formatDate, weekday, weekStart } from '../../shared/dates';
 import { formatAmount, formatNumber, isActive, loggedOn, reviewWeek, status, totalResult, weekResult } from '../../shared/progress';
 import type { AppState, Entry, Resolution } from '../../shared/types';
+import { messageOf } from '../api';
 import { LogSheet } from '../components/LogSheet';
 import { PaceTrack, WeekDots } from '../components/Progress';
 import { ReminderPrompt } from '../components/ReminderSettings';
 import { CategoryMark, Header, Icon, Link } from '../components/ui';
+import { Cheers } from './Friends';
 import { inWeek } from './WeeklyReview';
-import { putEntry, removeEntries, showToast, useStore } from '../store';
+import { change, putEntry, removeEntries, showToast, useStore } from '../store';
 
 export function Today({ data, today }: { data: AppState; today: string }) {
   const { waiting } = useStore();
@@ -32,6 +34,10 @@ export function Today({ data, today }: { data: AppState; today: string }) {
           {waiting === 1 ? '1 change is' : `${waiting} changes are`} saved on this phone and will sync when you're online.
         </p>
       )}
+      <Cheers
+        cheers={data.cheers}
+        onDismiss={() => void change('POST', '/friends/seen', {}).catch((error: unknown) => showToast({ text: messageOf(error) }))}
+      />
       {askReview && (
         <Link to="/review" className="card prompt">
           <Icon name="review" />

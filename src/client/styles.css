@@ -50,7 +50,7 @@ body {
 }
 h1, h2, h3, p, ul, ol, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ul, ol { list-style: none; }
-h1, h2 { font-family: var(--display); line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: 1.6rem; font-weight: 700; }
 h1:focus { outline: none; }
 h2 { font-size: 1.125rem; font-weight: 650; }
@@ -176,6 +176,21 @@ button.danger { color: var(--danger); }
 .track { position: relative; height: 12px; border-radius: 6px; background: var(--track); }
 .track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--hue); min-width: 0; }
 .track .notch { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+
+/* Friends */
+h3 { font-size: 1.0625rem; font-weight: 650; }
+.friend { display: grid; gap: .75rem; }
+.friend + .friend { margin-top: 1rem; }
+.friend > h2 { font-size: 1.3rem; }
+.friend button:not(.primary, .text-button, .danger) { background: var(--card); }
+.friend dialog button:not(.primary, .text-button, .danger) { background: var(--track); }
+.push-right { margin-left: auto; }
+.logged { display: inline-flex; align-items: center; gap: .25rem; font-size: .875rem; font-weight: 600; }
+.presets { display: grid; gap: .5rem; }
+.presets button { justify-content: flex-start; text-align: left; }
+.friend dialog .presets button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.cheers ul { display: grid; gap: .75rem; }
+.cheers .message { font-family: var(--display); font-size: 1.25rem; font-weight: 650; overflow-wrap: anywhere; }
 
 /* Detail */
 .figure { font-family: var(--display); font-size: 2.5rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }

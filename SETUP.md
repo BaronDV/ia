@@ -63,6 +63,14 @@ Keep it out of chats and out of this repository.
 
 Create the account in the Home Screen app and not in Safari. iPhones keep the two separate, so you would have to sign in twice.
 
+6. Turn on **reminders** when the app asks, then send yourself a test from Settings. Close the app first to see it arrive on the lock screen.
+
+## 6. Invite your friend
+
+In the app, open **Friends** and choose **Invite a friend**. The invite works once and lasts 7 days. They install the app the same way and sign up with the code.
+
+Nothing is shared until you turn it on for a resolution. Your reasons and notes are never shared, and money shows as a percentage unless you choose otherwise.
+
 ## If something goes wrong
 
 | What you see | What to do |
@@ -70,5 +78,6 @@ Create the account in the Home Screen app and not in Safari. iPhones keep the tw
 | The build fails and mentions D1 or a database | Check the `database_id` from step 2. |
 | "Add a secret named SETUP_CODE" | Do step 4. The code needs at least 12 characters. |
 | "The setup code only works once" | An account already exists. Sign in, or ask its owner for an invite. |
+| Reminders don't arrive | In the app's Settings, turn reminders off and on, then send a test. Check that a Focus mode isn't silencing them. |
 | Face ID doesn't work in the Home Screen app | Use your recovery code, then add Face ID again in Settings. |
 | Requests fail late in the day | You may have hit a daily free limit. It resets at midnight UTC. |

@@ -4,6 +4,7 @@ import { Icon, Link, type IconName } from './components/ui';
 import { useToday } from './device';
 import { renew } from './notifications';
 import { navigate, usePath } from './router';
+import { Friends } from './screens/Friends';
 import { ResolutionDetail } from './screens/ResolutionDetail';
 import { ResolutionForm } from './screens/ResolutionForm';
 import { Settings } from './screens/Settings';
@@ -15,8 +16,11 @@ import { hideToast, sync, useStore } from './store';
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Today', icon: 'today' },
   { to: '/review', label: 'Review', icon: 'review' },
+  { to: '/friends', label: 'Friends', icon: 'friend' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
+
+const inviteIn = (path: string): string | undefined => /^\/join\/([\w-]{4,40})$/.exec(path)?.[1];
 
 export function App() {
   const { phase, data, toast } = useStore();
@@ -47,8 +51,7 @@ export function App() {
       </main>
     );
   }
-  const invite = /^\/join\/([\w-]{4,40})$/.exec(path)?.[1];
-  if (phase === 'signed-out' || !data) return <Welcome invite={invite} onCreated={setRecoveryCode} />;
+  if (phase === 'signed-out' || !data) return <Welcome invite={inviteIn(path)} onCreated={setRecoveryCode} />;
 
   return (
     <>
@@ -80,6 +83,9 @@ export function App() {
 function Screen({ path, data }: { path: string; data: AppState }) {
   const today = useToday();
   if (path === '/settings') return <Settings data={data} />;
+  if (path === '/friends') return <Friends data={data} />;
+  const invite = inviteIn(path);
+  if (invite) return <Friends data={data} invite={invite} />;
   if (path === '/review') return <WeeklyReview data={data} today={today} />;
   if (path === '/new') return <ResolutionForm today={today} />;
   const [, section, id, action] = path.split('/');

@@ -3,6 +3,7 @@ import type { AppEnv, Env } from './env';
 import { ApiError, sameOrigin } from './http';
 import { sendReminders } from './reminders';
 import { auth } from './routes/auth';
+import { friends } from './routes/friends';
 import { push } from './routes/push';
 import { tracking } from './routes/tracking';
 import { ensureSchema } from './schema';
@@ -17,6 +18,7 @@ app.use('*', sameOrigin, async (c, next) => {
 
 app.route('/auth', auth);
 app.route('/push', push);
+app.route('/friends', friends);
 app.route('/', tracking);
 
 app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Not found.' } }, 404));

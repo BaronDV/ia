@@ -182,6 +182,24 @@ function Editor({ initial, resolution }: { initial: ResolutionInput; resolution?
 
         <ReminderFields time={form.reminderTime} days={form.reminderDays} onChange={set} />
 
+        <section className="card form">
+          <label className="switch">
+            <span>Friends can see this</span>
+            <input type="checkbox" role="switch" checked={form.shared} onChange={(e) => set({ shared: e.target.checked })} />
+          </label>
+          {form.shared && form.kind === 'total' && (
+            <label className="switch">
+              <span>Show them amounts too</span>
+              <input type="checkbox" role="switch" checked={form.shareAmounts} onChange={(e) => set({ shareAmounts: e.target.checked })} />
+            </label>
+          )}
+          {form.shared && (
+            <small>
+              They see the name and your progress{form.kind === 'total' && !form.shareAmounts && ' as a percentage'}. Your reason and notes stay private.
+            </small>
+          )}
+        </section>
+
         <FormError message={error} />
         <button type="submit" className="primary" disabled={busy}>{resolution ? 'Save changes' : 'Add resolution'}</button>
       </form>

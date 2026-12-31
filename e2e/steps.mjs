@@ -52,7 +52,7 @@ export async function steps({ assert, BASE, phone, shot }) {
     await page.getByLabel('Target').fill('5,000');
     await page.getByLabel(/Why it matters/).fill('A place of our own');
     await page.getByLabel('Starts').fill(day(-45));
-    await page.getByLabel('Ends').fill(day(319));
+    await page.getByLabel('Ends', { exact: true }).fill(day(319));
     await shot(page, '06-form');
     await page.getByRole('button', { name: 'Add resolution' }).click();
     await page.getByRole('heading', { name: 'House deposit' }).waitFor();
@@ -193,6 +193,59 @@ export async function steps({ assert, BASE, phone, shot }) {
     const fallback = ['Time to check in', 'Open On Pace to log today.', '/'];
     assert.deepEqual(shown, [['Gym', '1 more day', '/review'], fallback, fallback]);
     await installed.context.close();
+  });
+
+  await step('a friend joins by invite, and sees only what is shared', async () => {
+    await page.goto(BASE);
+    await page.getByRole('link', { name: 'Flat deposit' }).click();
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await page.getByRole('switch', { name: 'Friends can see this' }).check();
+    await page.waitForTimeout(200);
+    await shot(page, '15-sharing');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('button', { name: 'Log an entry' }).waitFor();
+    await page.getByRole('link', { name: 'Friends' }).click();
+    await shot(page, '16-no-friends');
+    await page.getByRole('button', { name: 'Invite a friend' }).click();
+    await page.getByRole('button', { name: 'Create invite' }).click();
+    const code = await page.locator('.code.big').innerText();
+    await page.waitForTimeout(300);
+    await shot(page, '17-invite');
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    // Riley opens the link on an iPhone, and types the code into the installed app.
+    const riley = await phone();
+    await riley.page.goto(`${BASE}/join/${code}`);
+    await riley.page.getByText(`enter the code ${code}`).waitFor();
+    await riley.page.getByRole('button', { name: 'Continue in Safari instead' }).click();
+    await riley.page.getByLabel('Your name').fill('Riley');
+    assert.equal(await riley.page.getByLabel('Invite code').inputValue(), code);
+    await riley.page.getByRole('button', { name: 'Create account' }).click();
+    await riley.page.getByRole('button', { name: "I've saved it" }).click();
+    await riley.page.getByRole('button', { name: 'Not now' }).click();
+    await riley.page.getByRole('link', { name: 'Friends' }).click();
+    await riley.page.getByRole('heading', { name: 'Flat deposit' }).waitFor();
+    const text = await riley.page.locator('main').innerText();
+    assert.match(text, /On pace/);
+    assert.match(text, /14% done/);
+    assert.doesNotMatch(text, /\$|Gym|Read 24 books|A place of our own/);
+    await shot(riley.page, '18-friend');
+
+    await riley.page.getByRole('button', { name: 'Cheer' }).click();
+    await riley.page.getByRole('button', { name: 'Keep it going!' }).click();
+    await riley.page.waitForTimeout(300);
+    await shot(riley.page, '19-cheer');
+    await riley.page.getByRole('button', { name: 'Send' }).click();
+    await riley.page.getByRole('button', { name: 'Nudge' }).click();
+    await riley.page.getByRole('button', { name: 'Send' }).click();
+    await riley.page.getByRole('button', { name: 'Nudged today' }).waitFor();
+    await riley.context.close();
+
+    await page.goto(BASE);
+    await page.getByText('Keep it going!').waitFor();
+    await shot(page, '20-cheers');
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await page.getByText('Keep it going!').waitFor({ state: 'detached' });
   });
 
   await step('signing out, then back in with Face ID and with the recovery code', async () => {

@@ -10,6 +10,7 @@ import { isTimeZone } from '../../shared/dates';
 import { fromBase64Url, hash, normalizeCode, randomCode, randomToken, toBase64Url } from '../crypto';
 import type { AppEnv } from '../env';
 import { ApiError, body, invalid, text } from '../http';
+import { acceptInvite } from './friends';
 import { endSession, requireUser, startSession } from '../session';
 
 const FLOW_COOKIE = '__Host-flow';
@@ -91,7 +92,15 @@ auth.post('/signup', async (c) => {
       throw new ApiError(403, 'code', 'The setup code only works once. Ask a friend who uses the app for an invite.');
     }
   } else {
-    throw new ApiError(403, 'code', "That code didn't work. Check it and try again.");
+    const invite = await hash(normalizeCode(code));
+    const [created] = await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO users (id, name, time_zone, recovery_hash, created_at)
+         SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM invites WHERE code_hash = ? AND used_by IS NULL AND expires_at > ?)`,
+      ).bind(...user, invite, now),
+      ...acceptInvite(c.env.DB, invite, id),
+    ]);
+    if (!created!.meta.changes) throw new ApiError(403, 'code', "That code didn't work. Check it and try again.");
   }
 
   await startSession(c, id);

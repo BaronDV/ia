@@ -34,7 +34,7 @@ export function WeeklyReview({ data, today }: { data: AppState; today: string })
               <li key={resolution.id}><WeekCard resolution={resolution} entries={data.entries} start={start} today={today} /></li>
             ))}
           </ul>
-          <ReviewForm key={start} start={start} saved={data.reviews.find((r) => r.weekStart === start)} />
+          <ReviewForm key={start} start={start} saved={data.reviews.find((r) => r.weekStart === start)} share={data.reviews[0]?.shared ?? false} />
         </>
       ) : (
         <NothingYet data={data} today={today} />
@@ -100,9 +100,11 @@ function WeekCard({ resolution, entries, start, today }: { resolution: Resolutio
   );
 }
 
-function ReviewForm({ start, saved }: { start: string; saved?: Review }) {
+/** `share` is what you chose last time. */
+function ReviewForm({ start, saved, share }: { start: string; saved?: Review; share: boolean }) {
   const [wentWell, setWentWell] = useState(saved?.wentWell ?? '');
   const [focus, setFocus] = useState(saved?.focus ?? '');
+  const [shared, setShared] = useState(saved?.shared ?? share);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,7 +113,7 @@ function ReviewForm({ start, saved }: { start: string; saved?: Review }) {
     setBusy(true);
     setError(null);
     try {
-      await change('PUT', `/reviews/${start}`, { wentWell, focus, shared: false });
+      await change('PUT', `/reviews/${start}`, { wentWell, focus, shared });
       showToast({ text: 'Review saved' });
     } catch (e) {
       setError(messageOf(e));
@@ -130,6 +132,10 @@ function ReviewForm({ start, saved }: { start: string; saved?: Review }) {
         <span>One focus for next week</span>
         <input maxLength={140} placeholder="Pack the gym bag the night before" value={focus} onChange={(e) => setFocus(e.target.value)} />
         <small>You'll see this on your Today screen all week.</small>
+      </label>
+      <label className="switch">
+        <span>Share this review with friends</span>
+        <input type="checkbox" role="switch" checked={shared} onChange={(e) => setShared(e.target.checked)} />
       </label>
       <FormError message={error} />
       <button type="submit" className="primary" disabled={busy}>{saved ? 'Save changes' : 'Save review'}</button>
