@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# This code creates the first account and must be at least 12 characters.
+SETUP_CODE="local-dev-setup-code"
