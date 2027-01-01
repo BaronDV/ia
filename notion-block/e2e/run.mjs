@@ -585,22 +585,62 @@ const visits = [
   visit({ block: 'dates', now: '2027-03-10T13:00:00+08:00' }, async (p) => {
     const cards = () => p.app.locator('.outing');
     const loaded = (where) => p.frame().waitForFunction((w) => [...document.querySelectorAll(w)].every((i) => i.complete && i.naturalWidth), where);
-    await step('dates: opens on the year, with a tile for each month', async () => {
+    await step('dates: opens on this month, with a tile for each day', async () => {
+      await cards().waitFor();
+      assert.equal(await p.app.locator('h1').innerText(), 'March');
+      assert.match(await p.app.locator('header').innerText(), /2027 · 1 date/);
+      const all = await p.app.locator('.days button').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')));
+      assert.equal(all.length, 31);
+      assert.deepEqual(all.filter((label) => !label.includes(': add a date')), ['March 6: Sunset by the bay']);
+      // March 1, 2027 is a Monday, and the 10th a Wednesday.
+      const left = (n) => p.app.locator('.days button').nth(n - 1).evaluate((el) => Math.round(el.getBoundingClientRect().left));
+      assert.equal(await left(1), await left(8));
+      assert.ok((await left(10)) > (await left(9)));
+      await loaded('.days img');
+      await p.shot('dates-days');
+      await p.axe();
+    });
+    await step('dates: a day opens its date, or starts a new one', async () => {
+      await p.button('March 6: Sunset by the bay').tap();
+      assert.equal(await p.app.locator('#sheet-title').innerText(), 'Sunset by the bay');
+      await p.button('Close').tap();
+      await p.button('March 14: add a date').tap();
+      assert.equal(await p.app.getByLabel('Day', { exact: true }).inputValue(), '2027-03-14');
+      await p.button('Cancel').tap();
+    });
+    await step('dates: turns to other months, and back to this one', async () => {
+      await p.button('Previous month').tap();
+      assert.equal(await p.app.locator('h1').innerText(), 'February');
+      await p.button('February 14: Pizza night').waitFor();
+      assert.equal(await p.app.locator('.days button').count(), 28);
+      await p.button('Previous month').tap();
+      await p.button('Previous month').tap();
+      assert.match(await p.app.locator('header').innerText(), /December\s+2026 · 1 date$/);
+      await p.button('Next month').tap();
+      assert.equal(await p.app.locator('h1').innerText(), 'January');
+      // January 1, 2027 is a Friday.
+      assert.equal(await p.app.locator('.days li').first().evaluate((el) => getComputedStyle(el).gridColumnStart), '5');
+      await p.button('Days').tap();
+      assert.equal(await p.app.locator('h1').innerText(), 'March');
+    });
+    await step('dates: the year has a tile for each month', async () => {
+      await p.button('Year').tap();
       await cards().nth(3).waitFor();
       assert.equal(await p.app.locator('h1').innerText(), '2027');
       assert.equal(await p.app.locator('.year > li').count(), 12);
-      assert.deepEqual(await p.app.locator('.year button').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label'))), ['January: 2 dates', 'February: 1 date', 'March: 1 date']);
+      assert.deepEqual(await p.app.locator('.year button').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')).slice(0, 4)), ['January: 2 dates', 'February: 1 date', 'March: 1 date', 'April: no dates yet']);
       assert.match(await p.app.locator('header').innerText(), /4 dates/);
       assert.equal(await p.app.getByText('1 date in Notion needs a day before showing here.').count(), 1);
       await loaded('.year img');
       await p.shot('dates-year');
       await p.axe();
     });
-    await step('dates: a month goes to its dates', async () => {
+    await step('dates: a month opens its days', async () => {
       await p.button('January: 2 dates').tap();
-      assert.equal(await p.frame().evaluate(() => document.activeElement.textContent), 'January');
-      assert.ok((await p.frame().evaluate(() => document.activeElement.getBoundingClientRect().top)) < 400);
-      await p.frame().evaluate(() => scrollTo(0, 0));
+      assert.equal(await p.app.locator('h1').innerText(), 'January');
+      assert.equal(await cards().count(), 2);
+      await p.button('Year').tap();
+      assert.equal(await p.app.locator('h1').innerText(), '2027');
     });
     await step('dates: another year has its own months', async () => {
       await p.button('2026').tap();
@@ -681,14 +721,35 @@ const visits = [
       await cards().nth(4).waitFor();
       assert.match(await cards().nth(2).innerText(), /Pizza night/);
     });
+    await step('dates: a day with several goes to them', async () => {
+      await p.button('Days').tap();
+      await p.button('March 10: add a date').waitFor({ state: 'detached' });
+      await p.button('Add a date').tap();
+      await p.app.getByLabel('What you did').fill('Arcade');
+      await p.button('Save').tap();
+      await p.app.locator('#sheet-title', { hasText: 'Arcade' }).waitFor();
+      await p.button('Close').tap();
+      await p.button('March 10: 2 dates').tap();
+      assert.ok(['Arcade', 'Coffee & <b>cake</b>'].includes(await p.frame().evaluate(() => document.activeElement.textContent)));
+      await p.shot('dates-several');
+      await p.axe();
+    });
     await step('dates: nothing went wrong', async () => assert.deepEqual(p.errors, []));
   }),
   visit({ block: 'dates', dark: true, size: { width: 320, height: 568 } }, async (p) =>
     step('dates: fits a small phone in the dark', async () => {
       const over = () => p.frame().evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map((d) => d.scrollWidth - d.clientWidth)));
-      await p.app.locator('.outing').nth(3).waitFor();
+      await p.app.locator('.outing').waitFor();
       assert.equal(await over(), 0);
       await p.shot('dates-dark');
+      await p.axe();
+      for (let i = 0; i < 6; i++) await p.button('Next month').tap();
+      assert.equal(await p.app.locator('h1').innerText(), 'September');
+      assert.equal(await over(), 0);
+      await p.shot('dates-dark-long');
+      await p.button('Year').tap();
+      await p.app.locator('.outing').nth(3).waitFor();
+      assert.equal(await over(), 0);
       await p.axe();
       await p.button('Sunset by the bay').tap();
       assert.equal(await over(), 0);
@@ -708,11 +769,14 @@ const visits = [
       await p.button('Save').tap();
       await p.button('Close').tap();
       assert.equal(await p.app.locator('.outing').count(), 1);
-      await p.button('March: 1 date').waitFor();
+      await p.button('March 10: Lunch').waitFor();
     }),
   ),
   visit({ block: 'dates', noPhotos: true }, async (p) =>
     step('dates: says so when a photo will not load', async () => {
+      await p.app.locator('.days .missing').first().waitFor();
+      await p.shot('dates-missing-day');
+      await p.button('Year').tap();
       await p.app.locator('.year .missing').first().waitFor();
       await p.shot('dates-missing');
       await p.app.locator('section').first().evaluate((el) => el.scrollIntoView());
@@ -734,6 +798,7 @@ const visits = [
     const choose = (...files) => p.app.locator('.choose input').setInputFiles(files);
     const photos = () => p.app.locator('.photos > button');
     await step('dates: photos picked here are made smaller and saved one by one', async () => {
+      await p.button('Year').tap();
       await p.app.locator('.outing').nth(3).waitFor();
       await p.button('Pizza night').tap();
       assert.equal(await photos().count(), 1);

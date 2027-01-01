@@ -1,5 +1,5 @@
 import { togetherFor, monthsBetween } from '../../guide/src/months';
-import { add, nice, today } from '../../today/src/dates';
+import { add, nice, today, ymd } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { byId, close, field, message, open, openSheet, removeButton, sheet, toast, valid } from '../../today/src/ui';
 import { archiveDate, freshPhotos, openInNotion, pathOf, sameAs, saveDate, state, watch, type Outing, type Photo } from './data';
@@ -146,9 +146,9 @@ function picks() {
   return { ready, done: button.done, el: h('div', { class: 'adder' }, row, button.el, count) };
 }
 
-function edit(before: Outing | null, focus?: Who) {
+function edit(before: Outing | null, focus?: Who, on = today()) {
   const name = h('input', { id: 'date-name', required: true, maxlength: 120, value: before?.name, placeholder: 'Pizza by the river', autocomplete: 'off' });
-  const day = h('input', { id: 'date-day', type: 'date', required: true, value: before ? before.day : today() });
+  const day = h('input', { id: 'date-day', type: 'date', required: true, value: before ? before.day : on });
   const place = h('input', { id: 'date-place', maxlength: 200, value: before?.place, autocomplete: 'off' });
   const notes = { first: h('textarea', { id: 'date-first', rows: 2, maxlength: 2000 }, before?.first), second: h('textarea', { id: 'date-second', rows: 2, maxlength: 2000 }, before?.second) };
   const photos = before || !canUpload ? null : picks();
@@ -161,8 +161,7 @@ function edit(before: Outing | null, focus?: Who) {
         if (!valid(name, day)) return;
         await photos?.done();
         const id = await saveDate(before, { name: name.value.trim(), day: day.value, place: place.value.trim(), first: notes.first.value.trim(), second: notes.second.value.trim() });
-        year = day.value.slice(0, 4);
-        render();
+        show(view, day.value.slice(0, 7));
         for (const photo of photos?.ready ?? []) upload(id, day.value, photo);
         openDate(id);
         sheet().scrollTop = 0;
@@ -184,11 +183,23 @@ function edit(before: Outing | null, focus?: Who) {
   else sheet().scrollTop = 0;
 }
 
-/* ---------- The year ---------- */
-/** The year on screen. */
-let year = today().slice(0, 4);
-const monthName = (month: string, length: 'long' | 'short' = 'long') => nice(`${month}-01`, { month: length });
-const inMonth = (month: string) => state.dates.filter((o) => o.day.startsWith(month));
+/* ---------- The days and the year ---------- */
+/** Which page is open: one month's days, or the year's months. */
+let view: 'days' | 'year' = 'days';
+/** The month on screen. The year on screen is the one it's in. */
+let month = today().slice(0, 7);
+const monthName = (of: string, length: 'long' | 'short' = 'long') => nice(`${of}-01`, { month: length });
+const inMonth = (of: string) => state.dates.filter((o) => o.day.startsWith(of));
+const monthsFrom = (of: string, n: number) => {
+  const [y, m] = of.split('-').map(Number) as [number, number];
+  return ymd(new Date(y, m - 1 + n, 1)).slice(0, 7);
+};
+function show(next: typeof view, of: string, top = false) {
+  view = next;
+  month = of;
+  render();
+  if (top) scrollTo(0, 0);
+}
 
 /** Pieces are kept until they change, so photos don't load again each time Notion sends the list. */
 const kept = new Map<string, { as: string; el: HTMLElement }>();
@@ -200,27 +211,63 @@ function keep(key: string, as: string, make: () => HTMLElement) {
   return el;
 }
 
-/** One month of the year. It shows its latest photo, and a tap goes to its dates. */
-function tile(month: string) {
-  const dates = inMonth(month);
+/** One month of the year. It shows its latest photo, and a tap opens its days. */
+function monthTile(of: string) {
+  const dates = inMonth(of);
   const o = dates.find((d) => d.photos.length);
-  const now = month === today().slice(0, 7);
-  return keep(month, JSON.stringify([dates.length, o?.id, o && pathOf(o.photos[0]!.url), now]), () => {
-    const face = [o && picture(o, o.photos[0]!, ''), h('span', null, monthName(month, 'short')), dates.length > 1 && h('small', null, dates.length)];
-    const look = `${dates.length ? 'has' : ''} ${o ? 'photo' : ''} ${now ? 'now' : ''}`;
-    return h(
+  const now = of === today().slice(0, 7);
+  return keep(of, JSON.stringify([dates.length, o?.id, o && pathOf(o.photos[0]!.url), now]), () =>
+    h(
       'li',
       null,
-      dates.length
-        ? h('button', { type: 'button', class: look, 'aria-label': `${monthName(month)}: ${plural(dates.length, 'date')}`, onclick: () => goTo(month) }, face)
-        : h('div', { class: look }, face),
-    );
-  });
+      h(
+        'button',
+        { type: 'button', class: `${dates.length ? 'has' : ''} ${o ? 'photo' : ''} ${now ? 'now' : ''}`, 'aria-label': `${monthName(of)}: ${dates.length ? plural(dates.length, 'date') : 'no dates yet'}`, onclick: () => show('days', of, true) },
+        o && picture(o, o.photos[0]!, ''),
+        h('span', null, monthName(of, 'short')),
+        dates.length > 1 && h('small', null, dates.length),
+      ),
+    ),
+  );
 }
-function goTo(month: string) {
-  const heading = byId(`m-${month}`);
-  heading.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  heading.focus({ preventScroll: true });
+/** One day of the month. A tap opens its date, goes to its dates if it has several, or starts a new one. */
+function dayTile(day: string) {
+  const dates = state.dates.filter((d) => d.day === day);
+  const o = dates.find((d) => d.photos.length);
+  const now = day === today();
+  const months = monthsOn(day);
+  const tap = () => {
+    if (!dates.length) edit(null, undefined, day);
+    else if (dates.length > 1) goTo(dates[0]!);
+    else {
+      openDate(dates[0]!.id);
+      sheet().scrollTop = 0;
+    }
+  };
+  return keep(day, JSON.stringify([dates.map((d) => [d.id, d.name]), o && pathOf(o.photos[0]!.url), now]), () =>
+    h(
+      'li',
+      { style: day.endsWith('-01') && `grid-column: ${((new Date(`${day}T00:00`).getDay() + 6) % 7) + 1}` },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: `${dates.length ? 'has' : ''} ${o ? 'photo' : ''} ${now ? 'now' : ''}`,
+          'aria-label': [nice(day, { month: 'long', day: 'numeric' }), dates.length > 1 ? plural(dates.length, 'date') : dates[0] ? dates[0].name || 'Untitled date' : 'add a date'].join(': ') + (months && `. ${months}`),
+          onclick: tap,
+        },
+        o && picture(o, o.photos[0]!, ''),
+        months && h('i', { class: 'us' }),
+        h('span', null, Number(day.slice(8))),
+        dates.length > 1 && h('small', null, dates.slice(0, 3).map(() => h('i'))),
+      ),
+    ),
+  );
+}
+function goTo(o: Outing) {
+  const button = root.querySelector<HTMLElement>(`[data-date="${o.id}"]`);
+  button?.closest('li')!.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  button?.focus({ preventScroll: true });
 }
 
 function card(o: Outing) {
@@ -235,7 +282,7 @@ function card(o: Outing) {
         'article',
         { class: 'card' },
         photos > 0 && h('div', { class: 'shot' }, picture(o, o.photos[0]!, ''), photos > 1 && h('span', { class: 'count' }, plural(photos, 'photo'))),
-        h('h3', null, h('button', { type: 'button', onclick: () => (openDate(o.id), (sheet().scrollTop = 0)) }, o.name || 'Untitled date')),
+        h('h3', null, h('button', { type: 'button', 'data-date': o.id, onclick: () => (openDate(o.id), (sheet().scrollTop = 0)) }, o.name || 'Untitled date')),
         months && h('p', { class: 'milestone' }, months),
         WHO.filter((who) => state.labels[who] && o[who]).map((who) => h('p', { class: `said ${who}` }, h('span', { class: 'unseen' }, `${state.labels[who]}: `), o[who])),
       ),
@@ -243,34 +290,63 @@ function card(o: Outing) {
   });
 }
 
+const tab = (name: string, on: boolean, tap: () => void) => h('button', { type: 'button', 'aria-current': on && 'true', 'data-stay': name, onclick: tap }, name);
+const turn = (name: string, by: number) => h('button', { type: 'button', class: by < 0 ? 'back' : '', 'aria-label': name, 'data-stay': name, onclick: () => show('days', monthsFrom(month, by)) }, icon('next'));
+/** The dates of one month, newest first. */
+const listOf = (dates: Outing[]) => h('ol', { class: 'outings' }, dates.map(card));
+
+function days() {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const all = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+  const dates = inMonth(month);
+  return [
+    h('div', { class: 'weekdays', 'aria-hidden': 'true' }, [...'MTWTFSS'].map((d) => h('span', null, d))),
+    h('ol', { class: 'tiles days', 'aria-label': `Days of ${monthName(month)} ${y}` }, all.map(dayTile)),
+    dates.length ? h('section', null, h('h2', { class: 'unseen' }, `Dates in ${monthName(month)}`), listOf(dates)) : h('p', { class: 'soft hint' }, 'Tap a day to add a date.'),
+  ];
+}
+function months(year: string) {
+  const all = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
+  return [
+    h('ol', { class: 'tiles year', 'aria-label': `Months of ${year}` }, all.map(monthTile)),
+    ...all.toReversed().flatMap((of) => {
+      const dates = inMonth(of);
+      return dates.length ? [h('section', { 'aria-labelledby': `m-${of}` }, h('h2', { id: `m-${of}` }, monthName(of)), listOf(dates))] : [];
+    }),
+  ];
+}
+
 function render() {
-  const thisYear = today().slice(0, 4);
+  const now = today();
+  const thisYear = now.slice(0, 4);
+  const year = month.slice(0, 4);
+  const inDays = view === 'days';
   const years = [...new Set([...state.dates.map((o) => o.day.slice(0, 4)), thisYear, year])].filter(Boolean).sort();
-  const months = Array.from({ length: 12 }, (_, m) => `${year}-${String(m + 1).padStart(2, '0')}`);
-  const count = state.dates.filter((o) => o.day.startsWith(year)).length;
-  const together = since && year === thisYear && togetherFor(monthsBetween(since, today()));
+  const count = inMonth(inDays ? month : year).length;
+  const together = since && (inDays ? month === now.slice(0, 7) : year === thisYear) && togetherFor(monthsBetween(since, now));
   const noDay = state.dates.filter((o) => !o.day).length;
+  // Someone using a keyboard stays on the button they pressed.
+  const stay = (document.activeElement as HTMLElement | null)?.dataset.stay;
   root.replaceChildren(
     h(
       'header',
       null,
-      h('div', null, h('h1', null, year), h('button', { type: 'button', class: 'new', 'aria-label': 'Add a date', onclick: () => edit(null) }, icon('plus'))),
-      h('p', { class: 'soft' }, [count > 0 && plural(count, 'date'), together].filter(Boolean).join(' · ')),
+      h('div', null, h('h1', null, inDays ? monthName(month) : year), h('button', { type: 'button', class: 'new', 'aria-label': 'Add a date', onclick: () => edit(null) }, icon('plus'))),
+      h('p', { class: 'soft' }, [inDays && year, count > 0 && plural(count, 'date'), together].filter(Boolean).join(' · ')),
     ),
-    ...(years.length > 1
-      ? [h('nav', { 'aria-label': 'Years' }, years.map((y) => h('button', { type: 'button', 'aria-current': y === year && 'true', onclick: () => ((year = y), render()) }, y)))]
-      : []),
+    h(
+      'div',
+      { class: 'views' },
+      h('nav', { 'aria-label': 'View' }, tab('Days', inDays, () => show('days', inDays || year === thisYear ? now.slice(0, 7) : month)), tab('Year', !inDays, () => show('year', month))),
+      inDays ? h('div', { class: 'turn' }, turn('Previous month', -1), turn('Next month', 1)) : years.length > 1 && h('nav', { 'aria-label': 'Years' }, years.map((y) => tab(y, y === year, () => show('year', y + month.slice(4))))),
+    ),
     ...(state.error ? [h('p', { class: 'bad', role: 'alert' }, state.error)] : []),
     ...(state.loaded
       ? [
-          !count && year === thisYear
-            ? h('div', { class: 'empty' }, h('p', { class: 'lead' }, 'Your year starts here. Each month fills in as you add your dates.'), h('button', { type: 'button', class: 'pill strong', onclick: () => edit(null) }, 'Add your first date'))
+          !inMonth(year).length && year === thisYear
+            ? h('div', { class: 'empty' }, h('p', { class: 'lead' }, 'Your year starts here. Each day fills in as you add your dates.'), h('button', { type: 'button', class: 'pill strong', onclick: () => edit(null) }, 'Add your first date'))
             : '',
-          h('ol', { class: 'year', 'aria-label': `Months of ${year}` }, months.map(tile)),
-          ...months.toReversed().flatMap((month) => {
-            const dates = inMonth(month);
-            return dates.length ? [h('section', { 'aria-labelledby': `m-${month}` }, h('h2', { id: `m-${month}`, tabindex: '-1' }, monthName(month)), h('ol', null, dates.map(card)))] : [];
-          }),
+          ...(inDays ? days() : months(year)),
         ]
       : state.error
         ? []
@@ -278,6 +354,7 @@ function render() {
     ...(noDay ? [h('p', { class: 'soft small' }, `${plural(noDay, 'date')} in Notion ${noDay === 1 ? 'needs' : 'need'} a day before showing here.`)] : []),
     ...(state.partial ? [h('p', { class: 'soft small' }, 'Older dates are in Notion. Only the newest 999 show here.')] : []),
   );
+  if (stay) root.querySelector<HTMLElement>(`[data-stay="${stay}"]`)?.focus({ preventScroll: true });
 }
 
 export function start(el: HTMLElement, sinceDay = '') {

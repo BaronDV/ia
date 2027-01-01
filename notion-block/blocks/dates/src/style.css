@@ -1,31 +1,51 @@
 /* On top of Today's styles and the two colours. */
 #root { padding-top: 12px; }
-header { gap: 8px; margin-bottom: 32px; }
+header { gap: 8px; margin-bottom: 16px; }
 header > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .new { flex: none; width: 52px; height: 52px; border: 1px solid var(--edge); border-radius: 50%; display: grid; place-items: center; }
 .new svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .new:active { background: linear-gradient(90deg, var(--one-tint), var(--two-tint)); }
 .empty { display: grid; gap: 24px; justify-items: start; }
 
-/* The year: a tile for each month, which fills with a photo */
-header h1 { font-size: 56px; line-height: 1.05; }
+/* The month's days or the year's months: tiles that fill with photos */
+header h1 { font-size: clamp(38px, 13.5vw, 56px); line-height: 1.05; }
 .empty { margin-bottom: 36px; }
-ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; }
 li { display: block; min-height: 0; border: 0; }
+.outings { gap: 28px; }
+.views { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.views nav { margin: 0; }
+.turn { display: flex; margin-right: -12px; }
+.turn button { width: 44px; display: grid; place-items: center; }
+.turn svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.turn .back svg { rotate: 180deg; }
 .year { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.year li > * { position: relative; display: flex; align-items: end; justify-content: space-between; width: 100%; aspect-ratio: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: 18px; overflow: clip; font-size: 15px; line-height: 1.2; color: var(--soft); }
-.year .has { border-color: transparent; color: var(--ink); background: linear-gradient(100deg, var(--one-tint) 10%, var(--two-tint) 90%); }
-.year .now { border: 1.5px solid var(--edge); color: var(--ink); }
-.year img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.year .missing { position: absolute; inset: 0; place-items: start center; }
-.year .photo > :not(img, .missing) { position: relative; z-index: 1; color: #fff; }
-.year .photo:not(:has(.missing))::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(#0000, #000a); }
-.year .photo:has(.missing) > :not(.missing) { color: var(--ink); }
+.days, .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weekdays { margin-bottom: 6px; font-size: 13px; text-align: center; color: var(--soft); }
+.tiles button { position: relative; display: flex; align-items: end; justify-content: space-between; width: 100%; border: 1px solid var(--line); overflow: clip; line-height: 1.2; color: var(--soft); }
+.year button { aspect-ratio: 1; padding: 10px 12px; border-radius: 18px; font-size: 15px; }
+.days button { aspect-ratio: 3 / 4; min-height: 0; padding: 5px 6px; border-radius: 12px; font-size: 14px; }
+.tiles .has { border-color: transparent; color: var(--ink); background: linear-gradient(100deg, var(--one-tint) 10%, var(--two-tint) 90%); }
+.tiles .now { border: 1.5px solid var(--ink); color: var(--ink); }
+.days .now > span { font-weight: 600; }
+.tiles img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tiles .missing { position: absolute; inset: 0; place-items: start center; }
+.days .missing { font-size: 0; }
+.tiles .photo > :not(img, .missing, .us) { position: relative; z-index: 1; color: #fff; }
+.tiles .photo:not(:has(.missing))::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(#0000, #000a); }
+.tiles .photo:has(.missing) > :not(.missing, .us) { color: var(--ink); }
+/* A dot for each date on a day with several, and a green and pink one when a new month together starts */
+.days small { display: flex; gap: 2px; padding-bottom: 5px; }
+.days small i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.us { position: absolute; z-index: 1; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--both); }
+.photo .us { outline: 1.5px solid #fff; }
+.days + section { margin-top: 40px; }
+.hint { margin-top: 20px; }
 section[aria-labelledby] { margin-top: 56px; }
-section > h2 { margin-bottom: 20px; font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; scroll-margin-top: 20px; outline: none; }
+section > h2 { margin-bottom: 20px; font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; }
 
 /* The day on the left, the card on the right */
-.outing { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; }
+.outing { scroll-margin-top: 20px; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; }
 time { position: sticky; top: 12px; display: grid; justify-items: center; gap: 3px; padding-top: 4px; font-size: 13px; line-height: 1.15; color: var(--soft); }
 time b { font-size: 24px; line-height: 1.1; font-weight: 300; color: var(--ink); }
 .card { position: relative; display: grid; gap: 6px; padding-bottom: 18px; border-radius: 20px; background: linear-gradient(100deg, var(--one-tint) 10%, var(--two-tint) 90%); overflow: clip; }

@@ -14,7 +14,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props |
   return el;
 }
 
-const SHAPES = { tick: 'M5.5 12.5l4.2 4.2L18.5 8', plus: 'M12 5.5v13M5.5 12h13' };
+const SHAPES = { tick: 'M5.5 12.5l4.2 4.2L18.5 8', plus: 'M12 5.5v13M5.5 12h13', next: 'M9.5 5.5l6.5 6.5-6.5 6.5' };
 export function icon(name: keyof typeof SHAPES) {
   const make = (tag: string, attributes: Record<string, string>) => {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);

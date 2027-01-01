@@ -27,8 +27,8 @@ with practice buttons. Its last button opens your home page, which is the only p
 Connect that page with `ntn api v1/custom_block_definitions/<definition id> -X PATCH` and
 `{"pages": [{"key": "home", "page_id": "<page id>"}]}`, or the guide just says where to go.
 
-To put your names and a dot for
-each month together on its cover, add `blocks/guide/personal.json`, which git ignores:
+To put your names and a dot for each month together on its cover, add `blocks/guide/personal.json`,
+which git ignores:
 
 ```json
 { "names": ["A", "B"], "since": "2020-01-31" }
@@ -39,9 +39,9 @@ each month together on its cover, add `blocks/guide/personal.json`, which git ig
 
 ## Our dates
 
-A third block, `dates`, is a journal two people keep of their year: twelve months that fill with
-photos, then every date with a note from each of them in their own colour. Later years get their own
-page of months. It needs one database:
+A third block, `dates`, is a journal two people keep of their year. It opens on this month, where
+each day fills with a photo, then lists every date with a note from each of them in their own
+colour. Tap an empty day to add a date, or **Year** to see all twelve months. It needs one database:
 
 | Column | Type |
 |---|---|
