@@ -1412,6 +1412,7 @@ const visits = [
       await p.app.getByRole('button', { name: /^Lecture 3/ }).tap();
       await p.app.getByRole('heading', { name: 'Which rows stay' }).waitFor();
       await p.app.getByRole('cell', { name: 'Customers without orders' }).waitFor();
+      await p.shot('brain-reading');
       assert.equal(await p.app.locator('pre').innerText(), 'select c.name, o.total\nfrom customers c\nleft join orders o on o.customer_id = c.id');
       assert.equal(await p.app.getByText('Often the column on the right has no index', { exact: false }).isVisible(), false);
       await p.app.getByText('Why is my left join slow?').tap();
