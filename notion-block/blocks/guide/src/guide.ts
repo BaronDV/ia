@@ -160,3 +160,13 @@ export function guide(people: People) {
     h('footer', null, h('p', { class: 'lead' }, `Ready? Go back to Our ${year} and tap your name.`)),
   ];
 }
+/** The way home, once Notion says the page can be opened. Until then the words above say where to go. */
+export function homeButton(open: () => Promise<boolean>) {
+  const year = today().slice(0, 4);
+  const problem = h('p', { class: 'soft', role: 'status' });
+  document.querySelector('footer')!.replaceChildren(
+    h('p', { class: 'lead' }, 'Ready? Go home and tap your name.'),
+    h('button', { type: 'button', class: 'pill strong', onclick: async () => (problem.textContent = (await open()) ? '' : "Notion can't open it from here. Tap the back arrow at the top instead.") }, `Open Our ${year}`),
+    problem,
+  );
+}

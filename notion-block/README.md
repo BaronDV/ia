@@ -23,7 +23,11 @@ It shares this repository with On Pace but uses none of its code.
 ## Start here
 
 A second block, `guide`, introduces the app to two people who will use it together. It's fixed text
-with practice buttons, so it reads nothing and asks for no access. To put your names and a dot for
+with practice buttons. Its last button opens your home page, which is the only page it asks to read.
+Connect that page with `ntn api v1/custom_block_definitions/<definition id> -X PATCH` and
+`{"pages": [{"key": "home", "page_id": "<page id>"}]}`, or the guide just says where to go.
+
+To put your names and a dot for
 each month together on its cover, add `blocks/guide/personal.json`, which git ignores:
 
 ```json

@@ -30,7 +30,7 @@ async function startShell(...options) {
   });
 }
 // One after the other, because each one builds the block into the same folder.
-const ready = await startShell();
+const ready = await startShell('--bind-page', 'guide.home=00000000-0000-4000-8000-0000000000e1');
 /** The same block for someone who has nothing in it yet. */
 const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json');
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
@@ -64,6 +64,18 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
         return add.call(this, type, type === 'message' && typeof run === 'function' ? wrap(run) : run, ...rest);
       };
     }, late);
+  // Counts the pages a block asks Notion to open, and can have Notion say no.
+  await page.addInitScript(() => {
+    window.opened = 0;
+    window.addEventListener('message', (e) => {
+      if (e.data?.type === 'openPage') window.opened++;
+      if (!window.refuse || e.data?.type !== 'openPageResult' || e.data.status === 'error') return;
+      e.stopImmediatePropagation();
+      const { page: _page, ...rest } = e.data;
+      const error = { code: 'navigation_unavailable', message: 'Not from here', isRetryable: false };
+      window.dispatchEvent(new MessageEvent('message', { data: { ...rest, status: 'error', error }, source: e.source, origin: e.origin }));
+    });
+  });
   // Stands in for the helper: what it "saves" shows up in everything Notion says about that date afterwards.
   await page.addInitScript(() => {
     window.saved = {};
@@ -521,7 +533,7 @@ const visits = [
     }),
   ),
   visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00' }, async (p) => {
-    await step('the guide opens without asking for access', async () => {
+    await step('the guide opens', async () => {
       assert.equal(await p.app.locator('h1').innerText(), 'Our 2027');
       assert.deepEqual(await p.app.locator('h2').allInnerTexts(), ['Two apps and one list', 'First, plan the year', 'Tap + when you’ve done it', 'Look back on Sundays', 'Change anything, anytime', 'Good to know']);
       await p.axe();
@@ -537,10 +549,35 @@ const visits = [
       await p.button('Undo').tap();
       assert.equal(await text(), before);
     });
+    await step('the guide has a button home, and says so if it cannot open', async () => {
+      const home = p.button('Open Our 2027');
+      await home.scrollIntoViewIfNeeded();
+      await p.shot('guide-home');
+      await p.axe();
+      await home.tap();
+      await p.page.waitForFunction(() => window.opened === 1);
+      const status = p.app.locator('footer [role=status]');
+      assert.equal(await status.innerText(), '');
+      await p.frame().evaluate(() => (window.refuse = true));
+      await home.tap();
+      await status.getByText('Tap the back arrow at the top instead.').waitFor();
+      await p.frame().evaluate(() => (window.refuse = false));
+      await home.tap();
+      await p.frame().waitForFunction(() => !document.querySelector('footer [role=status]').textContent);
+      assert.equal(await p.page.evaluate(() => window.opened), 3);
+    });
     await step('nothing went wrong in the guide', async () => assert.deepEqual(p.errors, []));
   }),
+  visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00', url: fresh.shellUrl }, async (p) =>
+    step('the guide says where home is when no page is connected', async () => {
+      assert.equal(await p.app.locator('footer').innerText(), 'Ready? Go back to Our 2027 and tap your name.');
+      assert.equal(await p.app.locator('footer button').count(), 0);
+    }),
+  ),
   visit({ block: 'guide', dark: true, size: { width: 320, height: 568 } }, async (p) =>
     step('the guide fits a small phone in the dark', async () => {
+      await p.app.locator('footer button').scrollIntoViewIfNeeded();
+      await p.shot('guide-home-dark');
       assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
       await p.axe();
     }),

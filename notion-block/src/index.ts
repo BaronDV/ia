@@ -83,7 +83,7 @@ worker.customBlock('today', {
   ],
 });
 
-/** An introduction to read together. It's fixed text, so it asks for no access at all. */
+/** An introduction to read together. It's fixed text, and the one page it can open is for its last button. */
 worker.customBlock('guide', {
   version: 1,
   name: 'Start here',
@@ -93,7 +93,8 @@ worker.customBlock('guide', {
   path: './blocks/guide',
   command: 'npx vite build',
   output: 'dist',
-  grants: [],
+  pages: { home: { name: 'Home page' } },
+  grants: [{ action: 'page.read', resource: 'page:home' }],
 });
 
 /** Only the published copy has an address. Tests give their own. */
