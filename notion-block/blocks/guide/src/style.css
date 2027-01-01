@@ -1,0 +1,59 @@
+/* On top of the app's own styles. */
+#root { padding-top: 12px; }
+#root h2 { font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; text-wrap: balance; }
+.lead { text-wrap: pretty; }
+
+.cover { gap: 8px; padding-bottom: 8px; }
+.cover h1 { font-size: 56px; line-height: 1.05; }
+/* Twelve to a row, so each full row is a year. */
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px 0; justify-items: center; margin: 32px -6px 24px; }
+.months i { width: 15px; height: 15px; border-radius: 50%; background: var(--tone); }
+.months .next { background: none; border: 1.5px solid var(--tone); }
+
+.part { display: grid; gap: 24px; margin-top: 88px; }
+.part .lead + .lead { margin-top: -8px; }
+.tabs { display: flex; gap: 24px; margin-bottom: -4px; }
+.tabs span { padding: 8px 0; color: var(--soft); border-bottom: 1px solid transparent; }
+.tabs .here { color: var(--ink); border-color: var(--ink); }
+
+/* Both apps lead to one list */
+.map { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 20px; }
+.phone { position: relative; display: grid; gap: 10px; align-content: start; height: 148px; padding: 20px 18px; border: 1px solid var(--edge); border-radius: 20px; }
+.phone b { font-size: 19px; font-weight: 300; margin-bottom: 6px; overflow-wrap: anywhere; }
+.phone i { height: 4px; border-radius: 2px; background: var(--line); }
+.phone i:nth-of-type(2) { width: 72%; }
+.phone i:nth-of-type(3) { width: 46%; }
+.phone::after { content: ''; position: absolute; top: 100%; left: 50%; height: 40px; border-left: 1px solid var(--edge); }
+.shared { grid-column: 1 / -1; padding: 16px; border: 1px solid var(--edge); border-radius: 20px; text-align: center; font-size: 19px; font-weight: 300; }
+
+/* The top of Today */
+.peek { display: grid; gap: 10px; padding: 22px 20px 24px; border: 1px solid var(--edge); border-radius: 20px; }
+.peek b { font-size: 40px; line-height: 1.1; font-weight: 300; letter-spacing: -0.02em; }
+
+ol { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+ol li { align-items: start; justify-content: start; gap: 20px; padding: 16px 0; counter-increment: step; }
+ol li:first-child { border-top: 1px solid var(--line); }
+ol li::before { content: counter(step); flex: none; width: 24px; font-size: 30px; line-height: 1; font-weight: 300; letter-spacing: -0.02em; }
+.tips li { display: block; padding: 16px 0; }
+h3 { line-height: 1.4; }
+
+.try .row h3 { font-size: 19px; line-height: 1.3; }
+.hint { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 8px; }
+.line b { animation: none; transition: width 0.4s ease-out; }
+.legend { display: grid; gap: 6px; border: 0; }
+.legend li { min-height: 0; border: 0; justify-content: start; gap: 14px; }
+.legend li > i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+.legend .on { background: var(--tone); }
+.legend .now { background: none; border: 1px solid var(--edge); }
+.legend .pace { width: 1px; margin: 0 6px 0 5px; border-radius: 0; background: var(--ink); }
+
+ul.together { display: block; }
+.together .name { padding: 10px 0; }
+.together .check { height: 44px; }
+footer { margin-top: 88px; padding-top: 28px; border-top: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .months i { animation: arrive 0.4s calc(0.3s + var(--i) * 22ms) ease-out backwards; }
+  @keyframes arrive { from { opacity: 0; scale: 0.3; } }
+}
+@media (prefers-reduced-motion: reduce) { .line b { transition: none; } }

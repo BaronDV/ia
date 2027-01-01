@@ -20,6 +20,19 @@ It shares this repository with On Pace but uses none of its code.
 `src/index.ts` declares the columns it expects and the access it asks for. The sums are in
 `blocks/today/src/calc.ts` and follow the same rules as the formulas in the databases.
 
+## Start here
+
+A second block, `guide`, introduces the app to two people who will use it together. It's fixed text
+with practice buttons, so it reads nothing and asks for no access. To put your names and a dot for
+each month together on its cover, add `blocks/guide/personal.json`, which git ignores:
+
+```json
+{ "names": ["A", "B"], "since": "2020-01-31" }
+```
+
+`ntn` skips ignored files too, so publish from a copy of this folder where that line is taken out of
+`.gitignore`. Then run `ntn workers customblocks make --key guide`.
+
 ## Work on it
 
 ```sh

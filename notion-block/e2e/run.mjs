@@ -33,7 +33,7 @@ const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_re
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
-async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl } = {}) {
+async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today' } = {}) {
   const { defaultBrowserType, ...iphone } = devices['iPhone 14'];
   const context = await browser.newContext({
     ...iphone,
@@ -49,10 +49,15 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.clock.install({ time: new Date(now) });
   await page.goto(url);
+  if (block === 'guide') {
+    // The shell opens the first block. The other one is in its picker.
+    await page.getByRole('button', { name: /Today/ }).last().click();
+    await page.getByText('Start here', { exact: true }).last().click();
+  }
   // The shell surrounds the block with its own controls. Stretch the block over them, as Notion does on a phone.
   await page.addStyleTag({ content: 'iframe[title="Custom block"]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:9999}' });
   const app = page.frameLocator('iframe[title="Custom block"]');
-  const frame = () => page.frames().find((f) => f.url().includes('//today.'));
+  const frame = () => page.frames().find((f) => f.url().includes(`//${block}.`));
   /** Each resolution as: name | status | count. */
   const rows = () =>
     frame().evaluate(() =>
@@ -428,6 +433,31 @@ const visits = [
           await p.app.getByRole('button', { name: /^(Next|Skip|Start the year)$/ }).tap();
         }
       });
+    }),
+  ),
+  visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00' }, async (p) => {
+    await step('the guide opens without asking for access', async () => {
+      assert.equal(await p.app.locator('h1').innerText(), 'Our 2027');
+      assert.deepEqual(await p.app.locator('h2').allInnerTexts(), ['Two apps and one list', 'First, plan the year', 'Tap + when you’ve done it', 'Look back on Sundays', 'Change anything, anytime', 'Good to know']);
+      await p.axe();
+    });
+    await step('the guide lets you practise and undo', async () => {
+      const text = () => p.app.locator('.try').innerText();
+      const before = await text();
+      assert.match(before, /1 more day this week[\s\S]*1 ahead[\s\S]*5 of 24 books/);
+      await p.button('Practise: log a workout').tap();
+      await p.button('Practise: add a book').tap();
+      assert.match(await text(), /Week done[\s\S]*2 ahead[\s\S]*6 of 24 books/);
+      await p.axe();
+      await p.button('Undo').tap();
+      assert.equal(await text(), before);
+    });
+    await step('nothing went wrong in the guide', async () => assert.deepEqual(p.errors, []));
+  }),
+  visit({ block: 'guide', dark: true, size: { width: 320, height: 568 } }, async (p) =>
+    step('the guide fits a small phone in the dark', async () => {
+      assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await p.axe();
     }),
   ),
 ];

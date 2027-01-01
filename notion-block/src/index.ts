@@ -80,3 +80,16 @@ worker.customBlock('today', {
     { action: 'page.archive', resource: ['data_source:log', 'data_source:resolutions', 'data_source:together'] },
   ],
 });
+
+/** An introduction to read together. It's fixed text, so it asks for no access at all. */
+worker.customBlock('guide', {
+  version: 1,
+  name: 'Start here',
+  description: 'What the two apps do and how to use them.',
+  icon: { type: 'emoji', emoji: '🤍' },
+  slashCommand: 'guide',
+  path: './blocks/guide',
+  command: 'npx vite build',
+  output: 'dist',
+  grants: [],
+});
