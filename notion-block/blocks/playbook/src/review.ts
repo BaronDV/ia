@@ -1,10 +1,19 @@
 /** Review: what comes back today, other ways to practice remembering, and the week's log. */
 import { lateDay, nice } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
+import { goTo } from './app';
+import { book, type Exam } from './book';
 import { all } from './data';
+import { bestOf, marksOf, questionsIn } from './marks';
 import { goOver, interview, many, quiz, review, solve, writeWeek } from './lesson';
 import { cases, goal, has, interviews, missed, quizable, readLog, reviewSteps, reviews, weekOf } from './rules';
 
+function standing(exam: Exam) {
+  const marks = marksOf(all(), exam);
+  const best = bestOf(marks);
+  if (marks.open) return `You’re in the middle of it, ${many(marks.open.asked.filter((a) => a.pick !== undefined).length, 'answer')} so far`;
+  return marks.right.size ? `${marks.right.size} of ${questionsIn(exam).length} right${best ? `, best full exam ${best.right} of ${best.of}` : ''}` : `${questionsIn(exam).length} questions, by topic or as a full exam`;
+}
 const page = h('div', { class: 'page sides' });
 export function reviewScreen() {
   const now = all();
@@ -49,6 +58,7 @@ export function reviewScreen() {
         ),
         !known && !broken.length && !talks.length && h('p', { class: 'soft' }, 'Read a few ideas first, and then it can ask you about them.'),
       ),
+      book.exams && h('section', { class: 'block' }, h('h2', null, 'Exam practice'), h('ul', { class: 'games' }, book.exams.map((exam) => game(exam.name, standing(exam), () => goTo({ show: 'exam', id: exam.key }))))),
     ),
     h(
       'div',

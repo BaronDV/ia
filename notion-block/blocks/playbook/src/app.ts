@@ -4,6 +4,7 @@ import { h, icon } from '../../today/src/dom';
 import { message, sheet, toast } from '../../today/src/ui';
 import { book, nameOf, plain, type Module } from './book';
 import { all, share, state, watch } from './data';
+import { examScreen } from './exam';
 import { flowScreen, keepTyped, pressed } from './flow';
 import { bar, finishing, learn, many, minutes, review } from './lesson';
 import { lessonsScreen, moduleScreen } from './lessons';
@@ -14,7 +15,7 @@ import { reviewScreen } from './review';
 import { clearToast, wide } from './rich';
 import { begun, finished, goal, jobs, practice, reading, reviews, sitting, weekDone, type Job } from './rules';
 
-export type Place = { show: 'home' | 'lessons' | 'practice' | 'review' | 'plan' | 'look' } | { show: 'module' | 'page'; id: string };
+export type Place = { show: 'home' | 'lessons' | 'practice' | 'review' | 'plan' | 'look' } | { show: 'module' | 'page' | 'exam'; id: string };
 let root: HTMLElement;
 /** Where you are, and how far down you were in each place before it. */
 let trail: { at: Place; top: number }[] = [{ at: { show: 'home' }, top: 0 }];
@@ -117,7 +118,7 @@ function homeScreen() {
 const wrong = h('p', { class: 'bad', role: 'alert' });
 const top = h('div', { class: 'bar' });
 const page = h('main', null, top, wrong);
-const SCREENS: { [K in Place['show']]: (id: string) => HTMLElement } = { home: homeScreen, lessons: lessonsScreen, module: moduleScreen, practice: practiceScreen, review: reviewScreen, plan: planScreen, page: pageScreen, look: lookScreen };
+const SCREENS: { [K in Place['show']]: (id: string) => HTMLElement } = { home: homeScreen, lessons: lessonsScreen, module: moduleScreen, practice: practiceScreen, review: reviewScreen, exam: examScreen, plan: planScreen, page: pageScreen, look: lookScreen };
 
 export function render() {
   const flow = flowScreen();

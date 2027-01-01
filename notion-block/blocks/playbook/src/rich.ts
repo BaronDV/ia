@@ -96,7 +96,7 @@ export function draw(pieces: Piece[], checks: Checks = () => h('div')): HTMLElem
       const [, head, rows] = piece;
       if (wide.matches) return h('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': head.join(', ') }, h('table', null, h('thead', null, h('tr', null, head.map((cell) => h('th', { scope: 'col' }, cell)))), h('tbody', null, rows.map((row) => h('tr', null, row.map((cell) => h('td', null, ...inline(cell))))))));
       // A table is hard to read on a phone, so each row becomes a small card.
-      return h('ul', { class: 'cards' }, rows.map(([first, ...rest]) => h('li', null, h('h3', null, ...inline(first!)), h('dl', null, rest.map((cell, i) => h('div', null, h('dt', null, head[i + 1]), h('dd', null, ...inline(cell))))))));
+      return h('ul', { class: 'cards' }, rows.map(([first, ...rest]) => h('li', null, h('h3', null, ...inline(first!)), h('dl', null, rest.map((cell, i) => cell !== '' && h('div', null, h('dt', null, head[i + 1]), h('dd', null, ...inline(cell))))))));
     }
     const numbered = piece[0] === 'ol';
     return h('ul', { class: 'plain' }, piece[1].map((item, i) => h('li', null, h('span', { class: 'dot', 'aria-hidden': 'true' }, numbered ? `${i + 1}.` : '•'), h('div', null, h('p', null, ...inline(item))))));

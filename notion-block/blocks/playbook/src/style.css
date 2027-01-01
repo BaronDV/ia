@@ -172,6 +172,18 @@ div.option .soft { font-size: 16px; }
 .said { font-weight: 600; }
 .answer-of > .text + .text { margin-top: 24px; }
 
+/* Exam practice */
+.option.chosen { border-color: var(--ink); background: var(--one-tint); }
+.option.chosen > span:first-child { color: var(--ink); font-weight: 600; }
+.scores button.name { padding-right: 32px; }
+.scores .name > svg { top: 24px; }
+.scores .tag { margin: 4px 0 2px !important; }
+.scores li > div.bared { padding: 12px 0; }
+.scores div.bared p { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
+.numbers { display: flex; flex-wrap: wrap; gap: 8px; }
+.numbers .pill { min-width: 52px; padding-inline: 12px; font-variant-numeric: tabular-nums; }
+[role='timer'] { font-variant-numeric: tabular-nums; }
+
 /* Pictures */
 .picture { margin: 0; display: grid; gap: 12px; font-size: 15px; line-height: 1.35; }
 .picture ol, .picture ul { border: 0; gap: 0; }

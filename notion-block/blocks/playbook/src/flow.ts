@@ -5,7 +5,7 @@ import { render } from './app';
 import { clearToast } from './rich';
 
 type Kid = Parameters<typeof h>[2];
-export type Ask = { above?: string; heading: Kid[]; /** How long the heading is, to size it. */ long?: boolean; /** Uses more of a big screen. */ wide?: boolean; body: Kid[]; buttons: Kid[]; /** Saves what was typed, whenever you leave. */ keep?: () => void };
+export type Ask = { above?: Kid; heading: Kid[]; /** How long the heading is, to size it. */ long?: boolean; /** Uses more of a big screen. */ wide?: boolean; body: Kid[]; buttons: Kid[]; /** Saves what was typed, whenever you leave. */ keep?: () => void };
 export type Screen = () => Ask;
 
 let flow: { screens: Screen[]; at: number; top: number } | null = null;
@@ -69,7 +69,7 @@ function hints(screen: HTMLElement, back: boolean) {
     const [first, second] = [...screen.querySelectorAll<HTMLElement>('.acts button:not([hidden])')];
     const picks = screen.querySelectorAll('button[data-key]').length;
     const key = (name: string, does: string) => h('span', null, h('kbd', null, name), ` ${does}`);
-    const all = [picks && key(`1–${picks}`, 'Pick'), screen.querySelector(FOLD) && key('↓', 'Show me'), first && !picks && key('Enter', first.textContent!), second && key('→', second.textContent!), back && key('←', 'Back')];
+    const all = [picks && key(`1–${picks}`, 'Pick'), screen.querySelector(FOLD) && key('↓', 'Show me'), first?.matches('.strong') && key('Enter', first.textContent!), second && key('→', second.textContent!), back && key('←', 'Back')];
     keys.replaceChildren(...all.filter((x): x is HTMLElement => x instanceof HTMLElement));
   };
   fill();

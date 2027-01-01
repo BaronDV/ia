@@ -146,6 +146,7 @@ export function moduleScreen(id: string) {
         ]
       : []),
     ...(m.links?.length ? [h('section', { class: 'block' }, h('h2', null, 'Resources'), links(m.links))] : []),
+    ...(book.exams ?? []).filter((e) => e.topics.some((t) => t.goals.some((g) => g.module === m.id))).map((e) => h('button', { type: 'button', class: 'invite', onclick: () => goTo({ show: 'exam', id: e.key }) }, 'Exam practice', h('span', { class: 'soft' }, e.name))),
     ...(canOpen(m) ? [h('button', { type: 'button', class: 'invite', onclick: () => void openNotes(m).catch((error) => toast(message(error))) }, 'My notes on this module', h('span', { class: 'soft' }, 'Opens its page in Notion'))] : []),
   );
   page.replaceChildren(about, steps);

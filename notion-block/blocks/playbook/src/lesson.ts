@@ -11,8 +11,8 @@ import { AFTER, cases, dueOn, finished, has, interviews, left, missed, progress,
 
 export const many = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 export const bar = (done: number, of: number) => h('span', { class: 'line', 'aria-hidden': 'true' }, h('b', { style: `width:${of ? (done / of) * 100 : 0}%` }));
-const hint = (text: string) => h('p', { class: 'soft' }, text);
-const lead = (text: Text) => h('p', { class: 'lead' }, ...inline(text));
+export const hint = (text: string) => h('p', { class: 'soft' }, text);
+export const lead = (text: Text) => h('p', { class: 'lead' }, ...inline(text));
 const LONG = 44;
 const on = (day: string) => nice(day, { month: 'long', day: 'numeric' });
 
@@ -20,7 +20,7 @@ const on = (day: string) => nice(day, { month: 'long', day: 'numeric' });
 export const minutes = (steps: Placed[]) => `about ${many(Math.max(1, Math.round(steps.map((s) => `${plain(nameOf(s))} ${inside(s)}`).join(' ').split(/\s+/).length / 120)), 'minute')}`;
 
 /* ---------- One step ---------- */
-type Done = (knew: boolean) => void;
+export type Done = (knew: boolean) => void;
 /** Something to open, closed at first. */
 const fold = (label: string, kind: string, ...kids: (HTMLElement | false | '' | undefined)[]) => h('details', { class: kind }, h('summary', null, label), h('div', { class: 'text' }, ...kids));
 const callout = (name: string, text: Text) => h('div', { class: 'callout' }, h('div', null, h('p', { class: 'small' }, name), h('p', null, ...inline(text))));
@@ -54,9 +54,9 @@ function askScreen(above: string, q: Question, done: Done, hintText = q.show ? '
     return { above, ...asked(q), body: [...draw(q.show ?? []), tip, shown], buttons: [show, knew, not] };
   };
 }
-const asked = (q: Question): Pick<Ask, 'heading' | 'long'> => ({ heading: inline(q.ask), long: plain(q.ask).length > LONG });
+export const asked = (q: Question): Pick<Ask, 'heading' | 'long'> => ({ heading: inline(q.ask), long: plain(q.ask).length > LONG });
 /** Pick one, and then every choice says why. They stand in another order each time. */
-function choiceScreen(above: string, q: Question, done: Done): Screen {
+export function choiceScreen(above: string, q: Question, done: Done): Screen {
   return () => {
     const choices = q.choices!.map((c) => ({ c, by: Math.random() })).sort((a, b) => a.by - b.by).map((x) => x.c);
     let right = false;
@@ -114,7 +114,7 @@ function exerciseScreen(above: string, s: Extract<Placed, { kind: 'exercise' }>,
 }
 function screensOf(s: Placed, done: Done): Screen[] {
   const inChapter = s.chapter.steps.filter((x) => isReading(x) === isReading(s));
-  const above = `${s.chapter.name}, ${inChapter.findIndex((x) => x.id === s.id) + 1} of ${inChapter.length}`;
+  const above = `${s.chapter.name}${s.chapter.name.endsWith('?') ? '' : ','} ${inChapter.findIndex((x) => x.id === s.id) + 1} of ${inChapter.length}`;
   if (s.kind === 'idea') return [ideaScreen(above, s, done)];
   if (s.kind === 'code') return [codeScreen(above, s, done)];
   if (s.kind === 'case') return caseScreens(above, s, done);

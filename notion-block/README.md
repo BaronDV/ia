@@ -155,6 +155,9 @@ next, in the order that makes each module easier. From there:
   and a way to tell that yours is right.
 - **Review** brings a finished module back after a week, a month and three months, with what you missed first. It also
   has a quick quiz, broken pipelines to fix, interview questions to answer aloud, and a log for each week.
+- **Exam practice**, under Review, asks ten questions at a time with the reasons right away, or a whole exam against the
+  clock. It scores you by topic, and sends you back to the ideas behind what you got wrong. The clock stops when you
+  close it, and you can go on with the same exam on another device.
 - **Plan** shows the next milestones and how far you are, and holds the longer pages.
 - **Look something up** searches lessons, code, pages and the word list at once.
 
@@ -169,13 +172,16 @@ git ignores. The types at the top of `blocks/playbook/src/book.ts` describe the 
 and your progress is kept under it. So you can move and rewrite steps as you like, but don't change an `id` once you
 have started. A question you missed is kept as its `id` with a `!` in front.
 
+`exams` is optional. Each one has topics with their share of the exam in percent, and each topic has goals, with
+questions and the ideas that teach them. Write your own questions. How you did is kept in one row for each exam.
+
 Notion opens only the sites a block names. Run `node blocks/playbook/links.mjs` after you change the course, and before
 you publish: it writes them to `src/links.ts`. A site Notion won't open gives you its address to copy.
 
 ### What it reads and changes
 
-- **Playbook progress** is a list of its own: one row for each module, one for each week, and one for the plan. Start
-  with an empty list that has the columns in `src/index.ts`.
+- **Playbook progress** is a list of its own: one row for each module, one for each week, one for the plan and one for
+  each exam. Start with an empty list that has the columns in `src/index.ts`.
 - **Learning Experiences** is your list of courses. A module is found by the start of its name, like `M01 `. The app sets
   Status to In Progress when you start a module and to Completed when you finish it, and changes nothing else.
 

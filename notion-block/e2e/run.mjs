@@ -2088,6 +2088,85 @@ const visits = [
       await p.button('Done').tap();
       await p.app.getByText('1 question, three at a time').waitFor();
     });
+    const RIGHT = { 'Which tag is for': '<h1>', 'What does a link': 'An href', 'What does someone hear': 'Its alt text', 'A picture takes': 'A smaller file', 'What puts boxes': 'display: flex', 'Where is the space': 'Padding', 'Gray words': 'Too little contrast' };
+    const WRONG = /^\d?\s*(<title>|A class|Its size|A second picture|color: red|Border|A missing link)$/;
+    const choose = async (right) => {
+      const ask = await p.app.locator('#ask').innerText();
+      const [, words] = Object.entries(RIGHT).find(([start]) => ask.startsWith(start));
+      await p.app.locator('button.option', right ? { hasText: words } : { hasText: WRONG }).tap();
+    };
+    await step('exam practice says why right away, asks again, and sends you back to the idea', async () => {
+      await p.app.getByRole('button', { name: /^Web basics/ }).tap();
+      await p.app.getByText('0 of 7 questions right so far').waitFor();
+      await p.axe();
+      await p.shot('playbook-exam');
+      await next.tap();
+      for (let i = 0; i < 7; i++) {
+        await p.app.getByText(new RegExp(`^${i + 1} of 7, `)).waitFor();
+        await choose(i > 0);
+        await p.app.getByText(i ? 'Right.' : 'Not quite.', { exact: true }).waitFor();
+        await p.button('Next').tap();
+      }
+      await p.app.getByText(/^Once more, /).waitFor();
+      await choose(true);
+      await p.button('Next').tap();
+      await heading('6 of 7 right.');
+      assert.ok((await p.app.locator('.step li button').count()) >= 1);
+      await p.axe();
+      await p.shot('playbook-exam-again');
+      await p.button('Done').tap();
+      await p.app.getByText('6 of 7 questions right so far').waitFor();
+    });
+    await step('a full exam waits for you when you close it, and says what is still open', async () => {
+      await p.button('Start the clock').tap();
+      await p.app.getByText('10 minutes left').waitFor();
+      await choose(true);
+      await p.axe();
+      await p.shot('playbook-exam-sit');
+      await p.button('Next').tap();
+      await p.button('Next').tap();
+      await choose(false);
+      await p.button('Close').tap();
+      await p.app.getByText('You’re at 2 of 6, with 10 minutes left.').waitFor();
+      await p.button('Go on').tap();
+      // It opens at the first one without an answer.
+      await p.app.getByText(/^2 of 6, /).waitFor();
+      await p.button('To the end').tap();
+      await heading('4 questions still open.');
+      await p.axe();
+      await p.app.getByRole('button', { name: 'Question 4' }).tap();
+      await choose(true);
+      await p.button('Next').tap();
+      await choose(true);
+      await p.button('Next').tap();
+      await choose(true);
+      await p.button('Finish').tap();
+      await heading('1 question still open.');
+      await p.button('See my result').tap();
+      await heading('4 of 6 right.');
+      assert.equal(await p.app.locator('.scores li').count(), 2);
+      await p.axe();
+      await p.shot('playbook-exam-result');
+      await p.button('Go over the mistakes').tap();
+      await p.app.getByText(/^1 of 2, /).waitFor();
+      await p.button('Close').tap();
+      await p.app.getByText('March 10').waitFor();
+      await p.app.getByText('4 of 6', { exact: true }).waitFor();
+    });
+    await step('the exam ends when the time is up', async () => {
+      await p.button('Start the clock').tap();
+      await choose(true);
+      await p.page.clock.runFor(9 * 60_000);
+      await p.app.getByText('1 minute left').waitFor();
+      await p.page.clock.runFor(61_000);
+      await heading('Time’s up.');
+      await p.button('See my result').tap();
+      await heading('1 of 6 right.');
+      await p.button('Done').tap();
+      await p.app.getByText('Your best').waitFor();
+      await p.axe();
+      await p.button('Back').tap();
+    });
     await step('the log is saved even when you close it halfway', async () => {
       await p.button('Look back on the week').tap();
       await p.app.getByLabel('Learned').fill('Flex and gap');

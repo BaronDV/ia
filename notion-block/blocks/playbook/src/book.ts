@@ -54,6 +54,23 @@ export type Piece =
   | ['links', Link[]]
   | ['code', Sample]
   | ['picture', Picture];
+/** Practice for an exam. Your answers are remembered by the ids of its questions, so never change one. */
+export type Exam = {
+  key: string;
+  name: string;
+  text: Text;
+  guide?: Link;
+  /** How many questions the real one has, and how long you get. */
+  size: number;
+  minutes: number;
+  /** What is known about passing it. */
+  pass: Text;
+  /** What it asks about, and how much of it is about that. */
+  topics: Topic[];
+};
+export type Topic = { key: string; name: string; percent: number; goals: Goal[] };
+/** One thing you have to know, and the ideas that teach it. */
+type Goal = { name: string; module: string; ideas: string[]; questions: (Question & { id: string; choices: Choice[] })[] };
 export type Page = { id: string; name: string; text: Piece[] };
 export type Book = {
   name: string;
@@ -68,11 +85,13 @@ export type Book = {
   /** The page with these goals also shows them in the plan. */
   pages: Page[];
   words: { name: string; text: Text }[];
+  exams?: Exam[];
 };
 
 const files = import.meta.glob<Book>(['../playbook.json', '../sample.json'], { eager: true, import: 'default' });
 export const book = files['../playbook.json'] ?? files['../sample.json']!;
 export const moduleOf = (id: string) => book.modules.find((m) => m.id === id);
+export const examOf = (key: string) => book.exams?.find((e) => e.key === key);
 export const pageOf = (id: string) => book.pages.find((p) => p.id === id);
 
 /** The words alone. */

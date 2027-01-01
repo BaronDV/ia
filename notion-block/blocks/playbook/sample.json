@@ -956,5 +956,50 @@
    "name": "HTML",
    "text": "The language for what a page says."
   }
- ]
+ ],
+  "exams": [
+    {
+      "key": "web",
+      "name": "Web basics",
+      "text": "Six questions in ten minutes, one right answer each. They’re made up, like everything here.",
+      "guide": {"name": "MDN: Learn web development", "url": "https://developer.mozilla.org/en-US/docs/Learn"},
+      "size": 6,
+      "minutes": 10,
+      "pass": "Nobody checks it, so you decide what’s good enough.",
+      "topics": [
+        {
+          "key": "page", "name": "Pages", "percent": 60,
+          "goals": [
+            {
+              "name": "Headings and links", "module": "m1", "ideas": ["i1"],
+              "questions": [
+                {"id": "page1a", "ask": "Which tag is for the most important heading?", "choices": [{"text": "<h1>", "why": "There’s one on each page.", "right": true}, {"text": "<head>", "why": "It holds things you don’t see."}, {"text": "<title>", "why": "That’s the name in the tab."}]},
+                {"id": "page1b", "ask": "What does a link need to go anywhere?", "choices": [{"text": "An href", "why": "It holds the address.", "right": true}, {"text": "An alt text", "why": "That’s for pictures."}, {"text": "A class", "why": "That’s for the looks."}]}
+              ]
+            },
+            {
+              "name": "Pictures", "module": "m1", "ideas": ["i2"],
+              "questions": [
+                {"id": "page2a", "ask": "What does someone hear who can’t see a picture?", "choices": [{"text": "Its alt text", "why": "So write what it shows.", "right": true}, {"text": "Its file name", "why": "Only if there’s no alt text."}, {"text": "Its size", "why": "Nobody needs to hear that."}]},
+                {"id": "page2b", "ask": "A picture takes long to load. What helps first?", "choices": [{"text": "A smaller file", "why": "Less to send.", "right": true}, {"text": "A second picture", "why": "Then there’s more to load."}, {"text": "A longer alt text", "why": "It doesn’t change the file."}]}
+              ]
+            }
+          ]
+        },
+        {
+          "key": "look", "name": "Colors and layout", "percent": 40,
+          "goals": [
+            {
+              "name": "Rows and space", "module": "m2", "ideas": ["i3", "i4"],
+              "questions": [
+                {"id": "look1a", "ask": "What puts boxes next to each other?", "choices": [{"text": [["code", "display: flex"]], "why": "The boxes inside stand in a row.", "right": true}, {"text": [["code", "color: red"]], "why": "That’s the color of the words."}, {"text": [["code", "display: none"]], "why": "Then they’re gone."}]},
+                {"id": "look1b", "ask": "Where is the space inside of a box?", "choices": [{"text": "Padding", "why": "Between the edge and the words.", "right": true}, {"text": "Margin", "why": "That’s outside."}, {"text": "Border", "why": "That’s the line between the two."}]},
+                {"id": "look1c", "ask": "Gray words on a gray page. What’s wrong?", "choices": [{"text": "Too little contrast", "why": "Many people can’t read it.", "right": true}, {"text": "Too much padding", "why": "It has nothing to do with the color."}, {"text": "A missing link", "why": "There isn’t one in it."}]}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { book, fileOf, find, isReading, plain, stepsOf, upper } from '../blocks/playbook/src/book';
+import { bestOf, marked, questionsIn, readMarks, scores, shares, some, weakest, whole, writeMarks } from '../blocks/playbook/src/marks';
 import { DONE, MOST, NOW, PLAN, cases, dueOn, goal, interviews, jobs, missed, practice, progress, quizable, readLog, reading, reviewSteps, reviews, sitting, weekDone, writeLog, type All, type Course, type Row } from '../blocks/playbook/src/rules';
 
 process.env.TZ = 'Asia/Manila';
@@ -147,6 +148,59 @@ describe('reviews', () => {
     expect([cases(now), interviews(now)].map((from) => from.map((x) => x.step.id))).toEqual([['x1'], ['t1']]);
     expect(cases(all())).toEqual([]);
   });
+});
+
+describe('exam practice', () => {
+  const exam = book.exams![0]!;
+  const blank = readMarks([]);
+  const of = (items: { topic: { key: string } }[]) => items.map((x) => x.topic.key).sort().join(' ');
+  it('has one right answer to every question, and ids of their own', () => {
+    for (const e of book.exams!) {
+      const items = questionsIn(e);
+      expect(new Set(items.map((x) => x.id)).size).toBe(items.length);
+      expect(items.every((x) => /^[a-z0-9]+$/.test(x.id) && x.question.choices.filter((c) => c.right).length === 1)).toBe(true);
+      expect(e.topics.reduce((sum, t) => sum + t.percent, 0)).toBe(100);
+      // What it sends you back to is there.
+      for (const g of e.topics.flatMap((t) => t.goals)) for (const id of g.ideas) expect(stepsOf(book.modules.find((m) => m.id === g.module)!).find((s) => s.id === id)?.kind).toBe('idea');
+    }
+  });
+  it('keeps everything as words you can read in Notion, and gets it back', () => {
+    const marks = { right: new Set(['page1a']), wrong: new Set(['look1b']), sat: [{ on: '2027-03-01', right: 4, of: 6 }], open: { used: 61.4, asked: [{ id: 'page1b', pick: 0 }, { id: 'look1a' }] } };
+    expect(writeMarks(marks)).toEqual(['page1a', '!look1b', '@2027-03-01:4/6', '~61', '?page1b:0', '?look1a:']);
+    expect(readMarks(writeMarks(marks))).toEqual({ ...marks, open: { ...marks.open, used: 61 } });
+    expect(readMarks(['~5', '@soon', '?x'])).toEqual(blank);
+  });
+  it('counts the newest answer', () => {
+    const once = marked(blank, 'page1a', false);
+    expect([...once.wrong]).toEqual(['page1a']);
+    const twice = marked(once, 'page1a', true);
+    expect([[...twice.right], [...twice.wrong]]).toEqual([['page1a'], []]);
+  });
+  it('asks as many from each topic as the real exam', () => {
+    expect([...shares(exam).values()]).toEqual([4, 2]);
+    expect([...shares({ ...exam, size: 45, topics: [6, 21, 22, 16, 10, 10, 15].map((percent, i) => ({ key: `${i}`, name: '', percent, goals: [] })) }).values()].reduce((a, b) => a + b)).toBe(45);
+    for (let i = 0; i < 20; i++) expect(of(whole(exam, blank))).toBe('look look page page page page');
+  });
+  it('asks new questions first in a full exam', () => {
+    for (let i = 0; i < 20; i++) expect(whole(exam, readMarks(['look1a'])).map((x) => x.id)).not.toContain('look1a');
+  });
+  it('mixes what you got wrong with new ones, and what you know comes last', () => {
+    const marks = readMarks(['!page1a', '!page1b', '!look1a', 'page2a']);
+    for (let i = 0; i < 20; i++) {
+      const ids = some(exam, marks, 4).map((x) => x.id);
+      expect(ids.filter((id) => marks.wrong.has(id))).toHaveLength(2);
+      expect(ids).not.toContain('page2a');
+      expect(some(exam, marks, 10)).toHaveLength(7);
+      expect(of(some(exam, marks, 10, exam.topics[1]))).toBe('look look look');
+    }
+  });
+  it('says where to start once it can tell', () => {
+    expect(weakest(exam, readMarks(['!page1a', '!page1b']))).toBeUndefined();
+    expect(weakest(exam, readMarks(['!page1a', 'page1b', 'page2a', '!look1a', '!look1b', 'look1c']))?.key).toBe('look');
+    expect(weakest(exam, readMarks(['page1a', 'page1b', 'page2a']))).toBeUndefined();
+    expect(scores(exam, readMarks(['!page1a', 'page1b'])).map((s) => [s.right, s.asked, s.of])).toEqual([[1, 2, 4], [0, 0, 3]]);
+  });
+  it('remembers the best full exam', () => expect(bestOf(readMarks(['@2027-03-01:4/6', '@2027-03-08:5/6', '@2027-03-09:3/6']))?.right).toBe(5));
 });
 
 describe('the week', () => {

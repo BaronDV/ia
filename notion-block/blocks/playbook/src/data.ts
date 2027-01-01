@@ -6,7 +6,8 @@ import type { NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
 import { list } from '../../day/src/list';
 import { date, explain, idOf, onDay, text, title, words } from '../../today/src/data';
 import { lateDay, monday, nice } from '../../today/src/dates';
-import { book, stepsOf, type Module } from './book';
+import { book, stepsOf, type Exam, type Module } from './book';
+import { questionsIn, rowKey, writeMarks, type Marks } from './marks';
 import { DONE, NOW, PLAN, courseOf, has, progress, rowOf, type All, type Course, type Row } from './rules';
 
 let changed = () => {};
@@ -88,6 +89,9 @@ export function tickWeek(step: string, on = true) {
   return saveWeek({ steps: ticked(week, [step], on) });
 }
 export const tickPlan = (id: string, on: boolean) => save(PLAN, 'The plan', 'Plan', { steps: ticked(PLAN, [id], on) });
+
+/** How you did in an exam's questions, and the one you're in the middle of. */
+export const saveMarks = (exam: Exam, marks: Marks) => save(rowKey(exam), `${exam.name}, practice`, 'Plan', { steps: writeMarks(marks) }, marks.right.size / questionsIn(exam).length);
 
 const saveModule = (m: Module, values: Values) => {
   const steps = values.steps ?? rowOf(all(), m.id)?.steps ?? [];
