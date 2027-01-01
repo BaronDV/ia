@@ -3,6 +3,7 @@ import { add, nice, today } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { byId, close, field, message, open, openSheet, removeButton, sheet, toast, valid } from '../../today/src/ui';
 import { archiveDate, freshPhotos, openInNotion, pathOf, sameAs, saveDate, state, watch, type Outing, type Photo } from './data';
+import { canUpload, onUploads, retry, upload, waitingFor } from './uploads';
 
 let root: HTMLElement;
 let since = '';
@@ -52,6 +53,36 @@ function openViewer(o: Outing, start: number) {
 let shown = '';
 const whole = (day: string) => nice(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
+/** One button for every date, and never rebuilt, because the phone's photo picker reports back to it. */
+const picker = h('input', { type: 'file', accept: 'image/*', multiple: true, onchange: () => void picked() });
+const choose = h('label', { class: 'pill choose' }, 'Add photos', picker);
+async function picked() {
+  const o = state.dates.find((d) => d.id === open.detail);
+  const files = [...(picker.files ?? [])];
+  picker.value = '';
+  if (!o || !files.length) return;
+  const unreadable = await upload(o.id, o.day, files);
+  if (unreadable) toast(`${unreadable === 1 ? "One of those isn't a photo" : `${unreadable} of those aren't photos`} this can open`);
+}
+function adder(o: Outing) {
+  const inNotion = (label: string, look: string) => h('button', { type: 'button', class: look, onclick: () => attempt(openInNotion(o.id)) }, label);
+  if (!canUpload)
+    return h('div', { class: 'adder' }, inNotion('Add photos', 'pill'), !o.photos.length && h('p', { class: 'soft small' }, 'This opens the date in Notion. Tap Photos there and choose some from your phone. They show up here when you come back.'));
+  const mine = waitingFor(o.id);
+  const stuck = mine.filter((w) => w.failed).length;
+  const going = mine.length - stuck;
+  return h(
+    'div',
+    { class: 'adder' },
+    choose,
+    h('p', { class: 'soft small', role: 'status' }, going > 0 && `Saving ${plural(going, 'photo')}. Keep this open until ${going === 1 ? "it's" : "they're"} done.`),
+    stuck > 0 &&
+      h('div', { class: 'stuck' }, h('p', null, `${plural(stuck, 'photo')} didn't save.`), h('button', { type: 'button', class: 'pill', onclick: () => retry(o.id) }, 'Try again'), inNotion('Add in Notion instead', 'quiet')),
+  );
+}
+/** Everything that changes how an open date looks. */
+const lookOf = (o: Outing) => sameAs(o) + waitingFor(o.id).map((w) => w.name + w.failed);
+
 function openDate(id: string) {
   const o = state.dates.find((d) => d.id === id);
   if (!o) return close();
@@ -61,14 +92,14 @@ function openDate(id: string) {
     { label: 'Edit', run: () => edit(o) },
     h('p', { class: 'soft' }, [o.day && whole(o.day), o.place].filter(Boolean).join(' · ')),
     months && h('p', { class: 'milestone' }, months),
-    o.photos.length > 0 &&
-      h('div', { class: 'photos' }, o.photos.map((photo, i) => h('button', { type: 'button', 'aria-label': `Open photo ${i + 1} of ${o.photos.length}`, onclick: () => openViewer(o, i) }, picture(o, photo, '')))),
-    h(
-      'div',
-      { class: 'adder' },
-      h('button', { type: 'button', class: 'pill', onclick: () => attempt(openInNotion(o.id)) }, 'Add photos'),
-      !o.photos.length && h('p', { class: 'soft small' }, 'This opens the date in Notion. Tap Photos there and choose some from your phone. They show up here when you come back.'),
-    ),
+    o.photos.length + waitingFor(o.id).length > 0 &&
+      h(
+        'div',
+        { class: 'photos' },
+        o.photos.map((photo, i) => h('button', { type: 'button', 'aria-label': `Open photo ${i + 1} of ${o.photos.length}`, onclick: () => openViewer(o, i) }, picture(o, photo, ''))),
+        waitingFor(o.id).map((w) => h('div', { class: w.failed ? 'failed' : 'going' }, h('img', { src: w.look, alt: w.failed ? "A photo that didn't save" : 'A photo being saved' }))),
+      ),
+    adder(o),
     WHO.filter((who) => state.labels[who]).map((who) =>
       h(
         'section',
@@ -79,7 +110,7 @@ function openDate(id: string) {
     ),
   );
   open.detail = id;
-  shown = sameAs(o);
+  shown = lookOf(o);
 }
 
 /* ---------- Adding and editing ---------- */
@@ -217,11 +248,15 @@ export function start(el: HTMLElement, sinceDay = '') {
   root = el;
   since = sinceDay;
   sheet().addEventListener('close', () => (open.detail = null));
-  watch(() => {
+  const refresh = () => {
     render();
     const o = open.detail && state.dates.find((d) => d.id === open.detail);
-    // Photos added in Notion appear in the open date as soon as they arrive.
-    if (o && sheet().open && !viewer().open && sameAs(o) !== shown) openDate(o.id);
+    // New photos appear in the open date as soon as they arrive.
+    if (o && sheet().open && !viewer().open && lookOf(o) !== shown) openDate(o.id);
+  };
+  watch(refresh);
+  onUploads(refresh, (w) => {
+    if (open.detail !== w.id) toast("A photo didn't save", 'See it', () => openDate(w.id));
   });
   render();
 }

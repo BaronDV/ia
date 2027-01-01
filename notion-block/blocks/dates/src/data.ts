@@ -5,7 +5,7 @@ import type { NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
 import { archive, date, idOf, onDay, put, text, title, words } from '../../today/src/data';
 
 export type Photo = { name: string; url: string };
-/** What you can write. Photos are added in Notion, because a block can't upload them. */
+/** What you can write. Photos are added separately. */
 export type Words = { name: string; day: string; place: string; first: string; second: string };
 export type Outing = Words & { id: string; photos: Photo[] };
 
@@ -42,6 +42,18 @@ export async function freshPhotos(id: string): Promise<Photo[]> {
   const result = await source().page(id).get();
   return result.status === 'success' ? photosIn(result.data) : [];
 }
+let column = '';
+/** What the photo column is called in Notion. */
+export const photoColumn = () => column;
+/** Whether Notion has this photo on the date yet. If it does, the date shows it from now on. */
+export async function arrived(id: string, name: string) {
+  const o = state.dates.find((d) => d.id === id);
+  if (o?.photos.some((p) => p.name === name)) return true;
+  const photos = await freshPhotos(id).catch(() => []);
+  if (!photos.some((p) => p.name === name)) return false;
+  state.dates = state.dates.map((d) => (d.id === id ? { ...d, photos } : d));
+  return true;
+}
 
 /* ---------- Reading ---------- */
 const FIX: Record<string, string> = {
@@ -59,6 +71,7 @@ export function watch(onChange: () => void) {
     if (binding.status === 'error' || binding.type !== 'available') return;
     const label = (key: string) => binding.getPropertyByKey(key)?.name ?? '';
     state.labels = { first: label('first'), second: label('second') };
+    column = label('photos');
     changed();
   });
   source()

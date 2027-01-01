@@ -1,4 +1,6 @@
 import { Worker } from '@notionhq/workers';
+import { HELPER } from './helper.js';
+import { read, savePhoto } from './photo.js';
 
 const worker = new Worker();
 export default worker;
@@ -94,6 +96,9 @@ worker.customBlock('guide', {
   grants: [],
 });
 
+/** Only the published copy has an address. Tests give their own. */
+const helper = HELPER || process.env.VITE_PHOTO_HELPER;
+
 /** A journal two people keep of their dates. Connect each page that shows it to the same database. */
 worker.customBlock('dates', {
   version: 1,
@@ -124,5 +129,19 @@ worker.customBlock('dates', {
     { action: 'page.insert', resource: 'data_source:dates' },
     { action: 'page.update', resource: 'data_source:dates' },
     { action: 'page.archive', resource: 'data_source:dates' },
+    ...(helper ? [{ action: 'network.fetch' as const, resource: new URL(helper).origin as `https://${string}` }] : []),
   ],
+});
+
+/** Saves photos picked in the journal. It needs a connection that can only open the dates, in NOTION_API_TOKEN. */
+worker.webhook('photo', {
+  title: 'Photos from the journal',
+  description: 'Adds a photo you picked in the journal to its date.',
+  execute: async (events, { notion }) => {
+    for (const event of events) {
+      const sent = read(event.body);
+      if (sent) await savePhoto(notion, sent);
+      else console.warn('Ignored something that was not a photo from the journal');
+    }
+  },
 });

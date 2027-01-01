@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { read, savePhoto, type Sent } from '../src/photo';
+
+const page = '00000000-0000-4000-8000-0000000000e1';
+const sent = (name: string): Sent => ({ page, column: 'Photos', name, data: '/9j/AAAA' });
+const hosted = (name: string) => ({ type: 'file', name, file: { url: `https://files.example/${name}?sign=1`, expiry_time: 'soon' } });
+const no = async () => {};
+
+let files: any[];
+let uploads: string[];
+/** Called just before a change is stored, to let someone else get in first. */
+let meanwhile: () => void;
+const notion = {
+  pages: {
+    retrieve: async () => ({ properties: { Photos: { type: 'files', files: [...files] }, Name: { type: 'title' } } }),
+    update: vi.fn(async ({ properties }: any) => {
+      files = properties.Photos.files.map((f: any) => (f.type === 'file_upload' ? hosted(f.name) : f));
+      meanwhile();
+    }),
+  },
+  fileUploads: { create: async ({ filename }: any) => (uploads.push(filename), { id: `up-${uploads.length}` }), send: async () => ({}) },
+} as any;
+beforeEach(() => {
+  files = [hosted('old.jpg'), { type: 'external', name: 'web', external: { url: 'https://files.example/w.png' } }];
+  uploads = [];
+  meanwhile = () => {};
+  notion.pages.update.mockClear();
+});
+const names = () => files.map((f) => f.name);
+
+describe('the photo helper', () => {
+  it('adds a photo after the ones already there', async () => {
+    await savePhoto(notion, sent('new.jpg'), no);
+    expect(names()).toEqual(['old.jpg', 'web', 'new.jpg']);
+    expect(files[1].external.url).toBe('https://files.example/w.png');
+  });
+  it('does not add the same photo twice', async () => {
+    await savePhoto(notion, sent('new.jpg'), no);
+    await savePhoto(notion, sent('new.jpg'), no);
+    expect(names()).toEqual(['old.jpg', 'web', 'new.jpg']);
+    expect(uploads).toHaveLength(1);
+  });
+  it('tries again when another change replaces its own', async () => {
+    let once = true;
+    meanwhile = () => once && ((once = false), (files = [hosted('old.jpg'), hosted('theirs.jpg')]));
+    await savePhoto(notion, sent('new.jpg'), no);
+    expect(names()).toEqual(['old.jpg', 'theirs.jpg', 'new.jpg']);
+    expect(uploads).toHaveLength(1);
+  });
+  it('says so when the photo never stays', async () => {
+    meanwhile = () => (files = [hosted('old.jpg')]);
+    await expect(savePhoto(notion, sent('new.jpg'), no)).rejects.toThrow('did not stay');
+  });
+  it('changes nothing if it would lose a file it does not understand', async () => {
+    files.push({ type: 'something_new', name: 'odd' });
+    await expect(savePhoto(notion, sent('new.jpg'), no)).rejects.toThrow('nothing was changed');
+    expect(notion.pages.update).not.toHaveBeenCalled();
+  });
+  it('refuses a page without that column', async () => {
+    await expect(savePhoto(notion, { ...sent('new.jpg'), column: 'Name' }, no)).rejects.toThrow('no photo column');
+  });
+});
+
+describe('what the helper accepts', () => {
+  it('is a named JPEG for one page', () => {
+    expect(read(sent('2027-01-02 0a1b2c3d.jpg'))).toEqual(sent('2027-01-02 0a1b2c3d.jpg'));
+  });
+  it.each([
+    ['nothing', undefined],
+    ['another address', { ...sent('a.jpg'), page: '../users' }],
+    ['another kind of file', { ...sent('a.jpg'), data: 'iVBORw0KGgo=' }],
+    ['something hidden in the data', { ...sent('a.jpg'), data: '/9j/<script>' }],
+    ['a name with a path', { ...sent('a.jpg'), name: '../a.jpg' }],
+    ['no column', { ...sent('a.jpg'), column: '' }],
+  ])('is not %s', (_what, body) => expect(read(body)).toBeNull());
+});

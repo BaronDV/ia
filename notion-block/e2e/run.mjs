@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { crc32, deflateSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { PHOTOS } from './photos.mjs';
 
@@ -16,7 +17,8 @@ mkdirSync(`${here}output`, { recursive: true });
 
 const shells = [];
 async function startShell(...options) {
-  const shell = spawn('npx', ['custom-blocks-dev-shell', '--json', ...options], { cwd: `${here}..`, detached: true });
+  const env = typeof options.at(-1) === 'object' ? options.pop() : {};
+  const shell = spawn('npx', ['custom-blocks-dev-shell', '--json', ...options], { cwd: `${here}..`, detached: true, env: { ...process.env, ...env } });
   shells.push(shell);
   let out = '';
   let err = '';
@@ -31,6 +33,9 @@ async function startShell(...options) {
 const ready = await startShell();
 /** The same block for someone who has nothing in it yet. */
 const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json');
+/** The journal with a photo helper. Nothing is really there: each visit answers for it. */
+const HELPER = 'https://helper.example/photo';
+const helped = await startShell({ VITE_PHOTO_HELPER: HELPER });
 const NAMES = { guide: 'Start here', dates: 'Our dates' };
 
 const browser = await chromium.launch();
@@ -59,6 +64,25 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
         return add.call(this, type, type === 'message' && typeof run === 'function' ? wrap(run) : run, ...rest);
       };
     }, late);
+  // Stands in for the helper: what it "saves" shows up in everything Notion says about that date afterwards.
+  await page.addInitScript(() => {
+    window.saved = {};
+    const add = (value) => {
+      if (!value || typeof value !== 'object') return value;
+      if (Array.isArray(value)) return value.map(add);
+      const more = value.object === 'page' && window.saved[value.id];
+      const copy = Object.fromEntries(Object.entries(value).map(([key, v]) => [key, add(v)]));
+      if (more) copy.properties = copy.properties.map((one) => (one.key === 'photos' ? { ...one, files: [...one.files, ...more] } : one));
+      return copy;
+    };
+    const { set, get } = Object.getOwnPropertyDescriptor(MessagePort.prototype, 'onmessage');
+    const wrap = (run) => function (e) { return run.call(this, Object.keys(window.saved).length ? new MessageEvent('message', { data: add(e.data), ports: [...e.ports], source: e.source, origin: e.origin }) : e); };
+    Object.defineProperty(MessagePort.prototype, 'onmessage', { get, set(run) { set.call(this, run && wrap(run)); } });
+    const listen = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, run, ...rest) {
+      return listen.call(this, type, type === 'message' && typeof run === 'function' ? wrap(run) : run, ...rest);
+    };
+  });
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -97,6 +121,25 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
   };
   await app.locator('h1').waitFor();
   return { page, app, frame, rows, button, shot, axe, errors, context };
+}
+
+/** A noisy picture, which is the hardest kind to make small. */
+function png(name, width, height) {
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  for (let i = 0, n = 7; i < raw.length; i++) raw[i] = i % (width * 3 + 1) ? (n = (n * 1103515245 + 12345) & 0x7fffffff) >> 20 : 0;
+  const part = (type, body) => {
+    const all = Buffer.concat([Buffer.from(type), body]);
+    const out = Buffer.alloc(all.length + 8);
+    out.writeUInt32BE(body.length);
+    all.copy(out, 4);
+    out.writeUInt32BE(crc32(all), all.length + 4);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width);
+  head.writeUInt32BE(height, 4);
+  head.set([8, 2, 0, 0, 0], 8);
+  return { name, mimeType: 'image/png', buffer: Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), part('IHDR', head), part('IDAT', deflateSync(raw, { level: 1 })), part('IEND', Buffer.alloc(0))]) };
 }
 
 let passed = 0;
@@ -641,6 +684,58 @@ const visits = [
       await p.axe();
     }),
   ),
+  visit({ block: 'dates', url: helped.shellUrl }, async (p) => {
+    const sent = [];
+    let down = false;
+    await p.context.route(`${HELPER}**`, async (route) => {
+      if (down) return route.abort();
+      const one = JSON.parse(route.request().postData());
+      sent.push(one);
+      await route.fulfill({ status: 202 });
+      await p.frame().evaluate(({ page, name }) => (window.saved[page] ??= []).push({ type: 'external', name, external: { url: 'https://prod-files-secure.s3.us-west-2.amazonaws.com/sample/coffee.jpg' } }), one);
+    });
+    const choose = (...files) => p.app.locator('.choose input').setInputFiles(files);
+    const photos = () => p.app.locator('.photos > button');
+    await step('dates: photos picked here are made smaller and saved one by one', async () => {
+      await p.app.locator('.outing').nth(3).waitFor();
+      await p.button('Pizza night').tap();
+      assert.equal(await photos().count(), 1);
+      await choose(png('a.png', 3000, 2000), png('b.png', 900, 1200));
+      await p.app.getByText("Saving 2 photos. Keep this open until they're done.").waitFor();
+      assert.equal(await p.app.locator('.photos .going').count(), 2);
+      await p.shot('dates-saving');
+      await p.axe();
+      await photos().nth(2).waitFor({ timeout: 15000 });
+      assert.equal(await p.app.locator('.photos .going').count(), 0);
+      assert.equal(await p.app.locator('.adder [role=status]').innerText(), '');
+      assert.deepEqual(sent.map((s) => [s.page.slice(-2), s.column]), [['e2', 'Photos'], ['e2', 'Photos']]);
+      assert.equal(new Set(sent.map((s) => s.name)).size, 2);
+      for (const s of sent) {
+        assert.match(s.name, /^2027-02-\d\d [0-9a-f]{8}\.jpg$/);
+        assert.ok(s.data.startsWith('/9j/') && JSON.stringify(s).length <= 768 * 1024, `${s.data.length}`);
+      }
+    });
+    await step('dates: a photo that fails stays, and can be tried again', async () => {
+      down = true;
+      await choose(png('c.png', 400, 400));
+      await p.app.getByText("1 photo didn't save.").waitFor();
+      await p.button('Add in Notion instead').waitFor();
+      await p.shot('dates-failed');
+      await p.axe();
+      down = false;
+      p.errors.length = 0; // the refused request is expected
+      await p.button('Try again').tap();
+      await photos().nth(3).waitFor({ timeout: 10000 });
+      assert.equal(await p.app.locator('.stuck').count(), 0);
+      assert.equal(sent.length, 3);
+    });
+    await step('dates: says so when a file is not a photo', async () => {
+      await choose({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+      await p.app.getByText("One of those isn't a photo this can open").waitFor();
+      assert.equal(sent.length, 3);
+      assert.deepEqual(p.errors, []);
+    });
+  }),
 ];
 try {
   await Promise.all(visits);

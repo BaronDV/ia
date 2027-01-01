@@ -48,7 +48,17 @@ page of months. It needs one database:
 | First note, Second note | Text. Name them after yourselves, and the app shows those names |
 
 A block can show photos but can't upload them, so **Add photos** opens the date's own page in Notion.
-Videos and other files stay in Notion and aren't shown. With `blocks/guide/personal.json`, dates that
+To pick photos without leaving the app, turn on the helper (`src/photo.ts`), which runs in the same Worker:
+
+1. Publish once, then copy the helper's address from `ntn workers webhooks list`.
+2. In Notion's developer settings, make an internal connection that can read and update content. Under
+   its content access, add only the dates database.
+3. Put its key in the Worker's environment variables as `NOTION_API_TOKEN`.
+4. In the copy you publish from, set `HELPER` in `src/helper.ts` to the address, and publish again.
+
+Never commit the address: anyone who has it can add photos to dates the connection can open. Photos
+are made smaller first, because Notion takes at most 768 KB at a time, and that also removes where
+they were taken. Videos and other files stay in Notion and aren't shown. With `blocks/guide/personal.json`, dates that
 fall on the day of the month you got together say how long it has been.
 
 ## Work on it
