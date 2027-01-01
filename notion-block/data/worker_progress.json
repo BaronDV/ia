@@ -1,0 +1,109 @@
+{
+  "type": "worker",
+  "name": "Playbook progress",
+  "icon": "📗",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "key": {
+      "name": "Key",
+      "type": "rich_text"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "module",
+          "name": "Module"
+        },
+        {
+          "id": "week",
+          "name": "Week"
+        },
+        {
+          "id": "plan",
+          "name": "Plan"
+        }
+      ]
+    },
+    "steps": {
+      "name": "Steps",
+      "type": "rich_text"
+    },
+    "done": {
+      "name": "Done",
+      "type": "number"
+    },
+    "first": {
+      "name": "First pass",
+      "type": "date"
+    },
+    "review1": {
+      "name": "Review 1",
+      "type": "date"
+    },
+    "review2": {
+      "name": "Review 2",
+      "type": "date"
+    },
+    "review3": {
+      "name": "Review 3",
+      "type": "date"
+    },
+    "hours": {
+      "name": "Hours",
+      "type": "number"
+    },
+    "log": {
+      "name": "Log",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000008101",
+      "name": "M01 · First pages",
+      "key": "m1",
+      "kind": "Module",
+      "steps": "i1 i2 i3 q1 q2 c1 1 2 built",
+      "done": 1,
+      "first": {
+        "start": "2027-03-01"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008102",
+      "name": "M02 · Colors and layout",
+      "key": "m2",
+      "kind": "Module",
+      "steps": "i1 i2 1",
+      "done": 0.25
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008103",
+      "name": "The plan",
+      "key": "plan",
+      "kind": "Plan",
+      "steps": "cp-1"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008104",
+      "name": "Week of March 1, 2027",
+      "key": "2027-03-01",
+      "kind": "Week",
+      "steps": "learn practice review",
+      "hours": 4,
+      "log": "Learned:\nHow boxes work.\n\nStuck on:\nMargins that add up.\n\nGoal for next week:\nFinish the phone version of the menu"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008105",
+      "name": "Week of March 8, 2027",
+      "key": "2027-03-08",
+      "kind": "Week",
+      "steps": "learn"
+    }
+  ]
+}

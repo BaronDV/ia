@@ -9,3 +9,5 @@ bindings*.json
 .env.*
 # Two people's names and the day they got together, for the guide's cover.
 blocks/guide/personal.json
+# What the playbook teaches. The made-up sample stands in for it here.
+blocks/playbook/playbook.json

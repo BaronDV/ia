@@ -33,17 +33,17 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell('--bind-page', 'guide.home=00000000-0000-4000-8000-0000000000e1');
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.helper'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1]}.json`]));
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.helper', 'playbook.progress'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1]}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
 /** And Second Brain with its own helper. That one runs for real, in brain.mjs, with made-up notes behind it. */
 const BRAIN = 'https://helper.example/brain';
 const helped = await startShell({ VITE_PHOTO_HELPER: HELPER, VITE_BRAIN_HELPER: BRAIN });
-const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain' };
+const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain', playbook: 'Playbook' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
-async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today', noPhotos = false, late = '', motion = false } = {}) {
+async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today', noPhotos = false, late = '', motion = false, mouse = false } = {}) {
   const { defaultBrowserType, ...iphone } = devices['iPhone 14'];
   const context = await browser.newContext({
     ...iphone,
@@ -51,6 +51,8 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
     colorScheme: dark ? 'dark' : 'light',
     reducedMotion: motion ? 'no-preference' : 'reduce',
     ...(size && { viewport: size }),
+    // A computer: no touch, and a pointer that can hover.
+    ...(mouse && { isMobile: false, hasTouch: false, userAgent: undefined, deviceScaleFactor: 1 }),
   });
   const page = await context.newPage();
   // Holds back Notion's messages with this text in them until release(), like a slow connection would.
@@ -72,7 +74,9 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
     window.opened = 0;
     window.addEventListener('message', (e) => {
       if (e.data?.type === 'openPage') window.opened++;
-      if (!window.refuse || e.data?.type !== 'openPageResult' || e.data.status === 'error') return;
+      if (e.data?.type === 'openExternalUrl') window.outside = e.data.url;
+      const site = e.data?.type === 'openExternalUrlResult';
+      if (!window.refuse || !e.isTrusted || !(site || (e.data?.type === 'openPageResult' && e.data.status !== 'error'))) return;
       e.stopImmediatePropagation();
       const { page: _page, ...rest } = e.data;
       const error = { code: 'navigation_unavailable', message: 'Not from here', isRetryable: false };
@@ -1849,6 +1853,334 @@ const visits = [
       await fits();
       await p.shot('brain-small-sort');
       assert.ok(helper);
+    }),
+  ),
+  /* ---------- Playbook ---------- */
+  visit({ block: 'playbook' }, async (p) => {
+    const next = p.app.locator('.end.ready');
+    const part = (name) => p.app.locator(`.tile[aria-label^="${name}"]`);
+    const heading = (text) => p.app.locator('h1').getByText(text, { exact: true }).waitFor();
+    await step('Playbook opens on the next thing to learn, and says what comes after it', async () => {
+      await next.getByText('Flex for a row').waitFor();
+      assert.deepEqual(await p.app.locator('.after button').allInnerTexts(), ['Then review First pages', 'Then practice Colors and layout']);
+      assert.deepEqual(await p.app.locator('.tile').evaluateAll((all) => all.map((t) => t.getAttribute('aria-label'))), ['Lessons: 1 of 4 finished', 'Practice: 4 to do', 'Review: 1 due', 'Plan: Now: A little script']);
+      assert.equal(await p.app.locator('.quarters .on').count(), 1);
+      await p.app.getByText('Finish the phone version of the menu').waitFor();
+      assert.equal(await p.app.getByText('Tick what I know').count(), 0);
+      await p.axe();
+      await p.shot('playbook-home');
+    });
+    await step('a lesson warms up, teaches one thing at a time, and remembers what was clear', async () => {
+      await next.tap();
+      await heading('What do you remember about “Rules flow down”?');
+      assert.equal(await p.button('Got it').count(), 0);
+      await p.button('Show answer').tap();
+      await p.app.getByText('everything inside follows').waitFor();
+      await p.axe();
+      await p.button('Got it').tap();
+      await heading('Flex for a row');
+      await p.shot('playbook-idea');
+      await p.button('Got it').tap();
+      await heading('Start with the small screen');
+      await p.button('Not clear yet').tap();
+      await heading('Contrast before color');
+      await p.button('Got it').tap();
+      await p.button('Show answer').tap();
+      await p.shot('playbook-question');
+      await p.button('Got it').tap();
+      await heading('3 steps done.');
+      await p.app.getByText('What wasn’t clear comes back next time.').waitFor();
+      await p.axe();
+      await p.button('Done').tap();
+      await next.getByText('Start with the small screen').waitFor();
+    });
+    await step('a module shows its steps, and a tick can be taken back', async () => {
+      await part('Lessons').tap();
+      await p.app.getByRole('button', { name: /^Colors and layout/ }).tap();
+      await p.app.getByText('6 of 12 steps').waitFor();
+      await p.app.locator('summary', { hasText: 'Exercises' }).tap();
+      await p.app.getByRole('checkbox', { name: 'Check the contrast of every color you used.' }).tap();
+      await p.app.getByText('7 of 12 steps').waitFor();
+      await p.button('Tick all: Check yourself').isVisible();
+      await p.app.locator('summary', { hasText: 'Type this yourself' }).tap();
+      await p.button('Tick all: Type this yourself').tap();
+      await p.app.getByText('9 of 12 steps').waitFor();
+      await p.button('Undo').tap();
+      await p.app.getByText('7 of 12 steps').waitFor();
+      // The group you opened stays open.
+      assert.equal(await p.app.locator('.group[open]').count(), 2);
+      await p.axe();
+      await p.shot('playbook-module');
+    });
+    await step('code opens big enough to copy from, and counts once you typed it', async () => {
+      await p.app.getByRole('button', { name: 'style.css', exact: true }).tap();
+      await heading('Type this yourself');
+      await p.button('Copy style.css').waitFor();
+      await p.axe();
+      await p.shot('playbook-code');
+      await p.button('I typed it').tap();
+      await p.button('Later').tap();
+      await p.app.getByText('8 of 12 steps').waitFor();
+    });
+    await step('links between lessons work, and a site is opened by Notion', async () => {
+      await p.button('First pages').tap();
+      await heading('First pages');
+      await p.button('Back').tap();
+      await heading('Colors and layout');
+      await p.app.getByRole('button', { name: /^MDN: CSS layout/ }).tap();
+      // The shell asks first, as Notion does. Saying no is fine, and needs no message.
+      const ask = p.page.getByRole('dialog', { name: /Open external link/ });
+      await ask.waitFor();
+      assert.equal(await p.page.evaluate(() => window.outside), 'https://developer.mozilla.org/en-US/docs/Web/CSS');
+      await ask.getByText('Cancel').dispatchEvent('click');
+      await ask.waitFor({ state: 'detached' });
+      assert.equal(await p.app.locator('dialog[open]').count(), 0);
+      // Notion can also refuse a site. Then you get the address to copy.
+      await p.frame().evaluate(() => (window.refuse = true));
+      await p.app.getByRole('button', { name: /^MDN: CSS layout/ }).tap();
+      await ask.getByText('Cancel').dispatchEvent('click');
+      assert.equal(await p.app.getByLabel('Address').inputValue(), 'https://developer.mozilla.org/en-US/docs/Web/CSS');
+      await p.axe();
+      await p.shot('playbook-link');
+      await p.app.locator('dialog[open]').getByRole('button', { name: 'Close' }).tap();
+      await p.frame().evaluate(() => (window.refuse = false));
+      await p.button('Home').tap();
+      await heading('Playbook');
+    });
+    await step('practice keeps what you ticked in its place until you leave', async () => {
+      await part('Practice').tap();
+      const left = p.app.locator('.ticks').nth(1).locator('li');
+      assert.equal(await left.count(), 2);
+      await p.app.getByRole('checkbox', { name: 'wide.css' }).tap();
+      await p.app.getByText('1 to do').waitFor();
+      assert.equal(await left.count(), 2);
+      await p.app.getByRole('checkbox', { name: '20 minutes of CSS' }).tap();
+      await p.axe();
+      await p.shot('playbook-practice');
+      await p.button('Back').tap();
+      await part('Practice').tap();
+      assert.equal(await left.count(), 1);
+      assert.equal(await p.app.getByRole('checkbox', { name: '20 minutes of CSS' }).getAttribute('aria-checked'), 'true');
+      await p.button('Back').tap();
+    });
+    await step('a review asks again what you missed, and then comes back later', async () => {
+      await part('Review').tap();
+      await p.axe();
+      await next.tap();
+      await p.button('Show answer').tap();
+      await p.button('Not yet').tap();
+      for (let i = 0; i < 5; i++) {
+        await p.button('Show answer').tap();
+        await p.button('Got it').tap();
+      }
+      await heading('You still know it.');
+      await p.app.getByText('It comes back on March 31.').waitFor();
+      await p.button('Done').tap();
+      await p.app.getByText('Nothing is due').waitFor();
+      await p.app.getByText('First pages comes back on March 31.').waitFor();
+    });
+    await step('a quiz says what is worth another look', async () => {
+      await p.button('Quiz me').tap();
+      for (let i = 0; i < 5; i++) {
+        await p.button('Show answer').tap();
+        await p.button(i ? 'Got it' : 'Not yet').tap();
+      }
+      await heading('You knew 4 of 5.');
+      assert.equal(await p.app.locator('.step li button').count(), 1);
+      await p.axe();
+      await p.button('Done').tap();
+    });
+    await step('the log is saved even when you close it halfway', async () => {
+      await p.button('Look back on the week').tap();
+      await p.app.getByLabel('Learned').fill('Flex and gap');
+      await p.button('Next').tap();
+      await p.app.getByLabel('Stuck on').fill('Centering');
+      await p.axe();
+      await p.button('Close').tap();
+      await p.button('Change this week’s log').tap();
+      assert.equal(await p.app.getByLabel('Learned').inputValue(), 'Flex and gap');
+      await p.button('Next').tap();
+      assert.equal(await p.app.getByLabel('Stuck on').inputValue(), 'Centering');
+      await p.button('Next').tap();
+      await p.app.getByLabel('One goal').fill('Put it online');
+      await p.app.getByLabel('Hours you studied this week').fill('5.5');
+      await p.button('Save').tap();
+      await heading('That’s your week.');
+      await p.button('Done').tap();
+      await p.app.getByText('Put it online').waitFor();
+      await p.button('Back').tap();
+      assert.equal(await p.app.locator('.quarters .on').count(), 3);
+    });
+    await step('the plan shows where you are, and its pages can be read and ticked', async () => {
+      await part('Plan').tap();
+      await p.app.getByText('Jan to Mar 2027').waitFor();
+      await p.axe();
+      await p.shot('playbook-plan');
+      await p.button('How to use this').tap();
+      assert.equal(await p.app.locator('table').count(), 0);
+      await p.axe();
+      await p.button('Back').tap();
+      await p.button('Monthly goals').tap();
+      await p.app.getByRole('checkbox', { name: /^Feb 2027/ }).tap();
+      await p.app.locator('[aria-checked="true"]').nth(1).waitFor();
+      await p.axe();
+      await p.button('Home').tap();
+    });
+    await step('looking something up finds it in the lessons, the code and the word list', async () => {
+      await p.app.locator('.seek').tap();
+      await p.app.locator('summary', { hasText: 'Host' }).tap();
+      await p.app.getByText('A computer that keeps your site').waitFor();
+      await p.app.getByLabel('Look up').fill('textContent');
+      await p.app.getByText('2 found').waitFor();
+      await p.axe();
+      await p.shot('playbook-look');
+      await p.app.getByRole('button', { name: /Change the words/ }).tap();
+      await heading('Change the words, not the page');
+      await p.button('Close').tap();
+      assert.equal(await p.app.getByLabel('Look up').inputValue(), 'textContent');
+      await p.app.getByLabel('Look up').fill('zzzz');
+      await p.app.getByText('Nothing found. Try a shorter word.').waitFor();
+      await p.button('Back').tap();
+    });
+    await step('finishing the module says so in your list, and holds the next one until then', async () => {
+      await part('Lessons').tap();
+      await p.app.getByRole('button', { name: /^Colors and layout/ }).tap();
+      await p.button('I can do this').tap();
+      await p.app.getByText('The next modules build on this one.').waitFor();
+      await p.axe();
+      await p.button('Yes, I can').tap();
+      await p.app.getByText('It comes back on March 17, April 9 and June 8, so it stays with you.').waitFor();
+      await p.app.getByText('Next module: A little script.').waitFor();
+      await p.button('Done').tap();
+      await p.app.getByText('Finished on March 10. Next review on March 17.').waitFor();
+      await p.button('Home').tap();
+      await next.getByText('Names for values').waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'playbook', url: fresh.shellUrl }, async (p) =>
+    step('Playbook starts from nothing, and lets you tick what you already know', async () => {
+      await p.button('Tick what I know').tap();
+      await p.app.locator('h1').getByText('Colors and layout').waitFor();
+      await p.app.locator('summary', { hasText: 'Ideas' }).tap();
+      await p.button('Tick all: Ideas').tap();
+      await p.app.getByText('5 of 12 steps').waitFor();
+      await p.button('Back').tap();
+      await p.app.locator('.end.ready').getByText('When do you use padding and when margin?').waitFor();
+      assert.equal(await p.app.getByText('Done some of this already?').count(), 0);
+      await p.axe();
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
+  visit({ block: 'playbook', now: '2027-03-14T20:00:00+08:00' }, async (p) =>
+    step('on Sunday Playbook asks for the review and the log', async () => {
+      await p.app.locator('.end.ready').getByText('First pages').waitFor();
+      await p.app.getByRole('button', { name: 'Then look back on your week' }).waitFor();
+    }),
+  ),
+  visit({ block: 'playbook', size: { width: 1200, height: 800 }, mouse: true }, async (p) => {
+    const heading = (text) => p.app.locator('h1').getByText(text, { exact: true }).waitFor();
+    const wide = async () => assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await step('on a MacBook Playbook uses the room it has', async () => {
+      const [card, week] = await Promise.all(['.end.ready', '.quarters'].map((at) => p.app.locator(at).boundingBox()));
+      assert.ok(week.x > card.x + card.width, 'the week stands next to the card');
+      await wide();
+      await p.axe();
+      await p.shot('playbook-mac-home');
+    });
+    await step('a whole lesson works from the keyboard', async () => {
+      await p.app.locator('.end.ready').click();
+      await heading('What do you remember about “Rules flow down”?');
+      const keys = () => p.app.locator('.keys').innerText();
+      assert.match(await keys(), /Enter\s+Show answer/);
+      await p.page.keyboard.press('Enter');
+      await p.app.getByText('everything inside follows').waitFor();
+      assert.match(await keys(), /Enter\s+Got it\s+→\s+Not yet/);
+      await p.axe();
+      await p.page.keyboard.press('Enter');
+      await heading('Flex for a row');
+      await p.page.keyboard.press('ArrowLeft');
+      await heading('What do you remember about “Rules flow down”?');
+      await p.page.keyboard.press('Enter');
+      await p.page.keyboard.press('Enter');
+      await p.page.keyboard.press('Enter');
+      await heading('Start with the small screen');
+      await p.shot('playbook-mac-idea');
+      await p.page.keyboard.press('ArrowRight');
+      await heading('Contrast before color');
+      await p.page.keyboard.press('Escape');
+      await heading('Playbook');
+      await p.app.locator('.end.ready').getByText('Start with the small screen').waitFor();
+    });
+    await step('typing in the log is never taken for a shortcut', async () => {
+      await p.app.locator('.tile[aria-label^="Review"]').click();
+      await p.button('Look back on the week').click();
+      await p.app.getByLabel('Learned').pressSequentially('One');
+      for (const key of ['Enter', 'ArrowLeft', 'ArrowRight']) await p.page.keyboard.press(key);
+      await p.app.getByLabel('Learned').pressSequentially('Two');
+      assert.equal(await p.app.getByLabel('Learned').inputValue(), 'One\nTwo');
+      await p.button('Close').click();
+      await p.button('Back').click();
+    });
+    await step('every big screen fits, with real tables', async () => {
+      for (const part of ['Lessons', 'Practice', 'Review', 'Plan']) {
+        await p.app.locator(`.tile[aria-label^="${part}"]`).click();
+        await wide();
+        await p.axe();
+        await p.shot(`playbook-mac-${part.toLowerCase()}`);
+        if (part !== 'Plan') await p.button('Back').click();
+      }
+      await p.button('How to use this').click();
+      await p.app.getByRole('columnheader', { name: 'Hours' }).waitFor();
+      await p.axe();
+      // Turning the iPad, or making the window small, brings the cards back.
+      await p.page.setViewportSize({ width: 600, height: 800 });
+      await p.app.locator('.cards').waitFor();
+      assert.equal(await p.app.locator('table').count(), 0);
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'playbook', size: { width: 820, height: 1100 }, dark: true }, async (p) =>
+    step('Playbook fits an iPad, also in the dark', async () => {
+      const tops = await p.app.locator('.tile').evaluateAll((all) => all.map((t) => t.getBoundingClientRect().top));
+      assert.equal(new Set(tops).size, 1, 'four tiles in a row');
+      await p.axe();
+      await p.shot('playbook-ipad-home');
+      await p.app.locator('.tile[aria-label^="Lessons"]').tap();
+      await p.app.getByRole('button', { name: /^Colors and layout/ }).tap();
+      await p.app.locator('summary', { hasText: 'Type this yourself' }).tap();
+      await p.axe();
+      await p.app.getByRole('button', { name: 'style.css', exact: true }).tap();
+      assert.equal(await p.app.locator('.keys').isVisible(), false);
+      await p.axe();
+      await p.shot('playbook-ipad-code');
+      assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    }),
+  ),
+  visit({ block: 'playbook', size: { width: 320, height: 568 }, dark: true }, async (p) =>
+    step('Playbook fits the smallest iPhone', async () => {
+      const fits = async (where) => assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, where);
+      await fits('home');
+      await p.axe();
+      await p.shot('playbook-small-home');
+      for (const part of ['Lessons', 'Practice', 'Review', 'Plan']) {
+        await p.app.locator(`.tile[aria-label^="${part}"]`).tap();
+        await fits(part);
+        if (part === 'Lessons') {
+          await p.app.getByRole('button', { name: /^Colors and layout/ }).tap();
+          for (const group of ['Ideas', 'Type this yourself', 'Exercises']) await p.app.locator('summary', { hasText: group }).tap();
+          await fits('module');
+          await p.app.getByRole('button', { name: 'wide.css', exact: true }).tap();
+          await fits('code');
+          await p.axe();
+          await p.shot('playbook-small-code');
+          await p.button('Close').tap();
+          await p.button('Home').tap();
+        } else if (part === 'Plan') {
+          await p.button('How to use this').tap();
+          await fits('page');
+        } else await p.button('Back').tap();
+      }
     }),
   ),
 ];

@@ -143,6 +143,42 @@ result in the row. The block shows it and empties the row. The address alone can
 A line is only changed when its text is still what you saw, and appears once. The app never replaces a
 whole note, and never deletes one.
 
+## Playbook
+
+A sixth block, `playbook`, turns a study plan into an app. **Home** opens on the one thing to do next, and the day of
+the week helps to decide what that is. From there:
+
+- **Lessons** teach one idea at a time, four in a sitting, and start by asking about the last one. What you mark as
+  not clear comes back.
+- **Practice** lists the code to type and the exercises of every module you have started, plus two things that come
+  back each week.
+- **Review** brings a finished module back after a week, a month and three months, asks five random questions, and keeps
+  your Sunday log.
+- **Plan** compares where you are with the calendar, and holds the goals and the longer pages.
+- **Look something up** searches lessons, code, pages and the word list at once.
+
+It fits a phone, an iPad and a computer. With a keyboard, Enter presses the dark button, the right arrow the one next
+to it, the left arrow goes back and Escape closes. Some modules have `"gate": true`: while you're on one, nothing new
+opens until you say that you can do what it teaches.
+
+### What it teaches
+
+`blocks/playbook/sample.json` is a made-up course about websites. Put your own in `blocks/playbook/playbook.json`, which
+git ignores. The types at the top of `blocks/playbook/src/book.ts` describe the format. A step is remembered by its place in the
+file (`i1` is the first idea), so add new ones at the end of a list once you have started.
+
+Notion opens only the sites a block names. Run `node blocks/playbook/links.mjs` after you change the course, and before
+you publish: it writes them to `src/links.ts`. A site Notion won't open gives you its address to copy.
+
+### What it reads and changes
+
+- **Playbook progress** is a list of its own: one row for each module, one for each week, and one for the plan. Start
+  with an empty list that has the columns in `src/index.ts`.
+- **Learning Experiences** is your list of courses. A module is found by the start of its name, like `M01 `. The app sets
+  Status to In Progress when you start a module and to Completed when you finish it, and changes nothing else.
+
+It deletes nothing, in either list.
+
 ## Work on it
 
 ```sh

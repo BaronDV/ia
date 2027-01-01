@@ -1,0 +1,66 @@
+{
+  "type": "worker",
+  "name": "Playbook progress",
+  "icon": "📗",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "key": {
+      "name": "Key",
+      "type": "rich_text"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "module",
+          "name": "Module"
+        },
+        {
+          "id": "week",
+          "name": "Week"
+        },
+        {
+          "id": "plan",
+          "name": "Plan"
+        }
+      ]
+    },
+    "steps": {
+      "name": "Steps",
+      "type": "rich_text"
+    },
+    "done": {
+      "name": "Done",
+      "type": "number"
+    },
+    "first": {
+      "name": "First pass",
+      "type": "date"
+    },
+    "review1": {
+      "name": "Review 1",
+      "type": "date"
+    },
+    "review2": {
+      "name": "Review 2",
+      "type": "date"
+    },
+    "review3": {
+      "name": "Review 3",
+      "type": "date"
+    },
+    "hours": {
+      "name": "Hours",
+      "type": "number"
+    },
+    "log": {
+      "name": "Log",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

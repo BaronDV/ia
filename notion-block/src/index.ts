@@ -1,6 +1,7 @@
 import { Worker } from '@notionhq/workers';
 import { help, readRow } from './brain.js';
 import { HELPER, NOTES_HELPER } from './helper.js';
+import { LINKS } from './links.js';
 import { read, savePhoto } from './photo.js';
 
 const worker = new Worker();
@@ -277,6 +278,52 @@ worker.customBlock('brain', {
     { action: 'page.update', resource: ['data_source:notes', 'data_source:courses', 'data_source:helper'] },
     // Only the notes helper, and only when there is one.
     ...(notesHelper ? [{ action: 'network.fetch' as const, resource: new URL(notesHelper).origin as `https://${string}` }] : []),
+  ],
+});
+
+/** A whole playbook on one page: lessons, practice, reviews and the plan. What it teaches is in blocks/playbook. */
+worker.customBlock('playbook', {
+  version: 1,
+  name: 'Playbook',
+  description: 'Learn one small step at a time, practice it, and remember it.',
+  icon: { type: 'emoji', emoji: '📗' },
+  slashCommand: 'playbook',
+  path: './blocks/playbook',
+  command: 'npx vite build',
+  output: 'dist',
+  dataSources: {
+    progress: {
+      name: 'Playbook progress',
+      description: 'An empty list the app fills in. Kind needs Module, Week and Plan.',
+      properties: {
+        name: { name: 'Name', type: 'title' },
+        key: { name: 'Key', type: 'rich_text' },
+        kind: { name: 'Kind', type: 'select' },
+        steps: { name: 'Steps', type: 'rich_text' },
+        done: { name: 'Done', type: 'number' },
+        first: { name: 'First pass', type: 'date' },
+        review1: { name: 'Review 1', type: 'date' },
+        review2: { name: 'Review 2', type: 'date' },
+        review3: { name: 'Review 3', type: 'date' },
+        hours: { name: 'Hours', type: 'number' },
+        log: { name: 'Log', type: 'rich_text' },
+      },
+    },
+    modules: {
+      name: 'Learning Experiences',
+      description: 'Your modules, with names that start like “M01 ”. Status needs Planned, In Progress and Completed.',
+      properties: {
+        name: { name: 'Name', type: 'title' },
+        status: { name: 'Status', type: 'select' },
+      },
+    },
+  },
+  grants: [
+    { action: 'page.read', resource: 'data_sources' },
+    { action: 'page.insert', resource: 'data_source:progress' },
+    { action: 'page.update', resource: ['data_source:progress', 'data_source:modules'] },
+    // Only to open the links in the lessons. Notion asks each time.
+    ...LINKS.map((resource) => ({ action: 'network.fetch' as const, resource })),
   ],
 });
 

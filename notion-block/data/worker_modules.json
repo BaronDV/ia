@@ -1,0 +1,60 @@
+{
+  "type": "worker",
+  "name": "Modules",
+  "icon": "🗺️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "planned",
+          "name": "Planned"
+        },
+        {
+          "id": "in-progress",
+          "name": "In Progress"
+        },
+        {
+          "id": "completed",
+          "name": "Completed"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000008001",
+      "name": "M01 · First pages",
+      "status": "Completed"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008002",
+      "name": "M02 · Colors and layout",
+      "status": "In Progress"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008003",
+      "name": "M03 · A little script",
+      "status": "Planned"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008004",
+      "name": "M04 · Putting it online",
+      "status": "Planned"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008009",
+      "name": "Workshop · Photography",
+      "status": "In Progress"
+    }
+  ]
+}
