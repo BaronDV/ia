@@ -1,0 +1,56 @@
+{
+  "type": "worker",
+  "name": "Notes",
+  "icon": "📓",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "type": {
+      "name": "Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "session",
+          "name": "Session"
+        },
+        {
+          "id": "concept",
+          "name": "Concept"
+        },
+        {
+          "id": "idea",
+          "name": "Idea"
+        }
+      ]
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "inbox",
+          "name": "Inbox"
+        },
+        {
+          "id": "processed",
+          "name": "Processed"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "source": {
+      "name": "Source",
+      "type": "rich_text"
+    },
+    "created": {
+      "name": "Created",
+      "type": "created_time"
+    }
+  },
+  "rows": []
+}

@@ -32,11 +32,11 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell('--bind-page', 'guide.home=00000000-0000-4000-8000-0000000000e1');
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json');
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['resolutions', 'tasks', 'notes'].flatMap((name) => ['--bind-data-source', `day.${name}=empty_${name}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
 const helped = await startShell({ VITE_PHOTO_HELPER: HELPER });
-const NAMES = { guide: 'Start here', dates: 'Our dates' };
+const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
@@ -944,6 +944,189 @@ const visits = [
       assert.deepEqual(p.errors, []);
     });
   }),
+  /* ---------- My day ---------- */
+  visit({ block: 'day' }, async (p) => {
+    const list = () => p.app.locator('ol .thing').evaluateAll((all) => all.map((li) => `${li.querySelector('.name').innerText}${li.classList.contains('over') ? ' (done)' : ''}`));
+    const next = () => p.app.getByLabel('Third thing for today');
+    await step('day: shows today, what is left over and the habits', async () => {
+      await p.app.getByText('1 of 2 done').waitFor();
+      assert.equal(await p.app.locator('h1').innerText(), 'Wednesday');
+      assert.deepEqual(await list(), ['Finish the workshop slides (done)', 'Call the venue']);
+      assert.deepEqual(await p.app.locator('.left li > span').allInnerTexts(), ['Book the dentist\nFrom Monday']);
+      await p.app.getByText('Yesterday you learned').waitFor();
+      await p.app.getByText('An index is a sorted copy', { exact: false }).waitFor();
+      assert.deepEqual(await p.app.locator('.habit p:first-child').allInnerTexts(), ['Work out', 'Read books', 'Build my savings']);
+      assert.equal(await p.app.getByText('surf', { exact: false }).count(), 0);
+      await p.shot('day');
+      await p.axe();
+    });
+    await step('day: a third thing fills the list, and no more are asked for', async () => {
+      await next().fill('Write one page');
+      await p.button('Add it').waitFor();
+      await next().press('Enter');
+      await p.app.getByText('1 of 3 done').waitFor();
+      assert.deepEqual(await list(), ['Finish the workshop slides (done)', 'Call the venue', 'Write one page']);
+      assert.equal(await p.app.locator('#next').isVisible(), false);
+      assert.equal(await p.button('Do Book the dentist today').count(), 0);
+    });
+    await step('day: tick, untick and tick again', async () => {
+      const circle = p.button('Write one page: done');
+      await circle.tap();
+      await p.app.getByText('2 of 3 done').waitFor();
+      assert.equal(await circle.getAttribute('aria-pressed'), 'true');
+      await circle.tap();
+      await p.app.getByText('1 of 3 done').waitFor();
+      await circle.tap();
+      await p.button('Call the venue: done').tap();
+      await p.app.getByText('All done').waitFor();
+      await p.shot('day-all-done');
+      await p.axe();
+    });
+    await step('day: rename one, move it to tomorrow, and undo', async () => {
+      await p.button('Change Call the venue').tap();
+      await p.app.getByLabel('What it is').fill('Call both venues');
+      await p.axe();
+      await p.button('Save').tap();
+      await p.button('Change Call both venues').tap();
+      await p.button('Move to tomorrow').tap();
+      await said(p, 'Moved to tomorrow');
+      assert.equal((await list()).length, 2);
+      await p.button('Undo').tap();
+      await p.app.getByText('All done').waitFor();
+    });
+    await step('day: let go of what is left over, and undo', async () => {
+      await p.button('Let go of Book the dentist').tap();
+      await said(p, 'Let go');
+      assert.equal(await p.app.locator('.left').isVisible(), false);
+      await p.button('Undo').tap();
+      await p.app.getByText('From Monday').waitFor();
+    });
+    await step('day: log a habit, and undo', async () => {
+      await p.button('Work out: log today').tap();
+      await said(p, 'Work out: logged');
+      await p.app.getByRole('img', { name: 'Work out: done today' }).waitFor();
+      await p.app.getByRole('img', { name: '3 of 3 days this week' }).waitFor();
+      await p.button('Undo').tap();
+      await p.button('Work out: log today').waitFor();
+      await p.button('Build my savings: add an amount').tap();
+      await p.app.getByLabel('Amount (₱)').fill('500');
+      await p.button('Save').tap();
+      await said(p, 'Build my savings: +₱500');
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'day', now: '2027-03-10T21:30:00+08:00' }, async (p) => {
+    const ask = (text) => p.app.getByRole('heading', { name: text, level: 1 }).waitFor();
+    await step('day: in the evening, the look back moves to the top', async () => {
+      await p.app.locator('.end.ready').waitFor();
+      const [end, first] = await Promise.all(['.end', '#things'].map((at) => p.app.locator(at).boundingBox()));
+      assert.ok(end.y < first.y);
+      await p.shot('day-evening');
+      await p.axe();
+    });
+    await step('day: what you learned is saved, and kept while you look around', async () => {
+      await p.app.locator('.end').tap();
+      await ask('What did you learn today?');
+      await p.button('Skip').waitFor();
+      await p.app.locator('textarea').fill('Ask the question first, then show the answer.');
+      await p.shot('day-learned');
+      await p.axe();
+      await p.button('Next').tap();
+      await ask('Did you do this today?');
+      await p.button('Back').tap();
+      assert.equal(await p.app.locator('textarea').inputValue(), 'Ask the question first, then show the answer.');
+      await p.button('Next').tap();
+      await p.button('Work out: log today').tap();
+      await p.app.getByRole('img', { name: 'Work out: done today' }).waitFor();
+      await p.axe();
+      await p.button('Next').tap();
+      assert.equal(await p.app.locator('#toast').isVisible(), false);
+    });
+    await step('day: decide what happens to what is not done', async () => {
+      await ask('What about this one?');
+      const pick = (name) => p.button(`${name}: Call the venue`);
+      const on = async () => (await p.app.locator('.sort button').evaluateAll((all) => all.filter((b) => b.ariaPressed === 'true').map((b) => b.innerText))).join();
+      await pick('Tomorrow').tap();
+      assert.equal(await on(), 'Tomorrow');
+      await pick('Let go').tap();
+      assert.equal(await on(), 'Let go');
+      await pick('Let go').tap();
+      assert.equal(await on(), '');
+      await pick('Done').tap();
+      assert.equal(await on(), 'Done');
+      await pick('Tomorrow').tap();
+      assert.equal(await on(), 'Tomorrow');
+      await p.shot('day-left');
+      await p.axe();
+      await p.button('Next').tap();
+    });
+    await step('day: the day ends with what you did', async () => {
+      await ask('That’s Wednesday.');
+      const said = await p.app.locator('.step section').evaluateAll((all) => all.map((s) => [...s.querySelectorAll('h2, .answer')].map((e) => e.innerText).join(': ')));
+      assert.deepEqual(said, ['You finished: Finish the workshop slides', 'You kept up: Work out', 'You learned: Ask the question first, then show the answer.', 'Waiting for tomorrow: Call the venue: Pick up the cake', 'Days you wrote something']);
+      await p.app.getByRole('img', { name: '3 of 7 days this week' }).waitFor();
+      await p.shot('day-end');
+      await p.axe();
+      await p.button('Good night').tap();
+      await p.app.getByText('Today you learned').waitFor();
+      assert.equal(await p.app.locator('.end.ready').count(), 0);
+    });
+    await step('day: changing what you learned changes the same note', async () => {
+      await p.app.locator('.end').tap();
+      await p.app.locator('textarea').fill('Questions first.');
+      await p.button('Close').tap();
+      await p.app.locator('.end').getByText('Questions first.').waitFor();
+      await p.app.locator('.end').tap();
+      await p.button('Next').tap();
+      await p.app.getByRole('img', { name: '3 of 7 days this week' }).waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'day', url: fresh.shellUrl }, async (p) =>
+    step('day: starts empty, and takes three things in a row', async () => {
+      await p.app.getByText('None yet.', { exact: false }).waitFor();
+      await p.shot('day-empty');
+      await p.axe();
+      const field = p.app.locator('#next');
+      for (const [ask, name] of [['What matters most today?', 'One'], ['What else matters?', 'Two'], ['One more, if you can', 'Three']]) {
+        assert.equal(await field.getAttribute('placeholder'), ask);
+        await field.fill(name);
+        await field.press('Enter');
+      }
+      await p.app.getByText('0 of 3 done').waitFor();
+      assert.deepEqual(await p.app.locator('ol .name').allInnerTexts(), ['One', 'Two', 'Three']);
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
+  visit({ block: 'day', now: '2027-03-11T01:30:00+08:00', dark: true }, async (p) =>
+    step('day: after midnight it is still the same day, until 4', async () => {
+      await p.app.getByText('1 of 2 done').waitFor();
+      assert.equal(await p.app.locator('h1').innerText(), 'Wednesday');
+      await p.app.locator('.end.ready').waitFor();
+      await p.shot('day-dark');
+      await p.axe();
+      await p.app.locator('#next').fill('Half a thou');
+      await p.page.clock.runFor(3 * 3600e3);
+      await p.app.getByRole('heading', { name: 'Thursday', level: 1 }).waitFor();
+      assert.equal(await p.app.locator('#next').inputValue(), 'Half a thou');
+      assert.deepEqual(await p.app.locator('ol .name').allInnerTexts(), ['Pick up the cake']);
+      assert.deepEqual(await p.app.locator('.left li > span').allInnerTexts(), ['Call the venue\nFrom Wednesday', 'Book the dentist\nFrom Monday']);
+    }),
+  ),
+  visit({ block: 'day', size: { width: 320, height: 568 }, now: '2027-03-10T21:30:00+08:00' }, async (p) =>
+    step('day: fits the smallest phones', async () => {
+      await p.app.getByText('1 of 2 done').waitFor();
+      const wide = () => p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.equal(await wide(), 0);
+      await p.shot('day-small');
+      await p.app.locator('.end').tap();
+      for (let i = 0; i < 3; i++) {
+        assert.equal(await wide(), 0);
+        await p.app.locator('.pill.strong').tap();
+      }
+      assert.equal(await wide(), 0);
+    }),
+  ),
 ];
 try {
   await Promise.all(visits);

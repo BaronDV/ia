@@ -134,6 +134,71 @@ worker.customBlock('dates', {
   ],
 });
 
+/** One page for the day. It fills in the Resolutions' Log, and two databases you may already have: Tasks and Notes. */
+worker.customBlock('day', {
+  version: 1,
+  name: 'My day',
+  description: 'Three things, your habits, and what you learned.',
+  icon: { type: 'emoji', emoji: '☀️' },
+  slashCommand: 'day',
+  path: './blocks/day',
+  command: 'npx vite build',
+  output: 'dist',
+  dataSources: {
+    resolutions: {
+      name: 'Resolutions',
+      description: 'The same one Today uses',
+      properties: {
+        name: { name: 'Resolution', type: 'title' },
+        area: { name: 'Area', type: 'select' },
+        type: { name: 'Type', type: 'select' },
+        target: { name: 'Target', type: 'number' },
+        unit: { name: 'Unit', type: 'rich_text' },
+        why: { name: 'Why', type: 'rich_text' },
+        start: { name: 'Start', type: 'date' },
+        end: { name: 'End', type: 'date' },
+      },
+    },
+    log: {
+      name: 'Log',
+      description: 'The same one Today uses',
+      properties: {
+        entry: { name: 'Entry', type: 'title' },
+        resolution: { name: 'Resolution', type: 'relation' },
+        amount: { name: 'Amount', type: 'number' },
+        date: { name: 'Date', type: 'date' },
+      },
+    },
+    tasks: {
+      name: 'Tasks',
+      description: 'Status needs the options To Do, Done and Archived',
+      properties: {
+        name: { name: 'Name', type: 'title' },
+        status: { name: 'Status', type: 'select' },
+        due: { name: 'Due', type: 'date' },
+      },
+    },
+    notes: {
+      name: 'Notes',
+      description: 'Type needs the option Concept, and Status the option Inbox',
+      properties: {
+        name: { name: 'Name', type: 'title' },
+        type: { name: 'Type', type: 'select' },
+        status: { name: 'Status', type: 'select' },
+        source: { name: 'Source', type: 'rich_text' },
+        created: { name: 'Created', type: 'created_time' },
+      },
+    },
+  },
+  grants: [
+    { action: 'page.read', resource: 'data_sources' },
+    { action: 'page.insert', resource: ['data_source:log', 'data_source:tasks', 'data_source:notes'] },
+    { action: 'page.update', resource: ['data_source:log', 'data_source:tasks', 'data_source:notes'] },
+    // Undo on a habit. Letting go of a task only changes its status.
+    { action: 'page.archive', resource: 'data_source:log' },
+  ],
+});
+
 /** Saves photos picked in the journal. It needs a connection that can only open the dates, in NOTION_API_TOKEN. */
 worker.webhook('photo', {
   title: 'Photos from the journal',

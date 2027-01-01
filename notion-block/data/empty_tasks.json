@@ -1,0 +1,42 @@
+{
+  "type": "worker",
+  "name": "Tasks",
+  "icon": "☑️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "to-do",
+          "name": "To Do"
+        },
+        {
+          "id": "in-progress",
+          "name": "In Progress"
+        },
+        {
+          "id": "waiting",
+          "name": "Waiting"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "due": {
+      "name": "Due",
+      "type": "date"
+    }
+  },
+  "rows": []
+}

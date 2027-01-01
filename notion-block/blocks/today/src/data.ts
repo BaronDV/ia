@@ -84,7 +84,7 @@ export class SaveError extends Error {
     this.unclear = unclear;
   }
 }
-function explain(failure: Failure) {
+export function explain(failure: Failure) {
   console.error(`${failure.code}: ${failure.message}`);
   return FIX[failure.code] ?? "Your tracker didn't load. Close this page and open it again.";
 }

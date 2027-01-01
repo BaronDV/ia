@@ -1,0 +1,81 @@
+{
+  "type": "worker",
+  "name": "Notes",
+  "icon": "📓",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "type": {
+      "name": "Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "session",
+          "name": "Session"
+        },
+        {
+          "id": "concept",
+          "name": "Concept"
+        },
+        {
+          "id": "idea",
+          "name": "Idea"
+        }
+      ]
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "inbox",
+          "name": "Inbox"
+        },
+        {
+          "id": "processed",
+          "name": "Processed"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "source": {
+      "name": "Source",
+      "type": "rich_text"
+    },
+    "created": {
+      "name": "Created",
+      "type": "created_time"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000003001",
+      "name": "An index is a sorted copy of a column, so lookups skip the full scan.",
+      "type": "Concept",
+      "status": "Inbox",
+      "source": "My day",
+      "created": "2027-03-09T21:10:00+08:00"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003002",
+      "name": "People remember the first and last thing you say.",
+      "type": "Concept",
+      "status": "Processed",
+      "source": "My day",
+      "created": "2027-03-08T22:00:00+08:00"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003003",
+      "name": "Lecture 4",
+      "type": "Session",
+      "status": "Inbox",
+      "source": "Course site",
+      "created": "2027-03-10T09:00:00+08:00"
+    }
+  ]
+}

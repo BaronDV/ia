@@ -68,6 +68,19 @@ are made smaller first, because Notion takes at most 768 KB at a time, and that 
 they were taken. Videos and other files stay in Notion and aren't shown. With `blocks/guide/personal.json`, dates that
 fall on the day of the month you got together say how long it has been.
 
+## My day
+
+A fourth block, `day`, is one page to open every morning: up to three things for today, your habits,
+and a short look back at night that asks what you learned, one question at a time. It's separate from
+Today, and uses the same Resolutions and Log plus two databases you may already have:
+
+| Database | Columns | What the block does |
+|---|---|---|
+| Tasks | Name (title), Status (select with To Do, Done and Archived), Due (date) | Reads two weeks of due tasks, adds and edits them. **Let go** sets Archived |
+| Notes | Name (title), Type (select with Concept), Status (select with Inbox), Source (text), Created (created time) | Adds one note a day with the source "My day", and only ever edits those |
+
+A day ends at 4am, so a late night still counts as the day it began.
+
 ## Work on it
 
 ```sh
