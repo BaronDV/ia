@@ -2,7 +2,6 @@
 h1:focus { outline: none; }
 h1 + .soft { margin-top: 8px; }
 main > .bar, .plan > .bar { max-width: none; }
-main > .bar { transition: background 0.15s; }
 main > .bar.over { background: var(--bg); box-shadow: 0 1px var(--line); }
 .head p { flex: none; white-space: nowrap; }
 .end .big { font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }

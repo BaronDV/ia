@@ -21,10 +21,13 @@ let trail: { at: Place; top: number }[] = [{ at: { show: 'home' }, top: 0 }];
 
 /** Saves in the background. What's on screen has already changed, and goes back if this fails. */
 export const quietly = (save: Promise<unknown>) => void save.catch((error) => toast(message(error)));
-function show(top = 0) {
+/** Something to hide the page behind, once it moves under the bar. */
+const under = () => top.classList.toggle('over', window.scrollY > 8);
+function show(to = 0) {
   clearToast();
   render();
-  window.scrollTo(0, top);
+  window.scrollTo(0, to);
+  under();
 }
 export function goTo(at: Place) {
   trail.at(-1)!.top = window.scrollY;
@@ -146,8 +149,7 @@ export function start(el: HTMLElement) {
   // Turning an iPad can change a table into cards, or back.
   wide.addEventListener('change', render);
   document.addEventListener('keydown', pressed);
-  // Something to hide the page behind, once it moves under the bar.
-  window.addEventListener('scroll', () => top.classList.toggle('over', window.scrollY > 8), { passive: true });
+  window.addEventListener('scroll', under, { passive: true });
   let shown = lateDay();
   const roll = () => {
     if (lateDay() === shown) return;
