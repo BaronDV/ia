@@ -1,14 +1,18 @@
 /* On top of Today's styles and the two colours. */
-#root { padding-top: 12px; }
-header { gap: 8px; margin-bottom: 16px; }
+#root { padding-top: 20px; overflow-x: clip; }
+#root > .small { margin-top: 32px; }
+body { isolation: isolate; }
+/* The same soft light as the guide, behind the title */
+body::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 620px; background: radial-gradient(circle at 12% 12%, var(--one-tint), #0000 58%), radial-gradient(circle at 92% 46%, var(--two-tint), #0000 56%); mask: linear-gradient(#000 45%, #0000); -webkit-mask: linear-gradient(#000 45%, #0000); pointer-events: none; }
+header { gap: 4px; margin-bottom: 12px; }
 header > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.new { flex: none; width: 52px; height: 52px; border: 1px solid var(--edge); border-radius: 50%; display: grid; place-items: center; }
+.new { flex: none; width: 52px; height: 52px; border: 1px solid var(--edge); border-radius: 50%; display: grid; place-items: center; background: var(--bg); }
 .new svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .new:active { background: linear-gradient(90deg, var(--one-tint), var(--two-tint)); }
 .empty { display: grid; gap: 24px; justify-items: start; }
 
 /* The month's days or the year's months: tiles that fill with photos */
-header h1 { font-size: clamp(38px, 13.5vw, 56px); line-height: 1.05; }
+header h1 { font-size: clamp(46px, 17.4vw, 84px); line-height: 1; letter-spacing: -0.035em; margin-left: -0.04em; }
 .empty { margin-bottom: 36px; }
 ol { list-style: none; margin: 0; padding: 0; display: grid; }
 li { display: block; min-height: 0; border: 0; }
@@ -26,8 +30,11 @@ li { display: block; min-height: 0; border: 0; }
 .year button { aspect-ratio: 1; padding: 10px 12px; border-radius: 18px; font-size: 15px; }
 .days button { aspect-ratio: 2 / 3; min-height: 0; padding: 5px 6px; border-radius: 12px; font-size: 14px; }
 .tiles .has { border-color: transparent; color: var(--ink); background: linear-gradient(100deg, var(--one-tint) 10%, var(--two-tint) 90%); }
-.tiles .now { border: 1.5px solid var(--ink); color: var(--ink); }
+.tiles .now { border: 2px solid #0000; color: var(--ink); background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(120deg, var(--one) 35%, var(--two) 65%) border-box; }
+.tiles .now.has { background: linear-gradient(100deg, var(--one-tint) 10%, var(--two-tint) 90%) padding-box, linear-gradient(120deg, var(--one) 35%, var(--two) 65%) border-box; }
 .days .now > span { font-weight: 600; }
+.tiles button { transition: scale 0.25s ease-out; }
+.tiles button:active { scale: 0.93; }
 .tiles img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tiles .missing { position: absolute; inset: 0; place-items: start center; }
 .days .missing { font-size: 0; }
@@ -41,38 +48,55 @@ li { display: block; min-height: 0; border: 0; }
 .photo .us { outline: 1.5px solid #fff; }
 .days + section { margin-top: 40px; }
 .hint { margin-top: 20px; }
-section[aria-labelledby] { margin-top: 56px; }
-section > h2 { margin-bottom: 20px; font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; }
+section[aria-labelledby] { margin-top: 72px; }
+section > h2 { margin-bottom: 24px; font-size: 44px; line-height: 1.05; font-weight: 300; letter-spacing: -0.015em; }
 
 /* The day on the left, the card on the right */
-.outing { scroll-margin-top: 20px; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; }
-time { position: sticky; top: 12px; display: grid; justify-items: center; gap: 3px; padding-top: 4px; font-size: 13px; line-height: 1.15; color: var(--soft); }
-time b { font-size: 24px; line-height: 1.1; font-weight: 300; color: var(--ink); }
-.card { position: relative; display: grid; gap: 6px; padding-bottom: 18px; border-radius: 20px; background: linear-gradient(100deg, var(--one-tint) 10%, var(--two-tint) 90%); overflow: clip; }
-.card > :not(.shot) { margin-inline: 18px; }
-.card > h3:first-child { margin-top: 18px; }
-.card h3 { font-size: 19px; line-height: 1.3; }
+.outings { gap: 40px; }
+.outing { scroll-margin-top: 20px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: start; }
+time { position: sticky; top: 12px; display: grid; justify-items: center; gap: 2px; padding-top: 4px; font-size: 13px; line-height: 1.15; color: var(--soft); }
+time b { font-size: 34px; line-height: 1; font-weight: 200; letter-spacing: -0.03em; color: var(--ink); }
+.card { position: relative; display: grid; gap: 8px; padding-bottom: 20px; border-radius: 28px; background: linear-gradient(100deg, var(--one-tint) 10%, var(--two-tint) 90%); overflow: clip; }
+.card > :not(.shot) { margin-inline: 20px; }
+.card > h3:first-child { margin-top: 20px; }
+.card h3 { font-size: 25px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; text-wrap: balance; }
 .card h3 button { all: unset; cursor: pointer; overflow-wrap: anywhere; }
-.card h3 button::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
+.card h3 button::after { content: ''; position: absolute; inset: 0; border-radius: 28px; }
 .card h3 button:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -4px; }
-.shot { position: relative; aspect-ratio: 4 / 3; margin-bottom: 10px; background: var(--line); }
+.card.pic { padding-bottom: 0; }
+.card.pic > :last-child:not(h3) { margin-bottom: 20px; }
+.shot { position: relative; aspect-ratio: 4 / 5; background: var(--line); overflow: clip; }
 .shot img, .photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.count { position: absolute; right: 10px; bottom: 10px; padding: 3px 10px; border-radius: 12px; background: #000a; color: #fff; font-size: 13px; }
+/* The name sits on the photo */
+.pic > .shot, .pic > h3 { grid-area: 1 / 1; }
+.pic > h3 { z-index: 1; align-self: end; margin-bottom: 20px; color: #fff; font-weight: 400; pointer-events: none; }
+.pic > h3 button { pointer-events: auto; }
+.shot:not(:has(.missing))::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(#0000, #000000b8); }
+.pic:has(.missing) > h3 { color: var(--ink); }
+.count { position: absolute; right: 14px; top: 14px; padding: 3px 10px; border-radius: 12px; background: #000a; color: #fff; font-size: 13px; }
 .missing { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; font-size: 13px; line-height: 1.3; text-align: center; color: var(--ink); background: var(--line); }
 
-/* Half green, half pink: something they share */
-.milestone { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.milestone::before { content: ''; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--both); }
+/* A month or a year they share, as large as in the guide */
+.milestone { font-size: 20px; line-height: 1.2; font-weight: 300; }
+.milestone b { display: block; width: fit-content; padding-right: 0.08em; font-size: 128px; line-height: 0.95; font-weight: 200; letter-spacing: -0.05em; color: #0000; background: linear-gradient(90deg, var(--one) 10%, var(--two) 90%); background-clip: text; -webkit-background-clip: text; }
+.outing > .milestone { grid-column: 2; margin-bottom: 6px; }
 .said { padding-left: 12px; border-left: 2px solid var(--mine); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.card .said { font-size: 16px; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* One date */
-.body > .milestone { margin-top: -14px; }
-.photos { display: flex; flex-wrap: wrap; gap: 10px 0; padding: 10px 6px; }
-.photos > * { width: 132px; height: 132px; border: 4px solid var(--bg); border-radius: 24px; overflow: hidden; rotate: -6deg; box-shadow: 0 1px 10px #0002; }
-.photos > * + * { margin-left: -22px; }
+#sheet { background: radial-gradient(circle at 10% 8%, var(--one-tint), #0000 420px), radial-gradient(circle at 95% 300px, var(--two-tint), #0000 420px), var(--bg); }
+#sheet .bar { background: color-mix(in srgb, var(--bg) 72%, #0000); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.body { overflow-x: clip; }
+.body h2 { font-size: 44px; line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.body > .milestone { margin-top: -8px; }
+.photos { display: flex; flex-wrap: wrap; gap: 10px 0; padding: 10px 6px 10px 28px; }
+.photos > * { width: 132px; height: 132px; margin-left: -22px; border: 4px solid var(--bg); border-radius: 24px; overflow: hidden; rotate: -6deg; box-shadow: 0 1px 10px #0002; }
 .photos > :nth-child(even) { rotate: 5deg; }
 .photos > :nth-child(3n) { rotate: -2deg; }
+/* The first is the large one */
+.body > .photos { padding: 0 0 10px 22px; gap: 18px 0; }
+.body > .photos > :first-child { flex: 0 0 calc(100% + 22px); width: auto; height: auto; aspect-ratio: 4 / 5; border: 0; border-radius: 32px; rotate: none; box-shadow: none; background: var(--line); }
 .photos button:focus-visible { outline-offset: 0; border-radius: 24px; z-index: 1; }
 .photos:empty { display: none; }
 .photos button { position: relative; }
@@ -80,7 +104,7 @@ time b { font-size: 24px; line-height: 1.1; font-weight: 300; color: var(--ink);
 .remove svg { width: 18px; rotate: 45deg; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .photos .going img { opacity: 0.45; animation: breathe 1.6s ease-in-out infinite alternate; }
 @keyframes breathe { to { opacity: 0.8; } }
-.photos .failed { border-color: var(--bad); }
+.photos .failed, .body > .photos > .failed:first-child { border: 4px solid var(--bad); }
 .photos .failed img { filter: grayscale(1); opacity: 0.6; }
 .adder { gap: 10px; }
 .adder .pill { justify-self: start; }
@@ -93,7 +117,7 @@ time b { font-size: 24px; line-height: 1.1; font-weight: 300; color: var(--ink);
 .stuck p { flex-basis: 100%; }
 .note { display: grid; gap: 6px; padding-left: 16px; border-left: 2px solid var(--mine); }
 .note h3 { font-size: 14px; font-weight: 400; color: var(--soft); }
-.note p { font-size: 18px; font-weight: 300; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.note p { font-size: 22px; font-weight: 300; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
 .write textarea { border: 0; border-radius: 16px; padding: 12px 16px; min-height: 88px; background: var(--mine-tint); }
 .write textarea:focus-visible { border-radius: 16px; box-shadow: 0 0 0 2px var(--mine); }
 
@@ -106,3 +130,29 @@ time b { font-size: 24px; line-height: 1.1; font-weight: 300; color: var(--ink);
 .strip > div { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .strip img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .strip .missing { background: none; color: #bbb; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The days arrive one after another, from the side you're going to */
+  .tiles[data-move] li { --from: 0 18px; animation: arrive 0.5s calc(var(--n) * 12ms + var(--t)) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .tiles[data-move='next'] li { --from: 28px 0; }
+  .tiles[data-move='back'] li { --from: -28px 0; }
+  h1[data-move] { --from: 0 20px; animation: arrive 0.7s var(--t) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  h1[data-move='next'] { --from: 36px 0; }
+  h1[data-move='back'] { --from: -36px 0; }
+  @keyframes arrive { from { opacity: 0; translate: var(--from); } }
+
+  .outing:not(.in) { opacity: 0; translate: 0 48px; }
+  .outing.in { transition: opacity 0.7s ease-out, translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .shot img { scale: 1.14; translate: 0 calc(var(--y, 0) * -6.5%); }
+
+  #sheet[open] { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes rise { from { opacity: 0; translate: 0 40px; } }
+  .photos[data-move] > * { animation: deal 0.6s calc(0.25s + var(--t)) cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; }
+  .photos[data-move] > :first-child { animation: settle 0.9s var(--t) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .photos[data-move] > :nth-child(3) { animation-delay: calc(0.33s + var(--t)); }
+  .photos[data-move] > :nth-child(n + 4) { animation-delay: calc(0.41s + var(--t)); }
+  @keyframes deal { from { opacity: 0; translate: 60px 90px; rotate: 24deg; } }
+  @keyframes settle { from { opacity: 0; scale: 0.9; } }
+  #viewer[open] { animation: appear 0.3s ease-out; }
+  @keyframes appear { from { opacity: 0; } }
+}

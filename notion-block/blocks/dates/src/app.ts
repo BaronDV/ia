@@ -3,6 +3,7 @@ import { add, nice, today, ymd } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { byId, close, field, message, open, openSheet, removeButton, sheet, toast, valid } from '../../today/src/ui';
 import { archiveDate, freshPhotos, openInNotion, pathOf, sameAs, saveDate, state, watch, type Outing, type Photo } from './data';
+import { arrive, mover } from './motion';
 import { canUpload, onUploads, prepareAll, retry, upload, waitingFor, type Ready } from './uploads';
 
 let root: HTMLElement;
@@ -10,11 +11,16 @@ let since = '';
 const WHO = ['first', 'second'] as const;
 type Who = (typeof WHO)[number];
 
-/** Says so when a date falls on the day a new month together starts. */
+/** How many months together start on this day, if it's the day a new one does. */
 function monthsOn(day: string) {
-  if (!since || day <= since) return '';
+  if (!since || day <= since) return 0;
   const months = monthsBetween(since, day);
-  return months > monthsBetween(since, add(day, -1)) ? togetherFor(months) : '';
+  return months > monthsBetween(since, add(day, -1)) ? months : 0;
+}
+/** That number, large: 59 months together, or 5 years together. */
+function milestone(months: number) {
+  const [n, one] = months % 12 ? [months, 'month'] : [months / 12, 'year'];
+  return h('p', { class: 'milestone' }, h('b', null, n), ` ${n === 1 ? one : `${one}s`} together`);
 }
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const attempt = (run: Promise<unknown>) => void run.catch((error) => toast(message(error)));
@@ -51,6 +57,7 @@ function openViewer(o: Outing, start: number) {
 /* ---------- One date ---------- */
 /** What the open date looked like when it was drawn. */
 let shown = '';
+const dealing = mover(1200);
 const whole = (day: string) => nice(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
 /** Opens the phone's photos. `start` says what to do with each photo picked this time. */
@@ -97,15 +104,16 @@ function openDate(id: string) {
   const o = state.dates.find((d) => d.id === id);
   if (!o) return close();
   const months = monthsOn(o.day);
+  if (open.detail !== id) dealing.start('deal');
   openSheet(
     o.name || 'Untitled date',
     { label: 'Edit', run: () => edit(o) },
     h('p', { class: 'soft' }, [o.day && whole(o.day), o.place].filter(Boolean).join(' · ')),
-    months && h('p', { class: 'milestone' }, months),
+    months > 0 && milestone(months),
     o.photos.length + waitingFor(o.id).length > 0 &&
       h(
         'div',
-        { class: 'photos' },
+        { class: 'photos', ...dealing.now },
         o.photos.map((photo, i) => h('button', { type: 'button', 'aria-label': `Open photo ${i + 1} of ${o.photos.length}`, onclick: () => openViewer(o, i) }, picture(o, photo, ''))),
         waitingFor(o.id).map((w) => h('div', { class: w.failed ? 'failed' : 'going' }, h('img', { src: w.look, alt: w.failed ? "A photo that didn't save" : 'A photo being saved' }))),
       ),
@@ -194,7 +202,9 @@ const monthsFrom = (of: string, n: number) => {
   const [y, m] = of.split('-').map(Number) as [number, number];
   return ymd(new Date(y, m - 1 + n, 1)).slice(0, 7);
 };
+const turning = mover(900);
 function show(next: typeof view, of: string, top = false) {
+  if (next !== view || of !== month) turning.start(next !== view ? 'open' : of > month ? 'next' : 'back');
   view = next;
   month = of;
   render();
@@ -219,7 +229,7 @@ function monthTile(of: string) {
   return keep(of, JSON.stringify([dates.length, o?.id, o && pathOf(o.photos[0]!.url), now]), () =>
     h(
       'li',
-      null,
+      { style: `--n: ${Number(of.slice(5)) * 2}` },
       h(
         'button',
         { type: 'button', class: `${dates.length ? 'has' : ''} ${o ? 'photo' : ''} ${now ? 'now' : ''}`, 'aria-label': `${monthName(of)}: ${dates.length ? plural(dates.length, 'date') : 'no dates yet'}`, onclick: () => show('days', of, true) },
@@ -247,17 +257,17 @@ function dayTile(day: string) {
   return keep(day, JSON.stringify([dates.map((d) => [d.id, d.name]), o && pathOf(o.photos[0]!.url), now]), () =>
     h(
       'li',
-      { style: day.endsWith('-01') && `grid-column: ${((new Date(`${day}T00:00`).getDay() + 6) % 7) + 1}` },
+      { style: `--n: ${Number(day.slice(8))}; ${day.endsWith('-01') ? `grid-column: ${((new Date(`${day}T00:00`).getDay() + 6) % 7) + 1}` : ''}` },
       h(
         'button',
         {
           type: 'button',
           class: `${dates.length ? 'has' : ''} ${o ? 'photo' : ''} ${now ? 'now' : ''}`,
-          'aria-label': [nice(day, { month: 'long', day: 'numeric' }), dates.length > 1 ? plural(dates.length, 'date') : dates[0] ? dates[0].name || 'Untitled date' : 'add a date'].join(': ') + (months && `. ${months}`),
+          'aria-label': [nice(day, { month: 'long', day: 'numeric' }), dates.length > 1 ? plural(dates.length, 'date') : dates[0] ? dates[0].name || 'Untitled date' : 'add a date'].join(': ') + (months ? `. ${togetherFor(months)}` : ''),
           onclick: tap,
         },
         o && picture(o, o.photos[0]!, ''),
-        months && h('i', { class: 'us' }),
+        months > 0 && h('i', { class: 'us' }),
         h('span', null, Number(day.slice(8))),
         dates.length > 1 && h('small', null, dates.slice(0, 3).map(() => h('i'))),
       ),
@@ -274,22 +284,26 @@ function card(o: Outing) {
   return keep(o.id, sameAs(o) + state.labels.first + state.labels.second, () => {
     const months = monthsOn(o.day);
     const photos = o.photos.length;
-    return h(
+    const el = h(
       'li',
       { class: 'outing' },
+      months > 0 && milestone(months),
       h('time', { datetime: o.day, 'aria-label': whole(o.day) }, h('span', null, nice(o.day, { weekday: 'short' })), h('b', null, nice(o.day, { day: 'numeric' }))),
       h(
         'article',
-        { class: 'card' },
+        { class: `card ${photos ? 'pic' : ''}` },
         photos > 0 && h('div', { class: 'shot' }, picture(o, o.photos[0]!, ''), photos > 1 && h('span', { class: 'count' }, plural(photos, 'photo'))),
         h('h3', null, h('button', { type: 'button', 'data-date': o.id, onclick: () => (openDate(o.id), (sheet().scrollTop = 0)) }, o.name || 'Untitled date')),
-        months && h('p', { class: 'milestone' }, months),
         WHO.filter((who) => state.labels[who] && o[who]).map((who) => h('p', { class: `said ${who}` }, h('span', { class: 'unseen' }, `${state.labels[who]}: `), o[who])),
       ),
     );
+    arrive(el, o.id);
+    return el;
   });
 }
 
+/** Whether the dates have come in for the first time. */
+let opened = false;
 const tab = (name: string, on: boolean, tap: () => void) => h('button', { type: 'button', 'aria-current': on && 'true', 'data-stay': name, onclick: tap }, name);
 const turn = (name: string, by: number) => h('button', { type: 'button', class: by < 0 ? 'back' : '', 'aria-label': name, 'data-stay': name, onclick: () => show('days', monthsFrom(month, by)) }, icon('next'));
 /** The dates of one month, newest first. */
@@ -301,14 +315,14 @@ function days() {
   const dates = inMonth(month);
   return [
     h('div', { class: 'weekdays', 'aria-hidden': 'true' }, [...'MTWTFSS'].map((d) => h('span', null, d))),
-    h('ol', { class: 'tiles days', 'aria-label': `Days of ${monthName(month)} ${y}` }, all.map(dayTile)),
+    h('ol', { class: 'tiles days', ...turning.now, 'aria-label': `Days of ${monthName(month)} ${y}` }, all.map(dayTile)),
     dates.length ? h('section', null, h('h2', { class: 'unseen' }, `Dates in ${monthName(month)}`), listOf(dates)) : h('p', { class: 'soft hint' }, 'Tap a day to add a date.'),
   ];
 }
 function months(year: string) {
   const all = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
   return [
-    h('ol', { class: 'tiles year', 'aria-label': `Months of ${year}` }, all.map(monthTile)),
+    h('ol', { class: 'tiles year', ...turning.now, 'aria-label': `Months of ${year}` }, all.map(monthTile)),
     ...all.toReversed().flatMap((of) => {
       const dates = inMonth(of);
       return dates.length ? [h('section', { 'aria-labelledby': `m-${of}` }, h('h2', { id: `m-${of}` }, monthName(of)), listOf(dates))] : [];
@@ -325,14 +339,23 @@ function render() {
   const count = inMonth(inDays ? month : year).length;
   const together = since && (inDays ? month === now.slice(0, 7) : year === thisYear) && togetherFor(monthsBetween(since, now));
   const noDay = state.dates.filter((o) => !o.day).length;
+  if (state.loaded && !opened) {
+    opened = true;
+    turning.start('open');
+  }
   // Someone using a keyboard stays on the button they pressed.
   const stay = (document.activeElement as HTMLElement | null)?.dataset.stay;
   root.replaceChildren(
     h(
       'header',
       null,
-      h('div', null, h('h1', null, inDays ? monthName(month) : year), h('button', { type: 'button', class: 'new', 'aria-label': 'Add a date', onclick: () => edit(null) }, icon('plus'))),
-      h('p', { class: 'soft' }, [inDays && year, count > 0 && plural(count, 'date'), together].filter(Boolean).join(' · ')),
+      h('h1', turning.now, inDays ? monthName(month) : year),
+      h(
+        'div',
+        null,
+        h('p', { class: 'soft' }, [inDays && year, count > 0 && plural(count, 'date'), together].filter(Boolean).join(' · ')),
+        h('button', { type: 'button', class: 'new', 'aria-label': 'Add a date', onclick: () => edit(null) }, icon('plus')),
+      ),
     ),
     h(
       'div',

@@ -815,6 +815,36 @@ const visits = [
       await p.axe();
     }),
   ),
+  visit({ block: 'dates', motion: true }, async (p) =>
+    step('dates: moves gently, and settles', async () => {
+      const wide = () => p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const settled = () => p.frame().waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity));
+      const card = p.app.locator('.outing');
+      await card.waitFor();
+      await settled();
+      await card.locator('h3').scrollIntoViewIfNeeded();
+      await p.app.locator('.outing.in').waitFor();
+      await settled();
+      assert.equal(await card.evaluate((el) => getComputedStyle(el).opacity), '1');
+      await p.axe();
+      await p.frame().evaluate(() => scrollTo(0, 0));
+      await p.button('Previous month').tap();
+      await p.app.locator('.days[data-move="back"]').waitFor();
+      assert.equal(await wide(), 0);
+      await settled();
+      assert.deepEqual(await p.app.locator('.days li').evaluateAll((all) => [...new Set(all.map((el) => getComputedStyle(el).opacity))]), ['1']);
+      await p.button('Next month').tap();
+      await p.button('March 6: Sunset by the bay').tap();
+      await p.app.locator('.photos[data-move]').waitFor();
+      assert.equal(await sheet(p).evaluate((el) => el.scrollWidth - el.clientWidth), 0);
+      await settled();
+      await p.axe();
+      await p.button('Close').tap();
+      // A date you have already seen doesn't fade in again when the page is drawn again.
+      assert.equal(await p.app.locator('.outing.in').count(), 1);
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
   visit({ block: 'dates', url: fresh.shellUrl }, async (p) =>
     step('dates: starts empty, with one clear thing to do', async () => {
       await p.app.getByText('Your year starts here', { exact: false }).waitFor();
