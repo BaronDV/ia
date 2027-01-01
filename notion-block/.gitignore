@@ -4,6 +4,6 @@ e2e/output/
 .dev-shell/
 # Ties the project to one person's workspace, so it stays on the machine that publishes.
 workers.json
-bindings.json
+bindings*.json
 .env
 .env.*

@@ -3,7 +3,7 @@ import { add, diff, monday, nice } from './dates';
 
 export const HABIT = 'Weekly habit';
 export const TOTAL = 'Yearly total';
-export const AREAS = ['Fitness', 'Money', 'Learning'];
+export const AREAS = ['Fitness', 'Money', 'Learning', 'Work', 'People', 'Other'];
 
 export type Resolution = {
   id: string;

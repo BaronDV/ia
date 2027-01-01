@@ -1,9 +1,9 @@
 # Today: a resolutions app inside Notion
 
 A [Notion custom block](https://developers.notion.com/custom-blocks/overview) for keeping New Year's
-resolutions: log today in one tap, see the week and the year as dots, and look back on Sundays. It
-reads and writes three databases in your own Notion workspace, and runs inside Notion. Custom blocks
-are in beta and need a Business or Enterprise plan.
+resolutions: plan the year one question at a time, log today in one tap, see the week and the year
+as dots, and look back on Sundays. It reads and writes databases in your own Notion workspace, and
+runs inside Notion. Custom blocks are in beta and need a Business or Enterprise plan.
 
 It shares this repository with On Pace but uses none of its code.
 
@@ -11,9 +11,11 @@ It shares this repository with On Pace but uses none of its code.
 
 | Database | What the block does |
 |---|---|
-| Resolutions | Reads, adds and edits goals |
+| Resolutions | Reads, adds and edits goals. Remove archives one, and Undo brings it back |
 | Log | Reads and adds entries. Undo and Remove unlink an entry and archive it |
 | Weekly reviews | Reads, adds and edits reviews |
+| Year plan | Reads, adds and edits one row of answers per year |
+| Together | Reads, adds and edits things two people want to do. Remove archives a row |
 
 `src/index.ts` declares the columns it expects and the access it asks for. The sums are in
 `blocks/today/src/calc.ts` and follow the same rules as the formulas in the databases.
@@ -38,5 +40,10 @@ ntn workers deploy --name resolutions        # later deploys leave out --name
 ntn workers customblocks make --key today    # a private page; prints its address
 ```
 
-Then open the page, connect the three databases under **Data access**, and allow access when Notion
-asks. `workers.json` and `bindings.json` tie the project to one workspace, so git ignores them.
+Then open the page, connect the databases under **Data access**, and allow access when Notion asks.
+Year plan and Together are optional: without them the app leaves planning or the shared list out.
+
+For a second person, run `make` again and connect that page to databases of their own. Connect the
+same Together database to both pages to share it.
+
+`workers.json` and `bindings*.json` tie the project to one workspace, so git ignores them.

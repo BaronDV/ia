@@ -188,3 +188,62 @@ describe('goals and reviews', () => {
     expect(data.state.reviews).toHaveLength(1);
   });
 });
+
+describe('planning the year', () => {
+  const made = { status: 'success', page: { target: { pageId: 'plan' } } };
+  const checkbox = (value: boolean) => ({ type: 'checkbox', checkbox: value });
+  beforeEach(() => vi.setSystemTime(new Date('2027-01-02T20:00:00+08:00')));
+  it('makes one row, however fast the answers come', async () => {
+    notion.push.plan!(ok([]));
+    const first = data.savePlan({ proud: 'The move' });
+    const second = data.savePlan({ word: 'Steady' });
+    await vi.waitFor(() => expect(notion.created).toHaveLength(1));
+    expect(notion.created[0]!.properties).toEqual({ year: title('2027'), proud: { type: 'rich_text', richText: [{ plainText: 'The move' }] } });
+    notion.push.plan!(ok([])); // rows sent before the save finished
+    notion.created[0]!.answer(made);
+    await first;
+    notion.push.plan!(ok([]));
+    await vi.waitFor(() => expect(notion.updated).toHaveLength(1));
+    expect(notion.updated[0]!.id).toBe('plan');
+    notion.updated[0]!.answer({ status: 'success' });
+    await second;
+    expect(notion.created).toHaveLength(1);
+    expect(data.state.plan).toMatchObject({ proud: 'The move', word: 'Steady', done: false });
+  });
+  it('carries on after a save that failed', async () => {
+    const first = data.savePlan({ proud: 'x' });
+    await vi.waitFor(() => expect(notion.created).toHaveLength(1));
+    notion.created[0]!.answer({ status: 'error', error: { code: 'rate_limited', message: '' } });
+    await expect(first).rejects.toThrow(/didn't save/);
+    expect(data.state.plan).toBeNull();
+    const second = data.savePlan({ proud: 'x', done: true });
+    await vi.waitFor(() => expect(notion.created).toHaveLength(2));
+    notion.created[1]!.answer(made);
+    await second;
+    expect(data.state.plan?.done).toBe(true);
+  });
+  it("uses this year's plan, and leaves planning out when nothing is connected", () => {
+    notion.push.plan!(ok([row('old', { year: title('2026') }), row('now', { year: title('2027'), word: title('Steady'), done: checkbox(true) })]));
+    expect(data.state).toMatchObject({ planOn: true, planReady: true, plan: { id: 'now', word: 'Steady', done: true } });
+    notion.push.plan!({ status: 'error', error: { code: 'unmapped_data_source', message: '' } });
+    notion.push.together!({ status: 'error', error: { code: 'unmapped_data_source', message: '' } });
+    expect(data.state).toMatchObject({ planOn: false, planReady: true, togetherOn: false, error: '' });
+  });
+  it('puts a shared item back when its change is refused', async () => {
+    notion.push.together!(ok([row('a', { name: title('Beach'), month: date('2027-04-01'), done: checkbox(false) })]));
+    const item = data.state.together[0]!;
+    const saved = data.saveTogether('a', { ...item, done: true });
+    expect(data.state.together[0]!.done).toBe(true);
+    notion.updated[0]!.answer({ status: 'error', error: { code: 'permission_denied', message: '' } });
+    await expect(saved).rejects.toThrow(/edit access/);
+    expect(data.state.together[0]).toMatchObject({ name: 'Beach', month: '2027-04-01', done: false });
+  });
+  it('removes a resolution by archiving it, and nothing else', async () => {
+    const removed = data.archiveGoal('w', true);
+    expect(notion.updated[0]).toMatchObject({ id: 'w', args: { isArchived: true } });
+    expect(notion.updated[0]!.args.properties).toBeUndefined();
+    notion.updated[0]!.answer({ status: 'success' });
+    await removed;
+    expect(data.state.goals).toEqual([]);
+  });
+});

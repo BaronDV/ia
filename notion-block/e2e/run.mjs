@@ -13,19 +13,27 @@ const axeSource = `${readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'
 const here = new URL('.', import.meta.url).pathname;
 mkdirSync(`${here}output`, { recursive: true });
 
-const shell = spawn('npx', ['custom-blocks-dev-shell', '--json'], { cwd: `${here}..`, detached: true });
-let out = '';
-let err = '';
-shell.stderr.on('data', (d) => (err += d));
-const ready = await new Promise((resolve, reject) => {
-  shell.stdout.on('data', (d) => ((out += d), out.includes('\n') && resolve(JSON.parse(out.split('\n')[0]))));
-  shell.on('exit', () => reject(new Error(err)));
-  setTimeout(() => reject(new Error(`The test shell did not start.\n${err}`)), 40_000).unref();
-});
+const shells = [];
+async function startShell(...options) {
+  const shell = spawn('npx', ['custom-blocks-dev-shell', '--json', ...options], { cwd: `${here}..`, detached: true });
+  shells.push(shell);
+  let out = '';
+  let err = '';
+  shell.stderr.on('data', (d) => (err += d));
+  return new Promise((resolve, reject) => {
+    shell.stdout.on('data', (d) => ((out += d), out.includes('\n') && resolve(JSON.parse(out.split('\n')[0]))));
+    shell.on('exit', () => reject(new Error(err)));
+    setTimeout(() => reject(new Error(`The test shell did not start.\n${err}`)), 40_000).unref();
+  });
+}
+// One after the other, because each one builds the block into the same folder.
+const ready = await startShell();
+/** The same block for someone who has nothing in it yet. */
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json');
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
-async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, before } = {}) {
+async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl } = {}) {
   const { defaultBrowserType, ...iphone } = devices['iPhone 14'];
   const context = await browser.newContext({
     ...iphone,
@@ -40,8 +48,7 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, be
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.clock.install({ time: new Date(now) });
-  await before?.(page);
-  await page.goto(ready.shellUrl);
+  await page.goto(url);
   // The shell surrounds the block with its own controls. Stretch the block over them, as Notion does on a phone.
   await page.addStyleTag({ content: 'iframe[title="Custom block"]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:9999}' });
   const app = page.frameLocator('iframe[title="Custom block"]');
@@ -61,7 +68,7 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, be
     const { violations } = await frame().evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] }));
     assert.deepEqual(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join('; ')}`), []);
   };
-  await app.locator('header h1').waitFor();
+  await app.locator('h1').waitFor();
   return { page, app, frame, rows, button, shot, axe, errors, context };
 }
 
@@ -202,10 +209,11 @@ const visits = [
       await p.axe();
       await p.app.getByLabel(/Why it matters/).fill('Quiet evenings');
       await p.app.getByLabel('Target for the year').fill('12');
-      await p.app.getByLabel('End').fill('2026-01-01');
+      await p.app.getByText('Start and end dates').tap();
+      await p.app.getByLabel('End', { exact: true }).fill('2026-01-01');
       await p.button('Save').tap();
       assert.equal(await sheet(p).count(), 1); // ends before it starts
-      await p.app.getByLabel('End').fill('2027-12-31');
+      await p.app.getByLabel('End', { exact: true }).fill('2027-12-31');
       await p.button('Save').tap();
       await said(p, 'Saved');
       assert.match(await p.app.locator('main').innerText(), /12 books by Dec 31\s+Quiet evenings/);
@@ -213,18 +221,150 @@ const visits = [
     await step('adds a resolution', async () => {
       await p.button('New resolution').tap();
       await p.app.getByLabel('Resolution', { exact: true }).fill('Study');
-      await p.app.getByLabel('Area').selectOption('Learning');
-      await p.app.getByLabel('Days a week').fill('9');
       await p.button('Save').tap();
-      assert.equal(await sheet(p).count(), 1); // a week has seven days
-      await p.app.getByLabel('Days a week').fill('4');
+      assert.equal(await sheet(p).count(), 1); // no area chosen yet
+      await p.app.getByRole('radio', { name: 'Work' }).tap();
+      await p.app.getByRole('radio', { name: '4', exact: true }).tap();
+      await p.shot('new-goal');
+      await p.axe();
       await p.button('Save').tap();
       await said(p, 'Saved');
       await p.button('Today').tap();
       await p.app.locator('.row').nth(3).waitFor();
       assert.match((await p.rows()).find((t) => t.startsWith('Study')), /3 more days this week \| 0 of 3 days/);
     });
+    await step('removes a resolution after a second tap, and brings it back', async () => {
+      await p.button('Goals').tap();
+      await p.button('Edit Study').tap();
+      await p.button('Remove this resolution').tap();
+      await p.button('Tap again to remove it').tap();
+      await said(p, 'Study: removed');
+      await p.button('Edit Study').waitFor({ state: 'detached' });
+      await p.button('Undo').tap();
+      await p.button('Edit Study').waitFor();
+    });
+    await step('the shared list: add, tick, change, remove', async () => {
+      const list = p.app.locator('.together ul');
+      const items = async () => (await list.locator('li').allInnerTexts()).map((t) => t.trim().replace(/\s*\n\s*/g, ' | '));
+      assert.deepEqual(await items(), ['Beach weekend | April', 'Cook one new dish a month', 'See the sunrise from a hill | February']);
+      await p.app.getByLabel('Something to do together').fill('Learn to dance');
+      await p.app.locator('#together-new-month').selectOption('June');
+      await p.button('Add').tap();
+      await list.getByText('Learn to dance').waitFor();
+      assert.equal(await p.app.getByLabel('Something to do together').inputValue(), '');
+      await p.app.getByRole('checkbox', { name: 'Beach weekend: done' }).tap();
+      assert.equal(await p.app.getByRole('checkbox', { name: 'Beach weekend: done' }).getAttribute('aria-checked'), 'true');
+      await p.button('Learn to dance').tap();
+      await p.app.getByLabel('What', { exact: true }).fill('Salsa class');
+      await p.axe();
+      await p.button('Save').tap();
+      await p.button('Cook one new dish a month').tap();
+      await p.button('Remove this').tap();
+      await p.button('Tap again to remove it').tap();
+      await said(p, 'Removed');
+      assert.deepEqual(await items(), ['Salsa class | June', 'See the sunrise from a hill | February', 'Beach weekend | April']);
+      await p.shot('together');
+      await p.axe();
+    });
     await step('no errors in goals', async () => assert.deepEqual(p.errors, []));
+  }),
+  visit({ now: '2027-01-02T19:30:00+08:00' }, async (p) => {
+    const heading = (text) => p.app.getByRole('heading', { level: 1, name: text }).waitFor();
+    const answer = async (question, text) => {
+      await heading(question);
+      await p.app.locator('#answer').fill(text);
+      await p.button(text ? 'Next' : 'Skip').tap();
+    };
+    await step('planning starts from Today', async () => {
+      await settled(p);
+      await p.shot('invite');
+      await p.app.getByRole('button', { name: /Plan your 2027/ }).tap();
+      await heading('Plan your 2027');
+      await p.shot('plan-intro');
+      await p.axe();
+      await p.button('Start').tap();
+    });
+    await step('answers stay when you go back, close, and carry on', async () => {
+      await heading('What are you proud of from 2026?');
+      await p.app.locator('#answer').fill('We moved in together');
+      await p.shot('plan-question');
+      await p.axe();
+      await p.button('Next').tap();
+      await heading('What do you want to leave behind in 2026?');
+      await p.button('Back').tap();
+      assert.equal(await p.app.locator('#answer').inputValue(), 'We moved in together');
+      await p.button('Next').tap();
+      await answer('What do you want to leave behind in 2026?', 'Late nights <b>at work</b>');
+      await heading('What was your favourite moment together in 2026?');
+      await p.button('Close').tap();
+      await p.app.getByRole('button', { name: /Finish planning your 2027/ }).tap();
+      await answer('What was your favourite moment together in 2026?', 'The road trip');
+    });
+    await step('the rest of the questions, one skipped', async () => {
+      await answer('It’s December 31, 2027. What made it a good year?', 'We saved enough\nand still had Sundays');
+      await heading('One word for your 2027?');
+      await p.app.locator('#answer').fill('Steady');
+      await p.app.locator('#answer').press('Enter');
+      await heading('What do you want to stick to?');
+      await p.shot('plan-goals');
+      await p.axe();
+      await p.button('Read books 24 books by Dec 31').tap();
+      await p.app.getByLabel('Target for the year').fill('12');
+      await p.button('Save').tap();
+      await p.button('Read books 12 books by Dec 31').waitFor();
+      await p.button('Next').tap();
+      await answer('How can the other one help you keep going?', '');
+      await heading('What do you want to do together in 2027?');
+      await p.app.getByLabel('Something to do together').fill('Five years in February');
+      await p.app.getByLabel('Something to do together').press('Enter');
+      await p.app.locator('.together li', { hasText: 'Five years in February' }).waitFor();
+      await p.shot('plan-together');
+      await p.axe();
+      await p.button('Next').tap();
+    });
+    await step('the finished plan, changed from the summary', async () => {
+      await heading('Steady');
+      const text = await p.app.locator('.plan').innerText();
+      for (const part of ['We moved in together', 'Late nights <b>at work</b>', 'The road trip', 'Not answered', 'Read books, 12 books by Dec 31', 'Five years in February']) assert.ok(text.includes(part), part);
+      await p.shot('plan-summary');
+      await p.axe();
+      await p.button('Word for 2027').tap();
+      await p.app.locator('#answer').fill('Together');
+      await p.button('Done').tap();
+      await heading('Together');
+      await p.button('Start the year').tap();
+      await settled(p);
+      assert.equal(await p.app.getByRole('button', { name: /planning|Plan your/ }).count(), 0);
+      await p.button('Goals').tap();
+      await p.app.getByRole('button', { name: /Your plan for 2027\s*Together/ }).tap();
+      await heading('Together');
+      await p.button('Done').tap();
+      await settled(p);
+    });
+    await step('no errors in planning', async () => assert.deepEqual(p.errors, []));
+  }),
+  visit({ now: '2027-01-02T19:30:00+08:00', url: fresh.shellUrl }, async (p) => {
+    await step('someone new goes straight into the plan', async () => {
+      await p.app.getByRole('heading', { name: 'Plan your 2027' }).waitFor();
+      await p.button('Start').tap();
+      for (let i = 0; i < 5; i++) await p.button('Skip').tap();
+      await p.app.getByRole('heading', { name: 'What do you want to stick to?' }).waitFor();
+      await p.button('Add a resolution').tap();
+      await p.app.getByLabel('Resolution', { exact: true }).fill('Emergency fund');
+      await p.app.getByRole('radio', { name: 'Money' }).tap();
+      await p.app.getByLabel('Target for the year').fill('30000');
+      assert.equal(await p.app.getByLabel('Unit').inputValue(), '₱');
+      await p.button('Save').tap();
+      await p.button('Emergency fund ₱30,000 by Dec 31').waitFor();
+      await p.button('Next').tap();
+      await p.button('Skip').tap();
+      await p.button('Next').tap();
+      await p.app.getByRole('heading', { level: 1, name: 'Your 2027' }).waitFor();
+      await p.button('Start the year').tap();
+      await p.app.locator('.row').waitFor();
+      assert.deepEqual(await p.rows(), ['Emergency fund | On pace | ₱0 of ₱30,000']);
+    });
+    await step('no errors for someone new', async () => assert.deepEqual(p.errors, []));
   }),
   visit({ now: '2027-01-01T08:00:00+08:00' }, async (p) => {
     await step("New Year's Day", async () => {
@@ -280,6 +420,13 @@ const visits = [
         }
         await p.button('Edit Read books').tap();
         assert.equal(await over(), 0);
+        await p.button('Cancel').tap();
+        await p.app.getByRole('button', { name: /Your plan for 2027/ }).tap();
+        await p.button('Start').tap();
+        for (let i = 0; i < 9; i++) {
+          assert.equal(await over(), 0);
+          await p.app.getByRole('button', { name: /^(Next|Skip|Start the year)$/ }).tap();
+        }
       });
     }),
   ),
@@ -288,7 +435,7 @@ try {
   await Promise.all(visits);
 } finally {
   await browser.close();
-  process.kill(-shell.pid);
+  for (const shell of shells) process.kill(-shell.pid);
 }
 console.log(`\n${passed} passed, ${failed.length} failed`);
 process.exit(failed.length ? 1 : 0);

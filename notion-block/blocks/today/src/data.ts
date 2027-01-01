@@ -1,12 +1,16 @@
-/** Live rows from the three connected databases, and the saves that go back to the Log. */
+/** Live rows from the connected databases, and the saves that go back to them. */
 import { NotionDataSource } from '@notionhq/custom-blocks/data-sources';
 import type { DataSourceQueryItem } from '@notionhq/custom-blocks/data-sources';
 import { createPage } from '@notionhq/custom-blocks/pages';
 import type { NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
 import { HABIT, isReady, type Entry, type Resolution } from './calc';
-import { add, dayOf, nice } from './dates';
+import { add, dayOf, nice, today } from './dates';
 
 export type Review = { id: string; date: string; focus: string; well: string; blocked: string };
+export type PlanKey = 'proud' | 'leave' | 'us' | 'good' | 'word' | 'help';
+const PLAN_KEYS: PlanKey[] = ['proud', 'leave', 'us', 'good', 'word', 'help'];
+export type Plan = Record<PlanKey, string> & { id: string; done: boolean };
+export type Together = { id: string; name: string; month: string; done: boolean };
 type Pending = Entry & { seenBy?: number };
 
 export const state = {
@@ -16,6 +20,14 @@ export const state = {
   goals: [] as Resolution[],
   reviews: [] as Review[],
   reviewsLoaded: false,
+  /** This year's plan. */
+  plan: null as Plan | null,
+  planReady: false,
+  /** False when there is no plan database to use, and the app leaves planning out. */
+  planOn: false,
+  /** The list shared with someone else, when one is connected. */
+  together: [] as Together[],
+  togetherOn: false,
   loaded: false,
   error: '',
   /** Resolutions with more entries than Notion will send. */
@@ -40,6 +52,10 @@ function number(item: DataSourceQueryItem, key: string) {
   const p = item.data.getPropertyByKey(key);
   return p?.type === 'number' ? p.number : null;
 }
+const checked = (item: DataSourceQueryItem, key: string) => {
+  const p = item.data.getPropertyByKey(key);
+  return p?.type === 'checkbox' && p.checkbox === true;
+};
 function date(item: DataSourceQueryItem, key: string) {
   const p = item.data.getPropertyByKey(key);
   return p?.type === 'date' && p.date ? dayOf(p.date.start) : '';
@@ -200,6 +216,39 @@ export function watch(onChange: () => void) {
         changed();
       },
     });
+  NotionDataSource.fromKey('plan')
+    .createQuery()
+    .subscribe({
+      limit: 20,
+      onSnapshot(snapshot) {
+        if (snapshot.status === 'error') state.planOn = false;
+        else if (snapshot.status === 'success') {
+          state.planOn = true;
+          const item = snapshot.items.find((row) => text(row, 'year') === today().slice(0, 4));
+          if (item) state.plan = { id: idOf(item), done: checked(item, 'done'), ...(Object.fromEntries(PLAN_KEYS.map((key) => [key, text(item, key)])) as Record<PlanKey, string>) };
+          // Rows sent before a first save finished don't mean the plan is gone.
+          else if (!planSaved) state.plan = null;
+        } else return;
+        state.planReady = true;
+        changed();
+      },
+    });
+  NotionDataSource.fromKey('together')
+    .createQuery()
+    .subscribe({
+      limit: 200,
+      onSnapshot(snapshot) {
+        if (snapshot.status === 'error') state.togetherOn = false;
+        else if (snapshot.status === 'success') {
+          state.togetherOn = true;
+          state.together = snapshot.items
+            .filter((item) => text(item, 'name'))
+            .sort((a, b) => (a.data.createdTime ?? '').localeCompare(b.data.createdTime ?? ''))
+            .map((item) => ({ id: idOf(item), name: text(item, 'name'), month: date(item, 'month'), done: checked(item, 'done') }));
+        } else return;
+        changed();
+      },
+    });
 }
 
 /* ---------- Saving ---------- */
@@ -239,6 +288,68 @@ export async function saveGoal(id: string | null, goal: Omit<Resolution, 'id'>) 
   const existing = state.goals.find((r) => r.id === saved);
   if (existing) Object.assign(existing, goal, { unit });
   changed();
+}
+
+/** Moves a row to Notion's archive, or brings it back. */
+async function archive(source: string, id: string, isArchived: boolean) {
+  try {
+    const result = await NotionDataSource.fromKey(source).page(id).updateByKey({ isArchived });
+    if (result.status === 'error') throw new SaveError(result.error);
+  } catch (error) {
+    throw error instanceof SaveError ? error : new SaveError({ code: 'update_page_failed', message: String(error) });
+  }
+}
+export async function archiveGoal(id: string, isArchived: boolean) {
+  await archive('resolutions', id, isArchived);
+  if (!isArchived) return;
+  state.goals = state.goals.filter((r) => r.id !== id);
+  state.resolutions = state.resolutions.filter((r) => r.id !== id);
+  changed();
+}
+export async function archiveTogether(id: string) {
+  await archive('together', id, true);
+  state.together = state.together.filter((t) => t.id !== id);
+  changed();
+}
+
+let planSaved = false;
+let planQueue: Promise<unknown> = Promise.resolve();
+/** Saves answers one after the other, so the first save makes the row and the rest change it. */
+export function savePlan(values: Partial<Omit<Plan, 'id'>>) {
+  const run = planQueue.then(async () => {
+    const properties: NotionPagePropertyWrites = { year: title(today().slice(0, 4)) };
+    for (const key of PLAN_KEYS) if (values[key] !== undefined) properties[key] = words(values[key]);
+    if (values.done !== undefined) properties.done = { type: 'checkbox', checkbox: values.done };
+    const id = await put('plan', state.plan?.id ?? null, properties);
+    planSaved = true;
+    state.plan = { proud: '', leave: '', us: '', good: '', word: '', help: '', done: false, ...state.plan, ...values, id };
+    changed();
+  });
+  planQueue = run.catch(() => {});
+  return run;
+}
+
+/** Adds something to the shared list, or changes it on screen straight away and then saves it. */
+export async function saveTogether(id: string | null, item: Omit<Together, 'id'>) {
+  const existing = state.together.find((t) => t.id === id);
+  const before = existing && { ...existing };
+  if (existing) {
+    Object.assign(existing, item, { id });
+    changed();
+  }
+  try {
+    const saved = await put('together', id, {
+      name: title(item.name),
+      month: { type: 'date', date: item.month ? { start: item.month } : null },
+      done: { type: 'checkbox', checkbox: item.done },
+    });
+    if (!state.together.some((t) => t.id === saved)) state.together = [...state.together, { ...item, id: saved }];
+  } catch (error) {
+    if (existing) Object.assign(existing, before);
+    throw error;
+  } finally {
+    changed();
+  }
 }
 
 export async function saveReview(id: string | null, mon: string, review: Pick<Review, 'focus' | 'well' | 'blocked'>) {

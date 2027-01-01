@@ -48,12 +48,35 @@ worker.customBlock('today', {
         blocked: { name: 'What got in the way', type: 'rich_text' },
       },
     },
+    plan: {
+      name: 'Year plan',
+      description: 'One row per year, with your answers',
+      properties: {
+        year: { name: 'Year', type: 'title' },
+        proud: { name: 'Proud of from last year', type: 'rich_text' },
+        leave: { name: 'Leaving behind', type: 'rich_text' },
+        us: { name: 'Favourite moment together', type: 'rich_text' },
+        good: { name: 'A good year', type: 'rich_text' },
+        word: { name: 'Word for the year', type: 'rich_text' },
+        help: { name: 'How you can help me', type: 'rich_text' },
+        done: { name: 'Finished', type: 'checkbox' },
+      },
+    },
+    together: {
+      name: 'Together',
+      description: 'Things two people want to do. Connect the same database to both of their apps',
+      properties: {
+        name: { name: 'What', type: 'title' },
+        month: { name: 'Month', type: 'date' },
+        done: { name: 'Done', type: 'checkbox' },
+      },
+    },
   },
   grants: [
-    { action: 'page.read', resource: ['data_source:resolutions', 'data_source:log', 'data_source:reviews'] },
-    { action: 'page.insert', resource: ['data_source:resolutions', 'data_source:log', 'data_source:reviews'] },
-    { action: 'page.update', resource: ['data_source:resolutions', 'data_source:log', 'data_source:reviews'] },
-    // Undo unlinks the entry and archives it. Nothing else is ever archived.
-    { action: 'page.archive', resource: 'data_source:log' },
+    { action: 'page.read', resource: 'data_sources' },
+    { action: 'page.insert', resource: 'data_sources' },
+    { action: 'page.update', resource: 'data_sources' },
+    // Undo and Remove move a row to Notion's archive. Nothing is ever deleted.
+    { action: 'page.archive', resource: ['data_source:log', 'data_source:resolutions', 'data_source:together'] },
   ],
 });

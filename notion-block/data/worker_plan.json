@@ -1,0 +1,40 @@
+{
+  "type": "worker",
+  "name": "Year plan",
+  "icon": "🗓️",
+  "schema": {
+    "year": {
+      "name": "Year",
+      "type": "title"
+    },
+    "proud": {
+      "name": "Proud of from last year",
+      "type": "rich_text"
+    },
+    "leave": {
+      "name": "Leaving behind",
+      "type": "rich_text"
+    },
+    "us": {
+      "name": "Favourite moment together",
+      "type": "rich_text"
+    },
+    "good": {
+      "name": "A good year",
+      "type": "rich_text"
+    },
+    "word": {
+      "name": "Word for the year",
+      "type": "rich_text"
+    },
+    "help": {
+      "name": "How you can help me",
+      "type": "rich_text"
+    },
+    "done": {
+      "name": "Finished",
+      "type": "checkbox"
+    }
+  },
+  "rows": []
+}

@@ -1,30 +1,15 @@
-import { AREAS, calc, HABIT, isHabit, isMoney, kept, reviewWeek, show, summary, TOTAL, weekResult, worth, type Entry, type Resolution } from './calc';
-import { entriesOf, logEntry, removeEntry, reviewOf, saveGoal, saveReview, state, watch } from './data';
+import { calc, isHabit, isMoney, kept, reviewWeek, show, summary, weekResult, worth, type Entry, type Resolution } from './calc';
+import { entriesOf, logEntry, removeEntry, reviewOf, saveReview, state, watch } from './data';
 import { add, diff, monday, nice, today } from './dates';
 import { h, icon } from './dom';
+import { goalSheet } from './goal';
+import { openPlan, planScreen, savePending } from './plan';
+import { togetherBox } from './together';
+import { close, describe, field, message, open, openSheet, sheet, toast, tone, valid } from './ui';
 
-type Tab = 'today' | 'review' | 'goals';
+type Tab = 'today' | 'review' | 'goals' | 'plan';
 let root: HTMLElement;
 let tab: Tab = 'today';
-const byId = (id: string) => document.getElementById(id)!;
-const tone = (r: { area: string }) => (AREAS.includes(r.area) ? r.area : 'Other');
-const message = (error: unknown) => (error instanceof Error ? error.message : "That didn't save. Try again.");
-
-/* ---------- Messages ---------- */
-let timer: ReturnType<typeof setTimeout>;
-function toast(text: string, label?: string, act?: () => void) {
-  const el = byId('toast');
-  clearTimeout(timer);
-  const clear = () => {
-    el.replaceChildren();
-    el.hidePopover();
-  };
-  el.replaceChildren(h('span', null, text), ...(label && act ? [h('button', { type: 'button', onclick: () => (clear(), act()) }, label)] : []));
-  // Shown again each time, so it sits above an open sheet.
-  el.hidePopover();
-  el.showPopover();
-  timer = setTimeout(clear, 7000);
-}
 
 /* ---------- Logging ---------- */
 /** A second tap while the first is still saving does nothing. */
@@ -53,42 +38,8 @@ async function undo(r: Resolution, entry: Entry) {
   }
 }
 
-/* ---------- Sheets: one thing at a time, over the whole screen ---------- */
-const sheet = () => byId('sheet') as HTMLDialogElement;
-let openDetail: string | null = null;
-const close = () => sheet().close();
-type Action = { label: string; run: () => void | Promise<void> };
-
-function openSheet(name: string, action: Action | null, ...content: Parameters<typeof h>[2][]) {
-  const problem = h('p', { class: 'bad', role: 'alert' });
-  const run = async (button: HTMLButtonElement) => {
-    problem.textContent = '';
-    button.disabled = true;
-    try {
-      await action!.run();
-    } catch (error) {
-      problem.textContent = message(error);
-    } finally {
-      button.disabled = false;
-    }
-  };
-  const act = action && h('button', { type: 'button', class: 'strong', onclick: () => void run(act as HTMLButtonElement) }, action.label);
-  const top = sheet().scrollTop;
-  sheet().replaceChildren(
-    h('div', { class: 'bar' }, h('button', { type: 'button', onclick: close }, action?.label === 'Save' ? 'Cancel' : 'Close'), act),
-    h('div', { class: 'body' }, h('h2', { id: 'sheet-title' }, name), problem, ...content),
-  );
-  sheet().setAttribute('aria-labelledby', 'sheet-title');
-  if (!sheet().open) sheet().showModal();
-  sheet().scrollTop = top;
-  return act as HTMLButtonElement | null;
-}
-const field = (label: string, control: HTMLElement, hint?: string) => h('label', null, label, control, hint && h('small', null, hint));
-/** True when every field is filled in properly. Points at the first that isn't. */
-const valid = (...inputs: (HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)[]) => inputs.every((i) => i.reportValidity());
-
+/* ---------- Sheets ---------- */
 function logSheet(r: Resolution, day = today()) {
-  openDetail = null;
   const habit = isHabit(r);
   const recent = habit ? [] : [...new Set(entriesOf(r.id).map((e) => e.amount).filter((n): n is number => !!n && n > 0))].slice(0, 3);
   const amount = h('input', { id: 'amount', class: 'big', type: 'number', inputmode: 'decimal', step: 'any', min: '0.01', required: !habit, placeholder: '0' });
@@ -114,7 +65,6 @@ function logSheet(r: Resolution, day = today()) {
 
 let sure: string | null = null;
 function detailSheet(r: Resolution) {
-  openDetail = r.id;
   const now = today();
   const entries = [...entriesOf(r.id)].sort((a, b) => b.day.localeCompare(a.day));
   const habit = isHabit(r);
@@ -152,62 +102,7 @@ function detailSheet(r: Resolution) {
         )
       : h('p', { class: 'soft' }, 'Nothing logged yet.'),
   );
-}
-
-function goalSheet(r: Resolution | null) {
-  openDetail = null;
-  const year = today().slice(0, 4);
-  const name = h('input', { id: 'name', required: true, maxlength: 80, value: r?.name });
-  const why = h('textarea', { id: 'why', rows: 3 });
-  why.value = r?.why ?? '';
-  const options = (id: string, values: string[], current: string) =>
-    h('select', { id }, [...new Set([...values, current])].map((v) => h('option', { value: v, selected: v === current }, v)));
-  const area = options('area', AREAS, r?.area || 'Fitness');
-  const type = options('type', [HABIT, TOTAL], r?.type || HABIT);
-  const target = h('input', { id: 'target', type: 'number', inputmode: 'decimal', required: true, value: r?.target || null });
-  const unit = h('input', { id: 'unit', maxlength: 20, placeholder: 'books, km, ₱', value: r && !isHabit(r) ? r.unit : null });
-  const start = h('input', { id: 'start', type: 'date', required: true, value: r?.start || today() });
-  const end = h('input', { id: 'end', type: 'date', required: true, value: r?.end || `${year}-12-31` });
-  const targetLabel = h('span', null);
-  const unitField = field('Unit', unit);
-  const suit = () => {
-    const habit = type.value === HABIT;
-    targetLabel.textContent = habit ? 'Days a week' : 'Target for the year';
-    target.min = habit ? '1' : '0.01';
-    target.max = habit ? '7' : '';
-    target.step = habit ? '1' : 'any';
-    unitField.hidden = habit;
-  };
-  type.addEventListener('change', suit);
-  suit();
-  openSheet(
-    r ? 'Edit resolution' : 'New resolution',
-    {
-      label: 'Save',
-      async run() {
-        end.setCustomValidity(end.value && end.value < start.value ? 'Choose a day after the start.' : '');
-        name.setCustomValidity(name.value.trim() ? '' : 'Give it a name.');
-        if (!valid(name, target, start, end)) return;
-        await saveGoal(r?.id ?? null, {
-          name: name.value.trim(),
-          area: area.value,
-          type: type.value,
-          target: Number(target.value),
-          unit: unit.value.trim(),
-          why: why.value.trim(),
-          start: start.value,
-          end: end.value,
-        });
-        close();
-        toast('Saved');
-      },
-    },
-    field('Resolution', name),
-    field('Why it matters to you', why, 'Today shows you this when you fall behind.'),
-    h('div', { class: 'two' }, field('Area', area), field('Type', type)),
-    h('div', { class: 'two' }, h('label', null, targetLabel, target), unitField),
-    h('div', { class: 'two' }, field('Start', start), field('End', end)),
-  );
+  open.detail = r.id;
 }
 
 /* ---------- Pictures ---------- */
@@ -286,12 +181,22 @@ function row(r: Resolution) {
     state.partial.has(r.id) && h('p', { class: 'small soft' }, 'Some older entries are missing from this count.'),
   );
 }
+const plan = () => {
+  openPlan();
+  go('plan');
+};
+/** Stays at the top of Today until the year is planned. */
+function invite() {
+  if (!state.planOn || state.plan?.done) return null;
+  return h('button', { type: 'button', class: 'invite', onclick: plan }, h('span', null, `${state.plan ? 'Finish planning' : 'Plan'} your ${today().slice(0, 4)}`), h('span', { class: 'soft' }, state.plan ? 'Carry on where you stopped' : 'A few questions about the year ahead'));
+}
 function todayScreen() {
   const now = today();
   const mon = monday(now);
   const focus = state.reviews.find((v) => v.focus && v.date >= add(mon, -7) && v.date < add(mon, 7))?.focus;
   return [
     h('header', null, h('h1', null, nice(now, { weekday: 'long' })), h('p', { class: 'soft' }, nice(now, { month: 'long', day: 'numeric' })), focus && h('p', { class: 'focus' }, focus)),
+    invite(),
     ...(state.resolutions.length
       ? [h('div', { class: 'rows' }, state.resolutions.map(row)), yearDots(state.resolutions)]
       : [h('p', { class: 'soft' }, 'No resolutions yet.'), h('button', { type: 'button', class: 'pill', onclick: () => goalSheet(null) }, 'Add your first')]),
@@ -378,8 +283,6 @@ function reviewScreen() {
 
 /* ---------- Goals ---------- */
 function goalsScreen() {
-  const describe = (r: Resolution) =>
-    !state.resolutions.includes(r) ? 'Needs a type, a target and dates' : isHabit(r) ? `${r.target} ${r.target === 1 ? 'day' : 'days'} a week` : `${show(r, r.target)} by ${nice(r.end)}`;
   return [
     h('header', null, h('h1', null, 'Resolutions'), h('p', { class: 'soft' }, `${diff(`${today().slice(0, 4)}-12-31`, today())} days left this year`)),
     h(
@@ -396,18 +299,41 @@ function goalsScreen() {
       ),
     ),
     h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => goalSheet(null) }, 'New resolution')),
+    state.togetherOn && h('section', { class: 'stack' }, h('h2', null, 'Together'), togetherBox().el),
+    state.planOn && h('button', { type: 'button', class: 'invite', onclick: plan }, h('span', null, `Your plan for ${today().slice(0, 4)}`), h('span', { class: 'soft' }, state.plan?.done ? state.plan.word || 'See your answers' : 'Not finished')),
   ];
 }
 
 /* ---------- The page ---------- */
+let greeted = false;
 function render() {
   const focused = document.activeElement as HTMLElement | null;
   const label = focused?.getAttribute('aria-label');
-  const typing = form?.el.contains(focused) && tab === 'review';
+  // Someone new needs to know whether there is a plan yet. Everyone else can start straight away.
+  const loaded = state.loaded && (state.planReady || state.goals.length > 0);
+  if (loaded && !greeted) {
+    greeted = true;
+    if (!state.goals.length && state.planOn && !state.plan?.done) {
+      openPlan();
+      tab = 'plan';
+    }
+  }
+  const ready = loaded && (tab !== 'review' || state.reviewsLoaded);
+  const detail = open.detail && state.resolutions.find((r) => r.id === open.detail);
+  if (detail && sheet().open) detailSheet(detail);
+  if (tab === 'plan' && ready) {
+    const { el } = planScreen(() => go('today'), render);
+    if (!el.isConnected) root.replaceChildren(h('main', null, el));
+    return;
+  }
+  // While someone is typing, only the parts around them change.
+  if (ready && root.contains(focused) && focused?.matches('input, textarea, select')) {
+    if (tab === 'review') form?.refresh();
+    else togetherBox();
+    return;
+  }
   const tabs: [Tab, string][] = [['today', 'Today'], ['review', 'Review'], ['goals', 'Goals']];
-  const ready = state.loaded && (tab !== 'review' || state.reviewsLoaded);
-  // While someone is typing, only the week's results change around them.
-  if (typing && ready) return form!.refresh();
+  const screens = { today: todayScreen, review: reviewScreen, goals: goalsScreen, plan: () => [] };
   root.replaceChildren(
     h('nav', { 'aria-label': 'Screens' }, tabs.map(([id, name]) => h('button', { type: 'button', 'aria-current': id === tab && 'page', onclick: () => go(id) }, name))),
     h(
@@ -415,15 +341,14 @@ function render() {
       { class: 'stack' },
       state.error && h('p', { class: 'bad', role: 'alert' }, state.error),
       !ready && !state.error && h('p', { class: 'soft' }, 'Opening your tracker…'),
-      ready && { today: todayScreen, review: reviewScreen, goals: goalsScreen }[tab](),
+      ready && screens[tab](),
     ),
   );
   // Redrawing replaces the button that was just pressed, so put the focus back.
   if (label) root.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`)?.focus({ preventScroll: true });
-  const detail = openDetail && state.resolutions.find((r) => r.id === openDetail);
-  if (detail && sheet().open) detailSheet(detail);
 }
 function go(to: Tab) {
+  (document.activeElement as HTMLElement | null)?.blur();
   tab = to;
   render();
   window.scrollTo(0, 0);
@@ -433,7 +358,7 @@ function go(to: Tab) {
 export function start(el: HTMLElement) {
   root = el;
   sheet().addEventListener('close', () => {
-    openDetail = sure = null;
+    open.detail = sure = null;
   });
   render();
   watch(render);
@@ -444,5 +369,8 @@ export function start(el: HTMLElement) {
     render();
   };
   setInterval(roll, 30_000);
-  document.addEventListener('visibilitychange', roll);
+  document.addEventListener('visibilitychange', () => {
+    roll();
+    if (document.hidden) void savePending().catch(console.error);
+  });
 }

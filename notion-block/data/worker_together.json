@@ -1,0 +1,42 @@
+{
+  "type": "worker",
+  "name": "Together",
+  "icon": "🤍",
+  "schema": {
+    "name": {
+      "name": "What",
+      "type": "title"
+    },
+    "month": {
+      "name": "Month",
+      "type": "date"
+    },
+    "done": {
+      "name": "Done",
+      "type": "checkbox"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000d1",
+      "name": "Cook one new dish a month",
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000d2",
+      "name": "Beach weekend",
+      "month": {
+        "start": "2027-04-01"
+      },
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000d3",
+      "name": "See the sunrise from a hill",
+      "month": {
+        "start": "2027-02-01"
+      },
+      "done": true
+    }
+  ]
+}
