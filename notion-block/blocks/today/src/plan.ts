@@ -28,6 +28,7 @@ function steps(): Step[] {
   return all.filter((s): s is Step => !!s);
 }
 const isQuestion = (s: Step): s is Question => typeof s === 'object';
+const idOf = (s: Step) => (isQuestion(s) ? s.key : s);
 
 /* ---------- Answers ---------- */
 /** What has been typed and not yet saved. */
@@ -51,7 +52,7 @@ const saveQuietly = () =>
 let at = 0;
 /** Opened from the summary to change one answer, so the next tap goes back there. */
 let single = false;
-let view: { at: number; el: HTMLElement; refresh?: () => void } | null = null;
+let view: { at: number; id: string; el: HTMLElement; refresh?: () => void } | null = null;
 
 /** Starts at the beginning, carries on from the first gap, or shows the finished plan. */
 export function openPlan() {
@@ -64,6 +65,9 @@ export function openPlan() {
 
 export function planScreen(leave: () => void, render: () => void) {
   const all = steps();
+  // The shared list can load late and add steps. Stay on the same one, wherever it is now.
+  const still = view?.at === at ? all.findIndex((s) => idOf(s) === view!.id) : -1;
+  if (view && still >= 0) at = view.at = still;
   at = Math.min(at, all.length - 1);
   if (view?.at === at) {
     view.refresh?.();
@@ -79,7 +83,7 @@ export function planScreen(leave: () => void, render: () => void) {
   };
   const last = all.length - 1;
   const step = all[at]!;
-  const next = h('button', { type: 'button', class: 'pill strong', onclick: () => go(single ? last : at + 1) }, single ? 'Done' : 'Next');
+  const next = h('button', { type: 'button', class: 'pill strong', onclick: () => go(single ? steps().length - 1 : at + 1) }, single ? 'Done' : 'Next');
   const quit = () => {
     saveQuietly();
     view = null;
@@ -92,7 +96,7 @@ export function planScreen(leave: () => void, render: () => void) {
       h(
         'div',
         { class: 'bar' },
-        at > 0 && at < last ? h('button', { type: 'button', onclick: () => go(single ? last : at - 1) }, 'Back') : h('span', null),
+        at > 0 && at < last ? h('button', { type: 'button', onclick: () => go(single ? steps().length - 1 : at - 1) }, 'Back') : h('span', null),
         h('button', { type: 'button', onclick: quit }, 'Close'),
       ),
       h('div', { class: 'line', role: 'img', 'aria-label': `Step ${at + 1} of ${all.length}` }, h('b', { style: `width:${(at / last) * 100}%` })),
@@ -175,6 +179,6 @@ export function planScreen(leave: () => void, render: () => void) {
     el = frame('', h('p', { class: 'soft' }, 'Tap a heading to change your answer.'), body, problem, h('div', null, start));
     el.querySelector('#ask')!.replaceWith(word);
   }
-  view = { at, el, refresh };
+  view = { at, id: idOf(step), el, refresh };
   return view;
 }

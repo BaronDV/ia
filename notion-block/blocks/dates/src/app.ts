@@ -96,6 +96,8 @@ function edit(before: Outing | null, focus?: Who) {
         name.setCustomValidity(name.value.trim() ? '' : 'Write what you did.');
         if (!valid(name, day)) return;
         const id = await saveDate(before, { name: name.value.trim(), day: day.value, place: place.value.trim(), first: notes.first.value.trim(), second: notes.second.value.trim() });
+        year = day.value.slice(0, 4);
+        render();
         openDate(id);
         sheet().scrollTop = 0;
         if (!before) toast('Saved');
@@ -115,51 +117,98 @@ function edit(before: Outing | null, focus?: Who) {
   else sheet().scrollTop = 0;
 }
 
-/* ---------- All the dates ---------- */
-/** Kept until a date changes, so photos don't load again each time Notion sends the list. */
-const cards = new Map<string, { as: string; el: HTMLElement }>();
-function card(o: Outing) {
-  const as = sameAs(o) + state.labels.first + state.labels.second;
-  const known = cards.get(o.id);
+/* ---------- The year ---------- */
+/** The year on screen. */
+let year = today().slice(0, 4);
+const monthName = (month: string, length: 'long' | 'short' = 'long') => nice(`${month}-01`, { month: length });
+const inMonth = (month: string) => state.dates.filter((o) => o.day.startsWith(month));
+
+/** Pieces are kept until they change, so photos don't load again each time Notion sends the list. */
+const kept = new Map<string, { as: string; el: HTMLElement }>();
+function keep(key: string, as: string, make: () => HTMLElement) {
+  const known = kept.get(key);
   if (known?.as === as) return known.el;
-  const months = monthsOn(o.day);
-  const more = o.photos.length;
-  const el = h(
-    'li',
-    null,
-    h('time', { datetime: o.day, 'aria-label': o.day && whole(o.day) }, o.day && [h('span', null, nice(o.day, { month: 'short' })), h('b', null, nice(o.day, { day: 'numeric' })), h('span', null, o.day.slice(0, 4))]),
-    h(
-      'article',
-      { class: 'card' },
-      more > 0 && h('div', { class: 'shot' }, picture(o, o.photos[0]!, ''), more > 1 && h('span', { class: 'count' }, plural(more, 'photo'))),
-      h('h2', null, h('button', { type: 'button', onclick: () => (openDate(o.id), (sheet().scrollTop = 0)) }, o.name || 'Untitled date')),
-      months && h('p', { class: 'milestone' }, months),
-      WHO.filter((who) => state.labels[who] && o[who]).map((who) => h('p', { class: `said ${who}` }, h('span', { class: 'unseen' }, `${state.labels[who]}: `), o[who])),
-    ),
-  );
-  cards.set(o.id, { as, el });
+  const el = make();
+  kept.set(key, { as, el });
   return el;
 }
 
+/** One month of the year. It shows its latest photo, and a tap goes to its dates. */
+function tile(month: string) {
+  const dates = inMonth(month);
+  const o = dates.find((d) => d.photos.length);
+  const now = month === today().slice(0, 7);
+  return keep(month, JSON.stringify([dates.length, o?.id, o && pathOf(o.photos[0]!.url), now]), () => {
+    const face = [o && picture(o, o.photos[0]!, ''), h('span', null, monthName(month, 'short')), dates.length > 1 && h('small', null, dates.length)];
+    const look = `${dates.length ? 'has' : ''} ${o ? 'photo' : ''} ${now ? 'now' : ''}`;
+    return h(
+      'li',
+      null,
+      dates.length
+        ? h('button', { type: 'button', class: look, 'aria-label': `${monthName(month)}: ${plural(dates.length, 'date')}`, onclick: () => goTo(month) }, face)
+        : h('div', { class: look }, face),
+    );
+  });
+}
+function goTo(month: string) {
+  const heading = byId(`m-${month}`);
+  heading.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  heading.focus({ preventScroll: true });
+}
+
+function card(o: Outing) {
+  return keep(o.id, sameAs(o) + state.labels.first + state.labels.second, () => {
+    const months = monthsOn(o.day);
+    const photos = o.photos.length;
+    return h(
+      'li',
+      { class: 'outing' },
+      h('time', { datetime: o.day, 'aria-label': whole(o.day) }, h('span', null, nice(o.day, { weekday: 'short' })), h('b', null, nice(o.day, { day: 'numeric' }))),
+      h(
+        'article',
+        { class: 'card' },
+        photos > 0 && h('div', { class: 'shot' }, picture(o, o.photos[0]!, ''), photos > 1 && h('span', { class: 'count' }, plural(photos, 'photo'))),
+        h('h3', null, h('button', { type: 'button', onclick: () => (openDate(o.id), (sheet().scrollTop = 0)) }, o.name || 'Untitled date')),
+        months && h('p', { class: 'milestone' }, months),
+        WHO.filter((who) => state.labels[who] && o[who]).map((who) => h('p', { class: `said ${who}` }, h('span', { class: 'unseen' }, `${state.labels[who]}: `), o[who])),
+      ),
+    );
+  });
+}
+
 function render() {
-  const months = since && monthsBetween(since, today());
-  const plus = h('button', { type: 'button', class: 'new', 'aria-label': 'Add a date', onclick: () => edit(null) }, icon('plus'));
-  const list = state.dates.map(card);
+  const thisYear = today().slice(0, 4);
+  const years = [...new Set([...state.dates.map((o) => o.day.slice(0, 4)), thisYear, year])].filter(Boolean).sort();
+  const months = Array.from({ length: 12 }, (_, m) => `${year}-${String(m + 1).padStart(2, '0')}`);
+  const count = state.dates.filter((o) => o.day.startsWith(year)).length;
+  const together = since && year === thisYear && togetherFor(monthsBetween(since, today()));
+  const noDay = state.dates.filter((o) => !o.day).length;
   root.replaceChildren(
     h(
       'header',
       null,
-      h('div', null, h('h1', null, 'Our dates'), plus),
-      h('p', { class: 'soft' }, [state.dates.length > 0 && plural(state.dates.length, 'date'), months && togetherFor(months)].filter(Boolean).join(' · ')),
+      h('div', null, h('h1', null, year), h('button', { type: 'button', class: 'new', 'aria-label': 'Add a date', onclick: () => edit(null) }, icon('plus'))),
+      h('p', { class: 'soft' }, [count > 0 && plural(count, 'date'), together].filter(Boolean).join(' · ')),
     ),
+    ...(years.length > 1
+      ? [h('nav', { 'aria-label': 'Years' }, years.map((y) => h('button', { type: 'button', 'aria-current': y === year && 'true', onclick: () => ((year = y), render()) }, y)))]
+      : []),
     ...(state.error ? [h('p', { class: 'bad', role: 'alert' }, state.error)] : []),
-    ...(list.length
-      ? [h('ol', null, list)]
-      : state.loaded
-        ? [h('div', { class: 'empty' }, h('p', { class: 'lead' }, 'Your first date goes here. Add what you did, a few photos, and a note from each of you.'), h('button', { type: 'button', class: 'pill strong', onclick: () => edit(null) }, 'Add a date'))]
-        : state.error
-          ? []
-          : [h('p', { class: 'soft' }, 'Opening your dates…')]),
+    ...(state.loaded
+      ? [
+          !count && year === thisYear
+            ? h('div', { class: 'empty' }, h('p', { class: 'lead' }, 'Your year starts here. Each month fills in as you add your dates.'), h('button', { type: 'button', class: 'pill strong', onclick: () => edit(null) }, 'Add your first date'))
+            : '',
+          h('ol', { class: 'year', 'aria-label': `Months of ${year}` }, months.map(tile)),
+          ...months.toReversed().flatMap((month) => {
+            const dates = inMonth(month);
+            return dates.length ? [h('section', { 'aria-labelledby': `m-${month}` }, h('h2', { id: `m-${month}`, tabindex: '-1' }, monthName(month)), h('ol', null, dates.map(card)))] : [];
+          }),
+        ]
+      : state.error
+        ? []
+        : [h('p', { class: 'soft' }, 'Opening your dates…')]),
+    ...(noDay ? [h('p', { class: 'soft small' }, `${plural(noDay, 'date')} in Notion ${noDay === 1 ? 'needs' : 'need'} a day before showing here.`)] : []),
     ...(state.partial ? [h('p', { class: 'soft small' }, 'Older dates are in Notion. Only the newest 999 show here.')] : []),
   );
 }

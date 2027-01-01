@@ -35,7 +35,7 @@ const NAMES = { guide: 'Start here', dates: 'Our dates' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
-async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today', noPhotos = false } = {}) {
+async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today', noPhotos = false, late = '' } = {}) {
   const { defaultBrowserType, ...iphone } = devices['iPhone 14'];
   const context = await browser.newContext({
     ...iphone,
@@ -45,6 +45,20 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
     ...(size && { viewport: size }),
   });
   const page = await context.newPage();
+  // Holds back Notion's messages with this text in them until release(), like a slow connection would.
+  if (late)
+    await page.addInitScript((text) => {
+      const held = [];
+      let open = false;
+      window.release = () => ((open = true), held.splice(0).forEach((run) => run()));
+      const wrap = (run) => (run ? function (e) { return open || !JSON.stringify(e.data ?? '').includes(text) ? run.call(this, e) : void held.push(() => run.call(this, e)); } : run);
+      const { set, get } = Object.getOwnPropertyDescriptor(MessagePort.prototype, 'onmessage');
+      Object.defineProperty(MessagePort.prototype, 'onmessage', { get, set(run) { set.call(this, wrap(run)); } });
+      const add = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (type, run, ...rest) {
+        return add.call(this, type, type === 'message' && typeof run === 'function' ? wrap(run) : run, ...rest);
+      };
+    }, late);
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -360,8 +374,8 @@ const visits = [
     await step('someone new goes straight into the plan', async () => {
       await p.app.getByRole('heading', { name: 'Plan your 2027' }).waitFor();
       await p.button('Start').tap();
-      for (let i = 0; i < 5; i++) await p.button('Skip').tap();
-      await p.app.getByRole('heading', { name: 'What do you want to stick to?' }).waitFor();
+      // Four questions, or five once the shared list has loaded.
+      while (!/stick to/.test(await p.app.locator('h1').innerText())) await p.button('Skip').tap();
       await p.button('Add a resolution').tap();
       await p.app.getByLabel('Resolution', { exact: true }).fill('Emergency fund');
       await p.app.getByRole('radio', { name: 'Money' }).tap();
@@ -379,6 +393,26 @@ const visits = [
     });
     await step('no errors for someone new', async () => assert.deepEqual(p.errors, []));
   }),
+  visit({ now: '2027-01-02T19:30:00+08:00', url: fresh.shellUrl, late: 'See the sunrise' }, async (p) =>
+    step('a slow shared list never repeats a question', async () => {
+      const heading = () => p.app.locator('h1').innerText();
+      await p.button('Start').tap();
+      await p.button('Skip').tap();
+      await p.button('Skip').tap();
+      assert.match(await heading(), /What made it a good year/); // the shared list isn't here yet
+      await p.app.locator('#answer').fill('We slept more.');
+      await p.frame().evaluate(() => window.release());
+      await p.page.waitForTimeout(300);
+      assert.equal(await p.app.locator('#answer').inputValue(), 'We slept more.');
+      const seen = [];
+      for (let i = 0; i < 5; i++) {
+        await p.app.getByRole('button', { name: /^(Next|Skip)$/ }).tap();
+        seen.push(await heading());
+      }
+      assert.deepEqual(seen, ['One word for your 2027?', 'What do you want to stick to?', 'How can the other one help you keep going?', 'What do you want to do together in 2027?', 'Your 2027']);
+      assert.match(await p.app.locator('main').innerText(), /Favourite moment together\s+Not answered[^]+We slept more\./);
+    }),
+  ),
   visit({ now: '2027-01-01T08:00:00+08:00' }, async (p) => {
     await step("New Year's Day", async () => {
       await settled(p);
@@ -469,14 +503,39 @@ const visits = [
     }),
   ),
   visit({ block: 'dates', now: '2027-03-10T13:00:00+08:00' }, async (p) => {
-    const cards = () => p.app.locator('ol > li');
+    const cards = () => p.app.locator('.outing');
     const loaded = (where) => p.frame().waitForFunction((w) => [...document.querySelectorAll(w)].every((i) => i.complete && i.naturalWidth), where);
-    await step('dates: newest first, with photos and both notes', async () => {
+    await step('dates: opens on the year, with a tile for each month', async () => {
       await cards().nth(3).waitFor();
-      assert.deepEqual(await p.app.locator('.card h2').allInnerTexts(), ['Sunset by the bay', 'Pizza night', 'Up the hill before sunrise', 'Planning our year']);
-      assert.match(await cards().nth(0).innerText(), /Mar\s+6\s+2027\s+2 photos\s+Sunset by the bay\s+Sam's note:\s+We missed the bus[^]+Alex's note:\s+You said/);
+      assert.equal(await p.app.locator('h1').innerText(), '2027');
+      assert.equal(await p.app.locator('.year > li').count(), 12);
+      assert.deepEqual(await p.app.locator('.year button').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label'))), ['January: 2 dates', 'February: 1 date', 'March: 1 date']);
       assert.match(await p.app.locator('header').innerText(), /4 dates/);
-      await loaded('li:nth-child(1) .shot img'); // the rest load as you scroll
+      assert.equal(await p.app.getByText('1 date in Notion needs a day before showing here.').count(), 1);
+      await loaded('.year img');
+      await p.shot('dates-year');
+      await p.axe();
+    });
+    await step('dates: a month goes to its dates', async () => {
+      await p.button('January: 2 dates').tap();
+      assert.equal(await p.frame().evaluate(() => document.activeElement.textContent), 'January');
+      assert.ok((await p.frame().evaluate(() => document.activeElement.getBoundingClientRect().top)) < 400);
+      await p.frame().evaluate(() => scrollTo(0, 0));
+    });
+    await step('dates: another year has its own months', async () => {
+      await p.button('2026').tap();
+      assert.equal(await p.app.locator('h1').innerText(), '2026');
+      assert.deepEqual(await p.app.locator('.card h3').allInnerTexts(), ['Christmas lights']);
+      await p.axe();
+      await p.button('2027').tap();
+      assert.equal(await cards().count(), 4);
+    });
+    await step('dates: newest first, with photos and both notes', async () => {
+      assert.deepEqual(await p.app.locator('section > h2').allInnerTexts(), ['March', 'February', 'January']);
+      assert.deepEqual(await p.app.locator('.card h3').allInnerTexts(), ['Sunset by the bay', 'Pizza night', 'Up the hill before sunrise', 'Planning our year']);
+      assert.match(await cards().nth(0).innerText(), /Sat\s+6\s+2 photos\s+Sunset by the bay\s+Sam's note:\s+We missed the bus[^]+Alex's note:\s+You said/);
+      await p.app.locator('section').first().evaluate((el) => el.scrollIntoView());
+      await loaded('section:nth-of-type(1) .shot img'); // the rest load as you scroll
       await p.shot('dates');
       await p.axe();
     });
@@ -528,7 +587,7 @@ const visits = [
       await p.shot('dates-new');
       await p.axe();
       await p.button('Close').tap();
-      assert.match(await cards().nth(0).innerText(), /Mar\s+10\s+2027\s+Coffee & <b>cake<\/b>/);
+      assert.match(await cards().nth(0).innerText(), /Wed\s+10\s+Coffee & <b>cake<\/b>/);
       assert.match(await p.app.locator('header').innerText(), /5 dates/);
     });
     await step('dates: removes one, and brings it back', async () => {
@@ -547,7 +606,7 @@ const visits = [
   visit({ block: 'dates', dark: true, size: { width: 320, height: 568 } }, async (p) =>
     step('dates: fits a small phone in the dark', async () => {
       const over = () => p.frame().evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map((d) => d.scrollWidth - d.clientWidth)));
-      await p.app.locator('ol > li').nth(3).waitFor();
+      await p.app.locator('.outing').nth(3).waitFor();
       assert.equal(await over(), 0);
       await p.shot('dates-dark');
       await p.axe();
@@ -561,18 +620,22 @@ const visits = [
   ),
   visit({ block: 'dates', url: fresh.shellUrl }, async (p) =>
     step('dates: starts empty, with one clear thing to do', async () => {
-      await p.app.getByText('Your first date goes here', { exact: false }).waitFor();
+      await p.app.getByText('Your year starts here', { exact: false }).waitFor();
       await p.shot('dates-empty');
       await p.axe();
-      await p.app.locator('.empty').getByRole('button', { name: 'Add a date' }).tap();
+      await p.app.locator('.empty').getByRole('button', { name: 'Add your first date' }).tap();
       await p.app.getByLabel('What you did').fill('Lunch');
       await p.button('Save').tap();
       await p.button('Close').tap();
-      assert.equal(await p.app.locator('ol > li').count(), 1);
+      assert.equal(await p.app.locator('.outing').count(), 1);
+      await p.button('March: 1 date').waitFor();
     }),
   ),
   visit({ block: 'dates', noPhotos: true }, async (p) =>
     step('dates: says so when a photo will not load', async () => {
+      await p.app.locator('.year .missing').first().waitFor();
+      await p.shot('dates-missing');
+      await p.app.locator('section').first().evaluate((el) => el.scrollIntoView());
       await p.app.locator('.shot .missing').first().waitFor();
       assert.equal(await p.app.locator('.shot .missing').first().innerText(), "This photo didn't load");
       await p.axe();

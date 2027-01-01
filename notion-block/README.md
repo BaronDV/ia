@@ -35,8 +35,9 @@ each month together on its cover, add `blocks/guide/personal.json`, which git ig
 
 ## Our dates
 
-A third block, `dates`, is a journal two people keep of their dates: a timeline with photos, and a
-note from each of them in their own colour. It needs one database:
+A third block, `dates`, is a journal two people keep of their year: twelve months that fill with
+photos, then every date with a note from each of them in their own colour. Later years get their own
+page of months. It needs one database:
 
 | Column | Type |
 |---|---|
