@@ -1,0 +1,31 @@
+{
+  "name": "resolutions-notion-block",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.worker.json",
+    "build:block": "vite build blocks/today",
+    "dev": "custom-blocks-dev-shell",
+    "test": "vitest run",
+    "test:e2e": "node e2e/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/gabarito": "^6.0.1",
+    "@notionhq/custom-blocks": "^0.10.3",
+    "@notionhq/custom-blocks-dev-shell": "^0.8.0",
+    "@types/node": "^26.6.12",
+    "axe-core": "^4.14.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@notionhq/client": "^5.35.2",
+    "@notionhq/workers": "^0.9.15"
+  }
+}

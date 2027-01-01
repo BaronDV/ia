@@ -1,0 +1,29 @@
+{
+  "type": "worker",
+  "name": "Weekly reviews",
+  "icon": "📝",
+  "schema": {
+    "week": {
+      "name": "Week",
+      "type": "title"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    },
+    "focus": {
+      "name": "Focus for next week",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000c1",
+      "week": "Week of Mar 1",
+      "date": {
+        "start": "2027-03-01"
+      },
+      "focus": "Pack the gym bag the night before"
+    }
+  ]
+}

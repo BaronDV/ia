@@ -1,0 +1,114 @@
+{
+  "type": "worker",
+  "name": "Resolutions",
+  "icon": "🎯",
+  "schema": {
+    "name": {
+      "name": "Resolution",
+      "type": "title"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "f",
+          "name": "Fitness"
+        },
+        {
+          "id": "m",
+          "name": "Money"
+        },
+        {
+          "id": "l",
+          "name": "Learning"
+        }
+      ]
+    },
+    "type": {
+      "name": "Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "h",
+          "name": "Weekly habit"
+        },
+        {
+          "id": "t",
+          "name": "Yearly total"
+        }
+      ]
+    },
+    "target": {
+      "name": "Target",
+      "type": "number"
+    },
+    "unit": {
+      "name": "Unit",
+      "type": "rich_text"
+    },
+    "why": {
+      "name": "Why",
+      "type": "rich_text"
+    },
+    "start": {
+      "name": "Start",
+      "type": "date"
+    },
+    "end": {
+      "name": "End",
+      "type": "date"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "name": "Work out",
+      "area": "Fitness",
+      "type": "Weekly habit",
+      "target": 3,
+      "unit": "days",
+      "why": "I want to keep up with my kids without getting winded.",
+      "start": {
+        "start": "2027-01-01"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000a2",
+      "name": "Read books",
+      "area": "Learning",
+      "type": "Yearly total",
+      "target": 24,
+      "unit": "books",
+      "why": "Evenings feel better with a book than a phone.",
+      "start": {
+        "start": "2027-01-01"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000a3",
+      "name": "Build my savings",
+      "area": "Money",
+      "type": "Yearly total",
+      "target": 50000,
+      "unit": "₱",
+      "why": "",
+      "start": {
+        "start": "2027-01-01"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000a4",
+      "name": ""
+    }
+  ]
+}
