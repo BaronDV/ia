@@ -83,9 +83,19 @@ A day ends at 4am, so a late night still counts as the day it began.
 
 ## Second Brain
 
-A fifth block, `brain`, runs a whole note-taking habit from one page. **Home** has a box for what you
-learned and the one thing to do next. **Find** searches notes and shows everything about a topic.
-**Progress** shows your courses, and how well you know each topic.
+A fifth block, `brain`, is a whole note-taking app on one page. **Home** shows the week and five parts,
+with the next one to do standing out.
+
+| Part | What it does |
+|---|---|
+| Write | One line, or a whole note with headings, lists and to-dos. A draft stays on the phone until Notion has it |
+| Notes | Searches notes, or shows them by topic or course. Opens the whole note: tap a line to change it, tick a to-do, or add to the end |
+| Review | The list below, one thing at a time |
+| Ask | Answers a question from your notes and links the ones it used, or makes a quiz on a topic |
+| Progress | Bars for the week, for each course and for each topic |
+
+From a note, the AI can also make a quiz, suggest review cards, and write a summary. Nothing it writes
+is saved until you tap Save.
 
 | Next | What happens |
 |---|---|
@@ -101,8 +111,37 @@ learned and the one thing to do next. **Find** searches notes and shows everythi
 | Learning Experiences | Name (title), Type, Status, Area and Program (select), Topics (relation), Template (checkbox) | Reads them, and changes Status when you start or finish one |
 
 Concepts come back 7, 30 and 90 days after they were written. A block can't read formulas, so if your
-database works these days out too, keep `WAITS` in `blocks/brain/src/rules.ts` the same. It can't read
-what's inside a page either, so answers are kept in **In my words**. It reads the newest 999 notes.
+database works these days out too, keep `WAITS` in `blocks/brain/src/rules.ts` the same. Answers are kept
+in **In my words**, so cards work without opening the note. It reads the newest 999 notes.
+
+### The helper
+
+A block can't read what's inside a page, or talk to an agent. A webhook in the same Worker does both, in
+`src/brain.ts`. The block adds a row to a **Helper** list and sends the webhook that row's ID, and nothing
+else. The Worker checks that the row is in the list and still waiting, does the job, and writes the
+result in the row. The block shows it and empties the row. The address alone can't read or change a note.
+
+1. Make a list for it: Job (title), Note, Input, Result and Session (text), Status (select with Waiting,
+   Working, Done and Failed), Credits (number), Created (created time).
+2. Give the Worker's connection access to that list and to your notes.
+3. For the AI, make an agent in Notion that can only read your notes, without web search. Set a monthly
+   credit limit on it, because that is the one that counts. The bar in the app is `LIMIT` in
+   `blocks/brain/src/helper.ts`. Give the connection access to the agent.
+4. Set these on the Worker:
+
+   | Name | What it is |
+   |---|---|
+   | `NOTION_API_TOKEN` | The connection's token |
+   | `HELPER_LIST` | The data source ID of the Helper list |
+   | `NOTES_LIST` | The data source ID of your notes. The helper refuses every other page |
+   | `BRAIN_AGENT` | The agent's ID. Without it, everything but the AI works |
+   | `PHOTO_LIST` | The data source ID of your dates, so the photo helper stays in that list |
+
+5. Put the webhook's address in `NOTES_HELPER` in `src/helper.ts`, in a copy that stays private. Without it,
+   the app still writes titles, sorts and reviews, and notes open in Notion.
+
+A line is only changed when its text is still what you saw, and appears once. The app never replaces a
+whole note, and never deletes one.
 
 ## Work on it
 
@@ -112,6 +151,7 @@ npm test            # sums, and late, failed or unclear saves
 npm run build       # the declaration Notion reads
 npm run dev         # Notion's test shell, with the sample data in data/
 npm run test:e2e    # iPhone-size browser tests in that shell; needs Playwright and Chromium
+npm run test:e2e -- brain   # the tests of one block
 ```
 
 ## Publish it

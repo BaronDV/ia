@@ -30,8 +30,10 @@ async function opened(notion: Api, page: string, wait: Wait) {
     }
   }
 }
-async function photosOn(notion: Api, { page, column }: Sent, wait: Wait) {
+async function photosOn(notion: Api, { page, column }: Sent, wait: Wait, list?: string) {
   const found = await opened(notion, page, wait);
+  const from = 'parent' in found && found.parent.type === 'data_source_id' ? found.parent.data_source_id : '';
+  if (list && from.replaceAll('-', '') !== list.replaceAll('-', '')) throw new Error('That page is not in the list of dates');
   const property = 'properties' in found ? found.properties[column] : undefined;
   if (property?.type !== 'files') throw new Error('That page has no photo column with this name');
   return property.files;
@@ -39,12 +41,13 @@ async function photosOn(notion: Api, { page, column }: Sent, wait: Wait) {
 
 /**
  * Adds the photo after the ones already there. Notion replaces the whole list on every change, so this looks
- * again afterwards, in case someone else added a photo at the same moment.
+ * again afterwards, in case someone else added a photo at the same moment. With `list`, it only touches pages in
+ * that list.
  */
-export async function savePhoto(notion: Api, sent: Sent, wait: Wait = (ms) => new Promise((done) => setTimeout(done, ms))) {
+export async function savePhoto(notion: Api, sent: Sent, wait: Wait = (ms) => new Promise((done) => setTimeout(done, ms)), list?: string) {
   let upload: string | undefined;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const files = await photosOn(notion, sent, wait);
+    const files = await photosOn(notion, sent, wait, list);
     if (files.some((f) => f.name === sent.name)) return;
     if (!upload) {
       const made = await notion.fileUploads.create({ mode: 'single_part', filename: sent.name, content_type: 'image/jpeg' });
@@ -62,5 +65,5 @@ export async function savePhoto(notion: Api, sent: Sent, wait: Wait = (ms) => ne
     await notion.pages.update({ page_id: sent.page, properties: { [sent.column]: { type: 'files', files: [...kept, { type: 'file_upload', name: sent.name, file_upload: { id: upload } }] } } });
     await wait(400 + Math.random() * 800);
   }
-  if (!(await photosOn(notion, sent, wait)).some((f) => f.name === sent.name)) throw new Error('The photo did not stay on the page');
+  if (!(await photosOn(notion, sent, wait, list)).some((f) => f.name === sent.name)) throw new Error('The photo did not stay on the page');
 }

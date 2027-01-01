@@ -1,0 +1,58 @@
+{
+  "type": "worker",
+  "name": "Helper",
+  "icon": "🔧",
+  "schema": {
+    "job": {
+      "name": "Job",
+      "type": "title"
+    },
+    "note": {
+      "name": "Note",
+      "type": "rich_text"
+    },
+    "input": {
+      "name": "Input",
+      "type": "rich_text"
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "waiting",
+          "name": "Waiting"
+        },
+        {
+          "id": "working",
+          "name": "Working"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "failed",
+          "name": "Failed"
+        }
+      ]
+    },
+    "result": {
+      "name": "Result",
+      "type": "rich_text"
+    },
+    "session": {
+      "name": "Session",
+      "type": "rich_text"
+    },
+    "credits": {
+      "name": "Credits",
+      "type": "number"
+    },
+    "created": {
+      "name": "Created",
+      "type": "created_time"
+    }
+  },
+  "rows": []
+}

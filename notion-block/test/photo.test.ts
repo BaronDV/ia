@@ -40,6 +40,13 @@ describe('the photo helper', () => {
     expect(names()).toEqual(['old.jpg', 'web', 'new.jpg']);
     expect(uploads).toHaveLength(1);
   });
+  it('only touches pages in its own list, when it knows which one that is', async () => {
+    await expect(savePhoto(notion, sent('new.jpg'), no, 'another-list')).rejects.toThrow('not in the list');
+    expect(uploads).toEqual([]);
+    notion.pages.retrieve = async () => ({ parent: { type: 'data_source_id', data_source_id: 'the-dates' }, properties: { Photos: { type: 'files', files: [...files] } } });
+    await savePhoto(notion, sent('new.jpg'), no, 'thedates');
+    expect(names()).toContain('new.jpg');
+  });
   it('tries again when another change replaces its own', async () => {
     let once = true;
     meanwhile = () => once && ((once = false), (files = [hosted('old.jpg'), hosted('theirs.jpg')]));

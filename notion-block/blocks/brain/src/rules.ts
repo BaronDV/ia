@@ -127,6 +127,35 @@ export function todo(notes: Note[], today: string, later = new Set<string>()): T
   return sunday ? [{ step: 'sunday', count: 1 }, ...left] : left;
 }
 
+/* ---------- Progress ---------- */
+/** The four things that make a week. */
+export const week = (notes: Note[], today: string) => [
+  { name: 'Sort', done: !unsorted(notes).length },
+  { name: 'Remember', done: !due(notes, today).length },
+  { name: 'Explain', done: thisWeek(notes, today).some(explained) },
+  { name: 'Look back', done: !!goalSet(notes, today) },
+];
+/** How many of a course's class notes have an idea in your own words. */
+export function courseDone(notes: Note[], course: string) {
+  const mine = live(notes).filter((n) => n.courses.includes(course) && n.type === 'Session' && n.name);
+  const used = new Set(concepts(notes).map((n) => n.source));
+  return { done: mine.filter((n) => used.has(n.name)).length, all: mine.length };
+}
+/** Reviews passed, out of three for each idea. */
+export const topicDone = (notes: Note[], topic: string) => {
+  const ideas = concepts(notes).filter((n) => n.topics.includes(topic));
+  return { ideas: ideas.length, done: ideas.reduce((sum, n) => sum + n.reviews.filter(Boolean).length, 0), all: ideas.length * 3 };
+};
+/** Kinds of courses you go through one by one, like modules. */
+export const series = (courses: Course[]) =>
+  [...new Set(courses.map((c) => c.type))]
+    .filter(Boolean)
+    .map((type) => {
+      const all = courses.filter((c) => c.type === type && [PLANNED, NOW, DONE].includes(c.status));
+      return { type, all, begun: all.filter((c) => c.status !== PLANNED).length, done: all.filter((c) => c.status === DONE).length };
+    })
+    .filter((s) => s.all.length >= 4 && s.begun > 0 && s.begun < s.all.length);
+
 /* ---------- Find ---------- */
 /** Notes with every word somewhere in them. Ones with it in the title come first. */
 export function search(notes: Note[], topics: Topic[], query: string) {
@@ -139,6 +168,8 @@ export function search(notes: Note[], topics: Topic[], query: string) {
 }
 export const about = (notes: Note[], topic: string) =>
   live(notes).filter((n) => n.name && n.type !== LOG && (topic ? n.topics.includes(topic) : !n.topics.length)).sort(newest);
+export const inCourse = (notes: Note[], course: string) => live(notes).filter((n) => n.name && n.type !== LOG && n.courses.includes(course)).sort(newest);
+export const recent = (notes: Note[]) => live(notes).filter((n) => n.name).sort(newest);
 
 /** "today", "tomorrow", or the date. */
 export const when = (day: string, today: string) => (day <= today ? 'today' : day === add(today, 1) ? 'tomorrow' : `on ${nice(day)}`);

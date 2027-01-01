@@ -1,121 +1,130 @@
-/** Home: one box for what you learned, and the one thing to do next. */
-import { lateDay } from '../../today/src/dates';
+/** Second Brain: Home with five parts, and one screen for each. */
+import { add, lateDay, monday, nice } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { byId, message, sheet, toast } from '../../today/src/ui';
-import { capture, courses, findNote, letGo, notes, state, watch } from './data';
-import { findScreen, openTopic } from './find';
+import { aiScreen } from './ask';
+import { courses, notes, state, watch } from './data';
+import { notesScreen, showAll } from './find';
+import { LIMIT, canHelp, creditsUsed, watchHelper } from './helper';
+import { noteScreen } from './note';
 import { progressScreen } from './progress';
-import { NOW, dueOn, goal, goalSet, logName, todo, when, type Step, type Todo } from './rules';
+import { LOG, dueOn, goal, goalSet, live, logName, series, todo, unsorted, week, when, type Step, type Todo } from './rules';
 import { keepTyped, later, many, startExplain, startRemember, startSort, startSunday, stepScreen } from './steps';
+import { drafts, saveButton, sendAll, writeScreen } from './write';
 
-const TABS = { home: 'Home', find: 'Find', progress: 'Progress' };
-type Tab = keyof typeof TABS;
+const PARTS = { write: 'Write', notes: 'Notes', review: 'Review', ask: 'Ask', progress: 'Progress' };
+type Part = keyof typeof PARTS;
 let root: HTMLElement;
-let tab: Tab = 'home';
+let part: Part | 'home' = 'home';
+/** Notes opened one from another, and how far down you were before each. */
+let trail: { note: string; top: number }[] = [];
 
 /** Saves in the background. What's on screen has already changed, and goes back if this fails. */
 export const quietly = (save: Promise<unknown>) => void save.catch((error) => toast(message(error)));
-export function goTo(to: Tab) {
-  tab = to;
+function show(top = 0) {
   byId('toast').hidePopover();
   render();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, top);
+}
+export function goTo(to: Part | 'home') {
+  part = to;
+  trail = [];
+  show();
+}
+export function readNote(id: string) {
+  trail.push({ note: id, top: window.scrollY });
+  show();
+}
+export function back() {
+  const last = trail.pop();
+  if (!last) return part === 'notes' && showAll() ? show() : goTo('home');
+  show(last.top);
 }
 
-/* ---------- Capture ---------- */
-/** Stays in place while everything around it changes, so typing is never interrupted. */
-const input = h('textarea', { id: 'learned', rows: 1, maxlength: 1500, enterkeyhint: 'done', placeholder: 'One thing, in your own words', 'aria-labelledby': 'ask-learned' });
-const plus = h('button', { type: 'button', class: 'log', 'aria-label': 'Save it', hidden: true, onclick: () => save() }, icon('plus'));
-const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Where it’s from' });
-/** The course new notes come from. It stays chosen, because one class gives more than one note. */
-let course = '';
-input.addEventListener('input', () => follow());
-input.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
-  e.preventDefault();
-  save();
-});
-function follow() {
-  plus.hidden = !input.value.trim();
-  const now = courses().filter((c) => c.status === NOW);
-  chips.hidden = !now.length || (plus.hidden && !course);
-  chips.replaceChildren(
-    ...now.map((c) => h('button', { type: 'button', 'aria-pressed': String(c.id === course), 'aria-label': `From ${c.name}`, onclick: () => ((course = c.id === course ? '' : c.id), render()) }, c.name)),
+/* ---------- Home ---------- */
+function weekBar(today: string) {
+  const all = week(notes(), today);
+  const done = all.filter((t) => t.done).length;
+  return h(
+    'section',
+    { class: 'block' },
+    h('div', { class: 'head' }, h('h2', null, 'This week'), h('p', { class: 'soft' }, `${done} of ${all.length}`)),
+    h('div', { class: 'quarters' }, all.map((t) => h('span', { class: t.done && 'on' }, h('i'), t.name, t.done && h('span', { class: 'hide' }, ', done')))),
   );
 }
-function save() {
-  const name = input.value.trim().replace(/\s*\n\s*/g, ' ');
-  if (!name) return;
-  input.value = '';
-  const from = courses().find((c) => c.id === course);
-  capture(name, from)
-    .then((id) => {
-      const note = findNote(id);
-      if (note) toast(from ? `Saved to ${from.name}` : 'Saved', 'Undo', () => quietly(letGo(note)));
-    })
-    .catch((error) => {
-      // Give the words back, unless the next thing is already being typed.
-      if (!input.value) input.value = name;
-      follow();
-      toast(message(error));
-    });
-  follow();
+const home = h('div', { class: 'page home' });
+function homeScreen() {
+  const today = lateDay();
+  const mine = live(notes());
+  const jobs = todo(notes(), today, later);
+  const writing = drafts();
+  const sort = unsorted(notes()).length;
+  const line = series(courses())[0];
+  const used = creditsUsed();
+  const first: Part = writing ? 'write' : jobs.length ? 'review' : 'write';
+  const bar = (share: number) => h('span', { class: 'line', 'aria-hidden': 'true' }, h('b', { style: `width:${Math.min(100, share * 100)}%` }));
+  const says: Record<Part, [string, HTMLElement?]> = {
+    write: [writing ? many(writing, 'draft') : 'A note, or one line'],
+    notes: [`${many(mine.filter((n) => n.type !== LOG).length, 'note')}${sort ? `, ${sort} to sort` : ''}`],
+    review: [jobs[0] ? DO[jobs[0].step].short(jobs[0].count) : 'All caught up'],
+    ask: canHelp ? [`${used} of ${LIMIT} credits used`, bar(used / LIMIT)] : ['Not connected yet'],
+    progress: line ? [`${line.type} ${line.begun} of ${line.all.length}`, bar(line.done / line.all.length)] : ['Courses and topics'],
+  };
+  const aim = goalSet(notes(), today) || goal(notes(), today);
+  home.replaceChildren(
+    h('div', null, h('p', { class: 'soft' }, nice(today, { weekday: 'long', month: 'long', day: 'numeric' })), h('h1', null, 'Second Brain')),
+    ...(mine.length ? [weekBar(today)] : []),
+    h(
+      'div',
+      { class: 'tiles' },
+      (Object.keys(PARTS) as Part[]).map((p) =>
+        h('button', { type: 'button', class: `tile ${p === first ? 'ready' : ''}`, 'aria-label': `${PARTS[p]}: ${says[p][0]}`, onclick: () => goTo(p) }, h('span', null, PARTS[p]), h('span', null, h('small', null, says[p][0]), says[p][1])),
+      ),
+    ),
+    ...(aim ? [h('section', { class: 'block' }, h('p', { class: 'small soft' }, goalSet(notes(), today) ? 'Next week’s goal' : 'This week’s goal'), h('p', { class: 'why pre' }, aim))] : []),
+  );
+  return home;
 }
 
-/* ---------- Next ---------- */
-const DO: Record<Step, { name: (count: number) => string; note: string; run: () => void }> = {
-  sunday: { name: () => 'Look back on your week', note: 'About ten minutes to close it', run: startSunday },
-  remember: { name: (count) => `Remember ${many(count, 'idea')}`, note: 'See if you still know it before you look', run: startRemember },
-  sort: { name: (count) => `Sort ${many(count, 'note')}`, note: 'Tap what it is and what it’s about', run: () => startSort() },
-  explain: { name: () => 'Explain one idea', note: 'Put something from class in your own words', run: () => startExplain() },
+/* ---------- Review ---------- */
+const DO: Record<Step, { name: (count: number) => string; short: (count: number) => string; note: string; run: () => void }> = {
+  sunday: { name: () => 'Look back on your week', short: () => 'Look back on your week', note: 'About ten minutes to close it', run: startSunday },
+  remember: { name: (count) => `Remember ${many(count, 'idea')}`, short: (count) => `${many(count, 'card')} due`, note: 'See if you still know it before you look', run: startRemember },
+  sort: { name: (count) => `Sort ${many(count, 'note')}`, short: (count) => `${many(count, 'note')} to sort`, note: 'Tap what it is and what it’s about', run: () => startSort() },
+  explain: { name: () => 'Explain one idea', short: () => 'One idea to explain', note: 'Put something from class in your own words', run: () => startExplain() },
 };
 function nextCard([first, ...rest]: Todo[], today: string) {
   if (!first) {
-    const soon = notes().map(dueOn).filter((day) => day > today).sort()[0];
-    return [h('div', { class: 'end' }, h('span', null, 'You’re all caught up'), h('span', { class: 'soft' }, soon ? `The next idea comes back ${when(soon, today)}` : 'Write down one thing you learn today'))];
+    // Written later today counts for tomorrow, and the ones put off just now come back next time.
+    const day = notes().map(dueOn).filter((d) => d > today).sort()[0];
+    const back = [later.size > 0 && 'Some ideas wait for next time.', day && `The next idea comes back ${when(day, today)}.`].filter(Boolean).join(' ');
+    return [h('div', { class: 'end' }, h('span', null, 'You’re all caught up'), h('span', { class: 'soft' }, back || 'Write down one thing you learn today.'))];
   }
-  const { name, note, run } = DO[first.step];
-  const parts = [
-    h('button', { type: 'button', class: 'end ready', onclick: run }, h('span', null, name(first.count)), h('span', { class: 'soft' }, note)),
-    rest.length > 0 &&
-      h(
-        'ul',
-        { class: 'after' },
-        rest.map((t) => h('li', null, h('button', { type: 'button', class: 'name', onclick: DO[t.step].run }, `Then ${DO[t.step].name(t.count).replace(/^./, (c) => c.toLowerCase())}`, icon('next')))),
-      ),
+  return [
+    h('button', { type: 'button', class: 'end ready', onclick: DO[first.step].run }, h('span', null, DO[first.step].name(first.count)), h('span', { class: 'soft' }, DO[first.step].note)),
+    ...(rest.length
+      ? [h('ul', { class: 'after' }, rest.map((t) => h('li', null, h('button', { type: 'button', class: 'name', onclick: DO[t.step].run }, `Then ${DO[t.step].name(t.count).replace(/^./, (c) => c.toLowerCase())}`, icon('next')))))]
+      : []),
   ];
-  return parts.filter((part) => part !== false);
+}
+const review = h('div', { class: 'page' });
+function reviewScreen() {
+  const today = lateDay();
+  const all = todo(notes(), today, later);
+  const closed = later.has(logName(today)) || !!goalSet(notes(), today) || all.some((t) => t.step === 'sunday');
+  review.replaceChildren(
+    h('div', null, h('h1', null, 'Review'), h('p', { class: 'soft' }, `Week of ${nice(monday(today))} to ${nice(add(monday(today), 6))}`)),
+    h('section', { class: 'block', 'aria-label': 'Next' }, ...nextCard(all, today)),
+    ...(closed ? [] : [h('div', null, h('button', { type: 'button', class: 'quiet', onclick: startSunday }, 'Look back on the week now'))]),
+  );
+  return review;
 }
 
 /* ---------- The page ---------- */
-const nav = h('nav', { 'aria-label': 'Second Brain' });
 const wrong = h('p', { class: 'bad', role: 'alert' });
-const nextPart = h('section', { class: 'block', 'aria-label': 'Next' });
-const goalPart = h('section', { class: 'block' });
-const weekPart = h('div', null);
-const home = h(
-  'div',
-  { class: 'page' },
-  h('div', { class: 'capture' }, h('h1', { id: 'ask-learned' }, 'What did you learn?'), h('div', { class: 'write' }, input, plus), chips),
-  nextPart,
-  goalPart,
-  weekPart,
-);
-const page = h('main', null, nav, wrong);
-
-function drawHome() {
-  const today = lateDay();
-  follow();
-  const all = todo(notes(), today, later);
-  nextPart.replaceChildren(...nextCard(all, today));
-  // Once the week is closed, the new goal is the one to see.
-  const set = goalSet(notes(), today);
-  const aim = set || goal(notes(), today);
-  goalPart.hidden = !aim;
-  goalPart.replaceChildren(h('p', { class: 'small soft' }, set ? 'Next week’s goal' : 'This week’s goal'), h('p', { class: 'why' }, aim));
-  const closed = later.has(logName(today)) || all.some((t) => t.step === 'sunday');
-  weekPart.replaceChildren(...(closed ? [] : [h('button', { type: 'button', class: 'quiet', onclick: startSunday }, 'Look back on the week now')]));
-}
+const top = h('div', { class: 'bar' });
+const page = h('main', null, top, wrong);
+const SCREENS: Record<Part | 'home', () => HTMLElement> = { home: homeScreen, write: writeScreen, notes: notesScreen, review: reviewScreen, ask: aiScreen, progress: progressScreen };
 
 export function render() {
   const focused = document.activeElement as HTMLElement | null;
@@ -125,12 +134,16 @@ export function render() {
     if (!steps.isConnected) root.replaceChildren(h('main', null, steps));
     return;
   }
-  const screen = tab === 'home' ? home : tab === 'find' ? findScreen() : progressScreen();
-  if (tab === 'home') drawHome();
-  nav.replaceChildren(...(Object.keys(TABS) as Tab[]).map((t) => h('button', { type: 'button', 'aria-current': t === tab && 'page', onclick: () => (t === 'find' && openTopic(null), goTo(t)) }, TABS[t])));
+  const note = trail.at(-1)?.note;
+  const screen = (note && noteScreen(note)) || SCREENS[part]();
+  const home = part === 'home' && !note;
+  top.hidden = home;
+  top.classList.toggle('reading', !!note);
+  top.classList.toggle('writes', part === 'write' && !note);
+  top.replaceChildren(h('button', { type: 'button', onclick: back }, note || (part === 'notes' && showAll(true)) ? 'Back' : 'Home'), ...(part === 'write' && !note ? [saveButton] : []));
   wrong.textContent = state.problem;
   page.classList.toggle('opening', state.ready.size < 3 && !state.problem);
-  if (page.children[2] !== screen) page.replaceChildren(nav, wrong, screen);
+  if (page.children[2] !== screen) page.replaceChildren(top, wrong, screen);
   if (!page.isConnected) root.replaceChildren(page);
   // Redrawing replaces the button that was just pressed, so put the focus back.
   if (key && !focused?.isConnected) [...root.querySelectorAll<HTMLElement>('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === key)?.focus({ preventScroll: true });
@@ -140,6 +153,8 @@ export function start(el: HTMLElement) {
   root = el;
   render();
   watch(render);
+  watchHelper(render);
+  sendAll();
   let shown = lateDay();
   const roll = () => {
     if (lateDay() === shown) return;

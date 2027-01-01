@@ -6,6 +6,7 @@ import type { NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
 import { list } from '../../day/src/list';
 import { explain, idOf, text, title } from '../../today/src/data';
 import { lateDay } from '../../today/src/dates';
+import { pieces } from '../../../src/pieces';
 import { CONCEPT, GONE, INBOX, LOG, SORTED, logName, logOf, passed, writeLog, type Course, type Log, type Note, type Topic } from './rules';
 
 let changed = () => {};
@@ -30,7 +31,7 @@ function links(item: DataSourceQueryItem, key: string) {
   if (p.restricted) return { ids: [], cut: true };
   return { ids: p.relation.map((r) => r.id), cut: p.hasMore === true };
 }
-function made(item: DataSourceQueryItem) {
+export function made(item: DataSourceQueryItem) {
   const p = item.data.getPropertyByKey('created');
   return (p?.type === 'created_time' && p.createdTime) || item.data.createdTime || new Date().toISOString();
 }
@@ -90,10 +91,9 @@ export function watch(onChange: () => void) {
 }
 
 /* ---------- Saving ---------- */
-const pick = (name: string) => ({ type: 'select' as const, select: { name } });
+export const pick = (name: string) => ({ type: 'select' as const, select: { name } });
 const link = (ids: string[]) => ({ type: 'relation' as const, relation: ids.map((id) => ({ id })) });
-/** Notion takes up to 2,000 characters in one piece. */
-const long = (value: string) => ({ type: 'rich_text' as const, richText: (value.match(/[^]{1,2000}/g) ?? []).map((plainText) => ({ plainText })) });
+export const long = (value: string) => ({ type: 'rich_text' as const, richText: pieces(value).map((plainText) => ({ plainText })) });
 const tick = (checkbox: boolean) => ({ type: 'checkbox' as const, checkbox });
 const REVIEW = ['review1', 'review2', 'review3'] as const;
 

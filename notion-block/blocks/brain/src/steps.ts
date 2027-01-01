@@ -4,11 +4,12 @@ import { h } from '../../today/src/dom';
 import { byId, choice, message, toast } from '../../today/src/ui';
 import { quietly, render } from './app';
 import { answer, courses, explainNote, findNote, letGo, makeCard, notes, openNote, putBack, saveLog, sortNote, state } from './data';
+import { kept } from './kept';
 import { CONCEPT, GONE, TYPES, WAITS, due, dueOn, explained, guess, logName, logOf, madeOn, readLog, thisWeek, toExplain, unsorted, when, type Log, type Note } from './rules';
 
 type Kid = Parameters<typeof h>[2];
 type Ask = { heading: string; above?: string; body: Kid[]; buttons: Kid[]; /** Saves what was typed, whenever you leave. */ keep?: () => void };
-type Step = { when?: () => boolean; show: () => Ask };
+export type Step = { when?: () => boolean; show: () => Ask };
 
 let flow: { steps: Step[]; at: number } | null = null;
 let view: { el: HTMLElement; keep?: () => void } | null = null;
@@ -24,13 +25,16 @@ function show() {
   window.scrollTo(0, 0);
   document.getElementById('ask')?.focus({ preventScroll: true });
 }
+/** Starts these steps. Gives a way to tell whether they are still on screen. */
 export function begin(...steps: Step[]) {
-  flow = { steps, at: 0 };
+  const mine = { steps, at: 0 };
+  flow = mine;
   if (steps[0]?.when?.() === false) next();
   else show();
+  return () => flow === mine;
 }
 export const keepTyped = () => view?.keep?.();
-function leave() {
+export function leave() {
   keepTyped();
   byId('toast').hidePopover();
   flow = view = null;
@@ -47,7 +51,7 @@ function step(by: 1 | -1) {
   flow!.at = to;
   show();
 }
-const next = () => step(1);
+export const next = () => step(1);
 
 /** The step on screen, or nothing. It is built once, so new data never disturbs what you're typing. */
 export function stepScreen() {
@@ -74,17 +78,17 @@ export function stepScreen() {
 }
 
 /* ---------- Pieces ---------- */
-const main = (label: string, onclick: () => void) => h('button', { type: 'button', class: 'pill strong', onclick }, label);
-const other = (label: string, onclick: () => void) => h('button', { type: 'button', class: 'pill', onclick }, label);
-const quiet = (label: string, onclick: () => void) => h('button', { type: 'button', class: 'quiet', onclick }, label);
+export const main = (label: string, onclick: () => void) => h('button', { type: 'button', class: 'pill strong', onclick }, label);
+export const other = (label: string, onclick: () => void) => h('button', { type: 'button', class: 'pill', onclick }, label);
+export const quiet = (label: string, onclick: () => void) => h('button', { type: 'button', class: 'quiet', onclick }, label);
 export const open = (n: Note) => void openNote(n).catch((error) => toast(message(error)));
-const hint = (text: string) => h('p', { class: 'soft' }, text);
-const box = (label: string, value: string, attributes = {}) => {
+export const hint = (text: string) => h('p', { class: 'soft' }, text);
+export const box = (label: string, value: string, attributes = {}) => {
   const el = h('textarea', { class: 'answer', rows: 2, maxlength: 1500, 'aria-label': label, ...attributes });
   el.value = value;
   return el;
 };
-const end = (heading: () => string, ...body: (() => Kid)[]): Step => ({ show: () => ({ heading: heading(), body: body.map((part) => part()), buttons: [main('Done', leave)] }) });
+export const end = (heading: () => string, ...body: (() => Kid)[]): Step => ({ show: () => ({ heading: heading(), body: body.map((part) => part()), buttons: [main('Done', leave)] }) });
 export const from = (n: Note) => [courses().find((c) => n.courses.includes(c.id))?.name ?? n.source, nice(madeOn(n), { month: 'short', day: 'numeric' })].filter(Boolean).join(', ');
 export const many = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 /** "3 notes, 1 idea". An idea isn't counted as a note too. */
@@ -92,23 +96,6 @@ export function counted(all: Note[]) {
   const ideas = all.filter((n) => n.type === CONCEPT).length;
   return [all.length > ideas && many(all.length - ideas, 'note'), ideas && many(ideas, 'idea')].filter(Boolean).join(', ');
 }
-/** What was being written, in case Notion closes the app to show a note. Some phones don't allow this, and that's fine. */
-const drafts = {
-  get(id = ''): { question: string; words: string } {
-    try {
-      return { question: '', words: '', ...JSON.parse(localStorage.getItem(`brain:${id}`) ?? '{}') };
-    } catch {
-      return { question: '', words: '' };
-    }
-  },
-  set(id: string, value: { question: string; words: string } | null) {
-    try {
-      if (value) localStorage.setItem(`brain:${id}`, JSON.stringify(value));
-      else localStorage.removeItem(`brain:${id}`);
-    } catch {}
-  },
-};
-
 /* ---------- Sort ---------- */
 const MEANS: Record<string, string> = {
   Concept: 'One idea worth remembering. It comes back as a card.',
@@ -250,14 +237,15 @@ export function startRemember() {
 }
 
 /* ---------- Explain ---------- */
+const draft = (n?: Note) => ({ question: '', words: '', ...kept.get<Partial<Record<'question' | 'words', string>>>(n?.id ?? '') });
 function explainSteps(given?: Note, optional = false): Step[] {
   let source = given ?? null;
-  let typed = drafts.get(given?.id);
+  let typed = draft(given);
   /** The question it was saved with. Coming back to change it changes the same card. */
   let made = '';
   const keep = (values: Partial<typeof typed>) => {
     typed = { ...typed, ...values };
-    if (!made) drafts.set(source!.id, typed);
+    if (!made) kept.set(source!.id, typed);
   };
   const pick: Step = {
     show() {
@@ -266,7 +254,7 @@ function explainSteps(given?: Note, optional = false): Step[] {
       const fill = (most: number) =>
         list.replaceChildren(
           ...all.slice(0, most).map((n) =>
-            h('li', null, h('button', { type: 'button', class: 'name', onclick: () => ((source = n), (typed = drafts.get(n.id)), (made = ''), next()) }, n.name, h('small', { class: 'soft' }, from(n)))),
+            h('li', null, h('button', { type: 'button', class: 'name', onclick: () => ((source = n), (typed = draft(n)), (made = ''), next()) }, n.name, h('small', { class: 'soft' }, from(n)))),
           ),
           ...(all.length > most ? [h('li', null, h('button', { type: 'button', class: 'name soft', onclick: () => fill(all.length) }, `Show all ${all.length}`))] : []),
         );
@@ -301,11 +289,11 @@ function explainSteps(given?: Note, optional = false): Step[] {
         const { question: q, words: a } = typed;
         const card = made ? notes().find((c) => c.type === CONCEPT && c.source === n.name && c.name === made) : undefined;
         made = q;
-        drafts.set(n.id, null);
+        kept.set(n.id, null);
         quietly(
           (card ? makeCard(card, q, a) : explainNote(n, q, a)).catch((error) => {
             // The words stay on this phone for the next try.
-            drafts.set(n.id, { question: q, words: a });
+            kept.set(n.id, { question: q, words: a });
             throw error;
           }),
         );

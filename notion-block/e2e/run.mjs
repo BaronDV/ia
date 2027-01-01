@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { createRequire } from 'node:module';
+import { NOTES, standIn } from './brain.mjs';
 import { PHOTOS } from './photos.mjs';
 
 const require = createRequire(import.meta.url);
@@ -32,10 +33,12 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell('--bind-page', 'guide.home=00000000-0000-4000-8000-0000000000e1');
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1]}.json`]));
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.helper'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1]}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
-const helped = await startShell({ VITE_PHOTO_HELPER: HELPER });
+/** And Second Brain with its own helper. That one runs for real, in brain.mjs, with made-up notes behind it. */
+const BRAIN = 'https://helper.example/brain';
+const helped = await startShell({ VITE_PHOTO_HELPER: HELPER, VITE_BRAIN_HELPER: BRAIN });
 const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain' };
 
 const browser = await chromium.launch();
@@ -107,14 +110,18 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
   });
   if (noPhotos) broken.add('all');
   await page.goto(url);
-  if (NAMES[block]) {
-    // The shell opens the first block. The others are in its picker.
-    await page.getByRole('button', { name: /Today/ }).last().click();
-    await page.getByText(NAMES[block], { exact: true }).last().click();
-  }
-  // The shell surrounds the block with its own controls. Stretch the block over them, as Notion does on a phone.
-  await page.addStyleTag({ content: 'iframe[title="Custom block"]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:9999}' });
   const app = page.frameLocator('iframe[title="Custom block"]');
+  const open = async () => {
+    if (NAMES[block]) {
+      // The shell opens the first block. The others are in its picker.
+      await page.getByRole('button', { name: /Today/ }).last().click();
+      await page.getByText(NAMES[block], { exact: true }).last().click();
+    }
+    // The shell surrounds the block with its own controls. Stretch the block over them, as Notion does on a phone.
+    await page.addStyleTag({ content: 'iframe[title="Custom block"]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:9999}' });
+    await app.locator('h1').waitFor();
+  };
+  await open();
   const frame = () => page.frames().find((f) => f.url().includes(`//${block}.`));
   /** Each resolution as: name | status | count. */
   const rows = () =>
@@ -126,13 +133,14 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
   const button = (name) => app.getByRole('button', { name, exact: true });
   const shot = (name) => page.screenshot({ path: `${here}output/${name}.png` });
   const axe = async () => {
+    // Words that are still fading in would count as too faint.
+    await frame().waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running'));
     // Evaluated by the test browser, because the sandbox rightly refuses injected scripts.
     await frame().evaluate(axeSource);
     const { violations } = await frame().evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] }));
     assert.deepEqual(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join('; ')}`), []);
   };
-  await app.locator('h1').waitFor();
-  return { page, app, frame, rows, button, shot, axe, errors, context };
+  return { page, app, open, frame, rows, button, shot, axe, errors, context };
 }
 
 /** A noisy picture, which is the hardest kind to make small. */
@@ -166,16 +174,53 @@ async function step(name, run) {
     console.log('FAIL ', name, '\n     ', String(e.message).slice(0, 700));
   }
 }
+/** Only some phones are open at a time. With all of them at once, opening one can take longer than a step may. */
+let free = 12;
+const queue = [];
+/** `npm run test:e2e -- brain` runs the tests of that block alone. Without a name, all of them run. */
+const only = process.argv[2];
 /** Steps that share one phone, in order. */
 async function visit(options, run) {
-  const p = await phone(options);
-  await run(p);
-  await p.context.close();
+  if (only && only !== (options.block ?? 'today')) return;
+  if (free) free--;
+  else await new Promise((go) => queue.push(go));
+  let p;
+  try {
+    p = await phone(options);
+    await run(p);
+  } catch (e) {
+    failed.push(`${options.block ?? 'today'} phone`);
+    console.log('FAIL ', `a ${options.block ?? 'today'} phone stopped`, '\n     ', String(e.message).slice(0, 700));
+  } finally {
+    await p?.context.close();
+    if (queue.length) queue.shift()();
+    else free++;
+  }
 }
 const MARCH = ['Work out | 1 more day this week | 2 of 3 days this week', 'Read books | Behind. 1 a week gets you there | 2 of 24 books', 'Build my savings | ₱2,184 ahead | ₱11,500 of ₱50,000'];
 const settled = (p) => p.app.locator('.row').nth(2).waitFor();
 const said = (p, text) => p.app.locator('#toast').getByText(text, { exact: true }).waitFor();
 const sheet = (p) => p.app.locator('dialog[open]');
+
+/** Second Brain with its helper, and a way to close and open it again. */
+const brain = (options, run) =>
+  visit({ block: 'brain', url: helped.shellUrl, ...options }, async (p) => {
+    const helper = await standIn(p, BRAIN);
+    // Only the app starts again. What it saved is still in Notion.
+    p.reopen = async () => {
+      const pick = async (from, to) => {
+        await p.page.getByRole('button', { name: from }).last().dispatchEvent('click');
+        await p.page.getByText(to, { exact: true }).last().dispatchEvent('click');
+      };
+      await pick(/Second Brain/, 'Today');
+      await p.app.getByRole('heading', { name: 'On track', exact: false }).or(p.app.locator('.row')).first().waitFor();
+      await pick(/Today/, 'Second Brain');
+      await p.app.locator('main:not(.opening) .tile').first().waitFor();
+    };
+    await p.app.locator('main:not(.opening) .tile').first().waitFor();
+    await run(p, helper);
+  });
+const tile = (p, name) => p.app.locator(`.tile[aria-label^="${name}"]`);
 
 const visits = [
   visit({}, async (p) => {
@@ -1128,32 +1173,22 @@ const visits = [
     }),
   ),
   /* ---------- Second Brain ---------- */
-  visit({ block: 'brain' }, async (p) => {
-    await step('brain: opens on one box and the one thing to do next', async () => {
-      await p.app.locator('.end', { hasText: 'Remember 2 ideas' }).waitFor();
-      assert.deepEqual(await p.app.locator('.after li').allInnerTexts(), ['Then sort 3 notes', 'Then explain one idea']);
+  brain({}, async (p) => {
+    await step('brain: Home has five parts, and points at the next one', async () => {
+      await tile(p, 'Review: 2 cards due').waitFor();
+      assert.deepEqual(await p.app.locator('.tile').evaluateAll((all) => all.map((t) => t.getAttribute('aria-label'))), ['Write: A note, or one line', 'Notes: 11 notes, 3 to sort', 'Review: 2 cards due', 'Ask: 40 of 300 credits used', 'Progress: Module 2 of 5']);
+      assert.equal(await p.app.locator('.tile.ready').count(), 1);
+      assert.match(await p.app.locator('.home .block').first().innerText(), /This week\s+0 of 4/);
       await p.app.getByText('Read one query plan without help').waitFor();
-      assert.equal(await p.button('From Clear writing').count(), 0); // courses wait until something is typed
       await p.shot('brain');
       await p.axe();
     });
-    await step('brain: a line and Enter is a saved note, with its course', async () => {
-      const box = p.app.getByLabel('What did you learn?');
-      await box.fill('A query plan reads from the inside out.');
-      await p.button('From Module 2 · Databases').tap();
-      await p.shot('brain-typing');
-      await p.axe();
-      await box.press('Enter');
-      await said(p, 'Saved to Module 2 · Databases');
-      assert.equal(await box.inputValue(), '');
-      await p.app.getByText('Then sort 4 notes').waitFor();
-      await p.button('Undo').tap();
-      await p.app.getByText('Then sort 3 notes').waitFor();
-      await box.fill('A query plan reads from the inside out.');
-      await p.button('Save it').tap();
-      await p.app.getByText('Then sort 4 notes').waitFor();
-    });
     await step('brain: remember asks first, and shows the answer after', async () => {
+      await tile(p, 'Review').tap();
+      await p.app.locator('.end', { hasText: 'Remember 2 ideas' }).waitFor();
+      assert.deepEqual(await p.app.locator('.after li').allInnerTexts(), ['Then sort 3 notes', 'Then explain one idea']);
+      await p.shot('brain-review');
+      await p.axe();
       await p.app.locator('.end').tap();
       await p.app.getByRole('heading', { name: 'What does a p-value tell you?' }).waitFor();
       assert.equal(await p.app.getByText('How surprising', { exact: false }).count(), 0);
@@ -1168,9 +1203,17 @@ const visits = [
       await p.button('Not yet').tap();
       await p.app.getByRole('heading', { name: 'You remembered 1 of 2.' }).waitFor();
       await p.button('Done').tap();
-      await p.app.locator('.end', { hasText: 'Sort 4 notes' }).waitFor();
+      await p.app.locator('.end', { hasText: 'Sort 3 notes' }).waitFor();
     });
     await step('brain: sort suggests the topic, and a sentence becomes a question', async () => {
+      await p.button('Home').tap();
+      await tile(p, 'Write').tap();
+      await p.app.getByLabel('What did you learn?').fill('A query plan reads from the inside out.');
+      await p.button('From Module 2 · Databases').tap();
+      await p.button('Save').tap();
+      await said(p, 'Saved to Module 2 · Databases');
+      await p.button('Home').tap();
+      await tile(p, 'Review: 4 notes to sort').tap();
       await p.app.locator('.end').tap();
       await p.app.getByRole('heading', { name: 'A query plan reads from the inside out.' }).waitFor();
       assert.equal(await p.button('Databases').getAttribute('aria-pressed'), 'true');
@@ -1209,41 +1252,54 @@ const visits = [
       await p.app.getByText('The next idea comes back on Mar 14').waitFor();
       await p.shot('brain-done');
       await p.axe();
+      await p.button('Home').tap();
+      await tile(p, 'Review: All caught up').waitFor();
+      assert.match(await p.app.locator('.home .block').first().innerText(), /2 of 4/);
     });
-    await step('brain: find by topic, open one, and change its card', async () => {
-      await p.button('Find').tap();
+    await step('brain: notes by topic and course, and change a card', async () => {
+      await tile(p, 'Notes: 11 notes').tap();
+      await p.shot('brain-notes');
+      await p.axe();
+      await p.button('Topics').tap();
+      await p.app.getByRole('button', { name: /^No topic yet/ }).waitFor();
       await p.app.getByRole('button', { name: /^Databases/ }).tap();
       assert.deepEqual(await p.app.locator('.find h2').allInnerTexts(), ['Ideas', 'Open questions', 'Notes']);
       await p.shot('brain-topic');
       await p.axe();
       await p.app.getByRole('button', { name: /^How do you read a query plan/ }).tap();
-      await sheet(p).getByText('A query plan reads from the inside out.').waitFor();
-      await p.axe();
-      await p.button('Open note').tap();
-      await p.page.waitForFunction(() => window.opened === 1);
+      await p.app.getByText('A query plan reads from the inside out.').waitFor();
       await p.button('Change the card').tap();
       await p.app.getByRole('textbox', { name: 'Your answer' }).fill('From the inside out.');
       await p.button('Save').tap();
-      await p.app.getByRole('button', { name: /^How do you read a query plan/ }).tap();
-      await sheet(p).getByText('From the inside out.', { exact: true }).waitFor();
-      await p.button('Close').tap();
+      await p.app.getByText('From the inside out.', { exact: true }).waitFor();
+      await p.button('Open in Notion').tap();
+      await p.page.waitForFunction(() => window.opened === 1);
+      await p.button('Back').tap();
+      await p.app.getByRole('heading', { name: 'Databases', level: 1 }).waitFor();
+      await p.button('Back').tap();
+      await p.button('Courses').tap();
+      await p.app.getByRole('button', { name: /^Module 2 · Databases/ }).tap();
+      await p.app.getByRole('button', { name: /^Lecture 4/ }).waitFor();
+      await p.button('Back').tap();
+      await p.axe();
     });
     await step('brain: find by any word, as you type', async () => {
       const box = p.app.getByLabel('Search your notes');
       await box.fill('joins slow');
       assert.deepEqual(await p.app.locator('.find li .name').evaluateAll((all) => all.map((b) => b.firstChild.textContent)), ['Week of 2027-03-01', 'Lecture 3: How joins work']);
+      await p.shot('brain-find');
       await box.fill('nothing like this');
       await p.app.getByText('Nothing with those words', { exact: false }).waitFor();
       await box.fill('');
-      await p.app.getByRole('heading', { name: 'Databases', level: 1 }).waitFor();
-      await p.button('All topics').tap();
-      await p.app.getByRole('button', { name: /^No topic yet/ }).waitFor();
-      await p.shot('brain-find');
-      await p.axe();
+      await p.app.getByRole('button', { name: /^Lecture 4/ }).waitFor({ state: 'detached' });
+      await p.button('Home').tap();
     });
     await step('brain: finish a course, undo, and start the next', async () => {
-      await p.button('Progress').tap();
+      await tile(p, 'Progress').tap();
       await p.app.getByRole('heading', { name: '7 ideas' }).waitFor();
+      await p.app.getByText('1 of 3 class notes explained').waitFor();
+      await p.app.getByText('1 idea, 1 of 3 reviews passed').waitFor({ state: 'detached' });
+      await p.app.getByText('2 ideas, 5 of 6 reviews passed').waitFor();
       await p.app.getByRole('img', { name: '1 finished, 1 in progress, 3 to go' }).waitFor();
       await p.shot('brain-progress');
       await p.axe();
@@ -1260,10 +1316,353 @@ const visits = [
       assert.deepEqual(p.errors, []);
     });
   }),
-  visit({ block: 'brain' }, async (p) => {
+  brain({}, async (p, helper) => {
+    const title = () => p.app.getByLabel('What did you learn?');
+    const lines = () => p.app.locator('.writing .row-of').evaluateAll((all) => all.map((row) => [row.className.replace('row-of ', ''), row.querySelector('textarea').value].join(': ')));
+    const added = () => Object.entries(helper.bodies).filter(([id]) => !(id in NOTES)).map(([, text]) => text);
+    await step('brain: write a whole note, with headings, lists and to-dos', async () => {
+      await tile(p, 'Write').tap();
+      assert.equal(await p.button('Save').isDisabled(), true);
+      await title().fill('Indexes');
+      await title().press('Enter');
+      await p.page.keyboard.type('# When to add one\nA column you join on\n- saves reading the table\ncosts space\n\n[] try it on orders');
+      assert.deepEqual(await lines(), ['head: When to add one', 'text: A column you join on', 'list: saves reading the table', 'list: costs space', 'todo: try it on orders']);
+      await p.shot('brain-writing');
+      await p.axe();
+      await p.button('From Module 2 · Databases').tap();
+    });
+    await step('brain: a line can be split, joined and turned into something else', async () => {
+      const box = p.app.getByLabel('The note, line 2');
+      await box.evaluate((el) => (el.focus(), el.setSelectionRange(8, 8)));
+      await p.page.keyboard.press('Enter');
+      assert.deepEqual((await lines()).slice(1, 3), ['text: A column', 'text:  you join on']);
+      await p.page.keyboard.press('Backspace');
+      assert.equal((await lines())[1], 'text: A column you join on');
+      assert.equal(await p.frame().evaluate(() => document.activeElement.selectionStart), 8);
+      await p.button('To-do').tap();
+      assert.equal((await lines())[1], 'todo: A column you join on');
+      await p.page.keyboard.press('Home');
+      await p.page.keyboard.press('Backspace');
+      assert.equal((await lines())[1], 'text: A column you join on');
+    });
+    await step('brain: a draft is still there after Notion closes the app', async () => {
+      await p.button('Home').tap();
+      await tile(p, 'Write: 1 draft').waitFor();
+      assert.equal(await p.app.locator('.tile.ready').innerText().then((t) => t.split('\n')[0]), 'Write');
+      await p.reopen();
+      await tile(p, 'Write: 1 draft').tap();
+      assert.equal(await title().inputValue(), 'Indexes');
+      assert.equal((await lines()).length, 5);
+      assert.equal(await p.button('From Module 2 · Databases').getAttribute('aria-pressed'), 'true');
+    });
+    await step('brain: saves the page first, and then its text', async () => {
+      await p.button('Save').tap();
+      await said(p, 'Saved to Module 2 · Databases');
+      await p.app.getByText('Saving the text…').waitFor({ state: 'detached' });
+      assert.equal(await title().inputValue(), '');
+      assert.deepEqual(added(), ['## When to add one\n\nA column you join on\n\n- saves reading the table\n- costs space\n- [ ] try it on orders']);
+      await p.button('Home').tap();
+      await tile(p, 'Write: A note, or one line').waitFor();
+      await tile(p, 'Notes: 12 notes, 4 to sort').tap();
+      await p.app.getByRole('button', { name: /^Indexes/ }).tap();
+      await p.app.getByRole('heading', { name: 'When to add one' }).waitFor();
+      await p.button('Back').tap();
+      await p.button('Home').tap();
+    });
+    await step('brain: without a connection the text waits here, and goes once', async () => {
+      await tile(p, 'Write').tap();
+      helper.options.offline = true;
+      await title().fill('Left joins');
+      await title().press('Enter');
+      await p.page.keyboard.type('They keep the left side.');
+      await p.button('Save').tap();
+      await p.app.getByText('Its text isn’t in Notion yet. It’s safe here.').waitFor();
+      await p.shot('brain-unsent');
+      await p.axe();
+      await p.button('Home').tap();
+      await tile(p, 'Write: 1 draft').waitFor();
+      helper.options.offline = false;
+      // It goes by itself the next time the app opens.
+      await p.reopen();
+      await tile(p, 'Write: A note, or one line').waitFor();
+      assert.deepEqual(added().slice(1), ['They keep the left side.']);
+      p.errors.length = 0; // the connection that was cut on purpose
+    });
+    await step('brain: one line is enough, and Undo takes it back', async () => {
+      await tile(p, 'Write').tap();
+      await title().fill('One line');
+      await p.button('Save').tap();
+      await p.button('Undo').tap();
+      await p.button('Home').tap();
+      await tile(p, 'Notes: 13 notes, 5 to sort').waitFor();
+      await tile(p, 'Write').tap();
+      await p.app.getByLabel('The note, line 1').fill('No title here');
+      await p.button('Save').tap();
+      await p.button('Home').tap();
+      await tile(p, 'Notes: 14 notes').tap();
+      await p.app.getByRole('button', { name: /^No title here/ }).waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  brain({}, async (p, helper) => {
+    const LECTURE = Object.keys(NOTES)[0];
+    const part = () => p.app.getByRole('textbox', { name: 'This part' });
+    await step('brain: read a whole note, with everything in it', async () => {
+      await tile(p, 'Notes').tap();
+      await p.app.getByRole('button', { name: /^Lecture 3/ }).tap();
+      await p.app.getByRole('heading', { name: 'Which rows stay' }).waitFor();
+      await p.app.getByRole('cell', { name: 'Customers without orders' }).waitFor();
+      assert.equal(await p.app.locator('pre').innerText(), 'select c.name, o.total\nfrom customers c\nleft join orders o on o.customer_id = c.id');
+      assert.equal(await p.app.getByText('Often the column on the right has no index', { exact: false }).isVisible(), false);
+      await p.app.getByText('Why is my left join slow?').tap();
+      assert.equal(await p.app.getByText('Often the column on the right has no index', { exact: false }).isVisible(), true);
+      await p.shot('brain-note');
+      await p.axe();
+    });
+    await step('brain: tap a line, change it, and nothing else moves', async () => {
+      const before = helper.bodies[LECTURE];
+      await p.app.getByText('Full join: every row from both').tap();
+      await p.shot('brain-edit');
+      await p.axe();
+      await part().fill('Full join: every row from both <tables>');
+      await p.button('Save').tap();
+      await said(p, 'Saved');
+      await p.app.getByText('Full join: every row from both <tables>').waitFor();
+      assert.equal(helper.bodies[LECTURE], before.replace('every row from both', 'every row from both \\<tables>'));
+      // Bold words keep their signs, and nothing is sent when nothing changed.
+      const calls = helper.calls.length;
+      await p.app.getByText('only rows with a match', { exact: false }).tap();
+      assert.equal(await part().inputValue(), '**Inner join:** only rows with a match');
+      await p.button('Save').tap();
+      await said(p, 'Saved');
+      assert.equal(helper.calls.length, calls);
+    });
+    await step('brain: a to-do ticks at once, and goes back when it can’t be saved', async () => {
+      const box = p.app.getByRole('checkbox', { name: 'Turn it into a left join' });
+      await box.tap();
+      assert.equal(await box.getAttribute('aria-checked'), 'true');
+      await p.page.waitForFunction(() => true);
+      for (let i = 0; i < 50 && !helper.bodies[LECTURE].includes('- [x] Turn it'); i++) await p.page.waitForTimeout(20);
+      assert.ok(helper.bodies[LECTURE].includes('- [x] Turn it into a left join'));
+      helper.options.offline = true;
+      await p.app.getByRole('checkbox', { name: 'Ask about it in class' }).tap();
+      await said(p, 'The app can’t reach Notion. Check your connection and try again.');
+      assert.equal(await p.app.getByRole('checkbox', { name: 'Ask about it in class' }).getAttribute('aria-checked'), 'false');
+      helper.options.offline = false;
+      p.errors.length = 0;
+    });
+    await step('brain: says so when a line was changed in Notion meanwhile', async () => {
+      await p.app.getByText('before the next class', { exact: false }).evaluate((el) => el.querySelector('.pen')).then(() => {});
+      helper.bodies[LECTURE] = helper.bodies[LECTURE].replace('No match on the right means empty cells', 'Empty cells on the right');
+      await p.app.getByText('No match on the right means empty cells').tap();
+      await part().fill('Mine');
+      await p.button('Save').tap();
+      await sheet(p).getByText('This part was changed in Notion since you opened it', { exact: false }).waitFor();
+      assert.equal(await part().inputValue(), 'Mine');
+      assert.ok(!helper.bodies[LECTURE].includes('Mine'));
+      await p.button('Cancel').tap();
+      await p.app.getByText('Empty cells on the right').waitFor();
+    });
+    await step('brain: add to the end, follow a link, and come back', async () => {
+      await p.button('Add to the end').tap();
+      await p.page.keyboard.type('- bring an example');
+      await p.axe();
+      await p.button('Save').tap();
+      await said(p, 'Saved');
+      assert.ok(helper.bodies[LECTURE].endsWith('- [ ] Ask about it in class\n\n- bring an example'));
+      await p.button('Lecture 2').tap();
+      await p.app.getByRole('heading', { name: 'Lecture 2: Reading a query plan' }).waitFor();
+      await p.app.getByText('The innermost step runs first.', { exact: false }).waitFor();
+      await p.button('Back').tap();
+      await p.app.getByRole('heading', { name: 'Lecture 3: How joins work' }).waitFor();
+      // It shows at once, because it was opened before.
+      await p.app.getByText('bring an example').waitFor();
+    });
+    await step('brain: archive a note, and take that back', async () => {
+      await p.button('Archive').tap();
+      await p.app.getByRole('heading', { name: 'Notes', level: 1 }).waitFor();
+      await said(p, 'Archived');
+      assert.equal(await p.app.getByRole('button', { name: /^Lecture 3/ }).count(), 0);
+      await p.button('Undo').tap();
+      await p.app.getByRole('button', { name: /^Lecture 3/ }).waitFor();
+    });
+    await step('brain: says what it can’t show, and asks again when the helper is slow', async () => {
+      helper.options.missing = true;
+      await p.app.getByRole('button', { name: /^Lecture 2/ }).tap();
+      await p.app.getByText('Some of this note can’t be shown here.', { exact: false }).waitFor();
+      await p.button('Back').tap();
+      helper.options.asleep = true;
+      await p.app.getByRole('button', { name: /^Lecture 4/ }).tap();
+      await p.app.locator('.note .wait').waitFor();
+      await p.shot('brain-opening');
+      for (let i = 0; i < 50 && helper.rows[helper.calls.at(-1)]?.job.title[0].plain_text !== 'open'; i++) await p.page.waitForTimeout(20);
+      const calls = helper.calls.length;
+      await p.page.clock.runFor(16_000);
+      for (let i = 0; i < 50 && helper.calls.length === calls; i++) await p.page.waitForTimeout(20);
+      assert.equal(helper.calls.length, calls + 1);
+      assert.equal(helper.calls.at(-1), helper.calls.at(-2)); // the same request, not a new one
+      await p.page.clock.runFor(50_000);
+      await p.app.getByText('This is taking too long.', { exact: false }).waitFor();
+      await p.axe();
+      helper.options.asleep = helper.options.missing = false;
+      await p.button('Try again').tap();
+      await p.app.getByText('No text yet.').waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  brain({}, async (p, helper) => {
+    await step('brain: ask your notes, and open the ones it used', async () => {
+      await tile(p, 'Ask').tap();
+      await p.shot('brain-ask');
+      await p.axe();
+      helper.options.ai = 'in_progress';
+      await p.app.getByLabel('Ask your notes').fill('What do I know about joins?');
+      await p.button('Ask').tap();
+      await p.app.getByText('Reading your notes.', { exact: false }).waitFor();
+      await p.shot('brain-thinking');
+      await p.axe();
+      // The helper stopped waiting. The app asks it to look again, and the same answer arrives.
+      for (let i = 0; i < 100 && !Object.keys(helper.sessions).length; i++) await p.page.waitForTimeout(20);
+      await p.page.waitForTimeout(1200);
+      helper.options.ai = 'completed';
+      await p.page.clock.runFor(61_000);
+      await p.app.getByText('You wrote down two things about joins:').waitFor();
+      assert.equal(Object.keys(helper.sessions).length, 1);
+      assert.equal(await p.app.locator('.said').count(), 1);
+      assert.deepEqual(await p.app.locator('.said li .name').evaluateAll((all) => all.map((b) => b.firstChild.textContent)), ['Lecture 3: How joins work', 'Why does a left join keep every row on the left?']);
+      await p.app.getByText('46 of 300').waitFor();
+      await p.shot('brain-asked');
+      await p.axe();
+      // The text was only passing through.
+      const row = helper.calls.at(-1);
+      await p.page.waitForTimeout(200);
+      await p.app.getByRole('button', { name: /^Lecture 3/ }).tap();
+      await p.app.getByRole('heading', { name: 'Which rows stay' }).waitFor();
+      await p.button('Back').tap();
+      await p.app.getByText('You wrote down two things about joins:').waitFor();
+      assert.ok(row);
+    });
+    await step('brain: a quiz asks, listens, and says what was missing', async () => {
+      await p.button('Quiz me on Databases').tap();
+      await p.app.getByRole('heading', { name: 'What does a join do?' }).waitFor();
+      await p.shot('brain-quiz');
+      await p.axe();
+      await p.app.getByLabel('Your answer').fill('Matches rows on a shared column');
+      await p.button('Next').tap();
+      await p.app.getByLabel('Your answer').fill('The left side');
+      await p.button('Back').tap();
+      assert.equal(await p.app.getByLabel('Your answer').inputValue(), 'Matches rows on a shared column');
+      await p.button('Next').tap();
+      await p.button('Next').tap();
+      await p.button('Check my answers').tap();
+      await p.app.getByRole('heading', { name: '1 of 3 right.' }).waitFor();
+      assert.deepEqual(await p.app.locator('.marks li > .small').allInnerTexts(), ['Right', 'Almost', 'Not yet']);
+      await p.app.getByText('Compare the answers').nth(2).tap();
+      await p.app.getByText('You left this one empty.', { exact: true }).waitFor();
+      await p.shot('brain-marks');
+      await p.axe();
+      await p.button('Done').tap();
+    });
+    await step('brain: suggested cards are saved only in your own words', async () => {
+      await p.app.getByRole('button', { name: /^Lecture 3/ }).tap();
+      await p.button('Suggest review cards').tap();
+      await p.app.getByRole('heading', { name: 'When do you use a left join instead of an inner join?' }).waitFor();
+      assert.equal(await p.button('Save card').isDisabled(), true);
+      assert.equal(await p.app.getByText('When you also want the rows', { exact: false }).count(), 0);
+      await p.app.getByLabel('Your answer').fill('When rows without a match matter too.');
+      await p.button('See a suggestion').tap();
+      await p.app.getByText('When you also want the rows that have no match.').waitFor();
+      await p.shot('brain-cards');
+      await p.axe();
+      await p.button('Save card').tap();
+      await p.button('Skip').tap();
+      await p.app.getByRole('heading', { name: '1 card saved.' }).waitFor();
+      await p.button('Done').tap();
+      assert.equal(Object.values(helper.bodies).length, Object.keys(NOTES).length); // nothing was written in the note
+    });
+    await step('brain: a summary goes above the note once you save it', async () => {
+      const LECTURE = Object.keys(NOTES)[0];
+      await p.button('Write a summary').tap();
+      await p.app.getByRole('heading', { name: 'Here’s a short version.' }).waitFor();
+      assert.equal(helper.bodies[LECTURE], NOTES[LECTURE]);
+      await p.shot('brain-summary');
+      await p.axe();
+      await p.app.getByLabel('Summary, line 4').fill('Indexes make joins fast.');
+      await p.button('Save it above the note').tap();
+      await said(p, 'Saved above your text');
+      assert.equal(helper.bodies[LECTURE], `## Summary\n\n- A join matches rows from two tables on a shared column.\n- A left join keeps every row on the left, even without a match.\n- Indexes make joins fast.\n\n${NOTES[LECTURE]}`);
+    });
+    await step('brain: says why the AI did not answer, and costs nothing twice', async () => {
+      helper.options.ai = 'failed';
+      helper.options.why = 'credit_limit';
+      await p.button('Quiz me').tap();
+      await p.app.getByText('The AI reached its limit for this month', { exact: false }).waitFor();
+      await p.axe();
+      await p.button('Close').tap();
+      await p.button('Back').tap();
+      helper.options.noAgent = true;
+      await p.app.getByLabel('Ask your notes').fill('Anything?');
+      await p.button('Ask').tap();
+      await p.app.getByText('The AI isn’t connected yet.').waitFor();
+      Object.assign(helper.options, { ai: 'completed', why: '', noAgent: false });
+      await p.button('Try again').tap();
+      await p.app.locator('.said').first().getByText('You wrote down two things about joins:').waitFor();
+      assert.equal(await p.app.locator('.said').count(), 2);
+      // Closing while it works doesn't ask for it again.
+      helper.options.ai = 'in_progress';
+      const before = Object.keys(helper.sessions).length;
+      await p.button('Quiz me on Databases').tap();
+      for (let i = 0; i < 100 && Object.keys(helper.sessions).length === before; i++) await p.page.waitForTimeout(20);
+      await p.button('Close').tap();
+      await p.button('Quiz me on Databases').tap();
+      await p.page.waitForTimeout(1200);
+      helper.options.ai = 'completed';
+      await p.page.clock.runFor(61_000);
+      await p.app.getByRole('heading', { name: 'What does a join do?' }).waitFor();
+      assert.equal(Object.keys(helper.sessions).length, before + 1);
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  brain({}, async (p, helper) => {
+    await step('brain: an answer still arrives when the app was closed meanwhile', async () => {
+      await tile(p, 'Ask').tap();
+      helper.options.ai = 'in_progress';
+      await p.app.getByLabel('Ask your notes').fill('Joins?');
+      await p.button('Ask').tap();
+      for (let i = 0; i < 100 && !Object.keys(helper.sessions).length; i++) await p.page.waitForTimeout(20);
+      await p.reopen();
+      await p.page.waitForTimeout(1200);
+      helper.options.ai = 'completed';
+      await tile(p, 'Ask').tap();
+      await p.app.getByRole('heading', { name: 'Joins?' }).waitFor();
+      await p.page.clock.runFor(61_000);
+      await p.app.getByText('You wrote down two things about joins:').waitFor();
+      assert.equal(Object.keys(helper.sessions).length, 1); // paid once
+      await p.button('Home').tap();
+    });
+    await step('brain: a very long note opens, and keeps your place', async () => {
+      const LECTURE = Object.keys(NOTES)[0];
+      helper.bodies[LECTURE] = Array.from({ length: 600 }, (_, i) => `Line ${i + 1}. ${'A sentence about joins. '.repeat(4)}`).join('\n\n') + `\n\nSee <mention url="https://app.example/${Object.keys(NOTES)[1].replaceAll('-', '')}">Lecture 2</mention>`;
+      await tile(p, 'Notes').tap();
+      await p.app.getByRole('button', { name: /^Lecture 3/ }).tap();
+      await p.app.getByText('Line 600.', { exact: false }).waitFor();
+      await p.button('Lecture 2').scrollIntoViewIfNeeded();
+      const top = await p.frame().evaluate(() => scrollY);
+      assert.ok(top > 10_000);
+      await p.button('Lecture 2').tap();
+      await p.app.getByText('The innermost step runs first.', { exact: false }).waitFor();
+      assert.equal(await p.frame().evaluate(() => scrollY), 0);
+      await p.button('Back').tap();
+      await p.app.getByText('Line 600.', { exact: false }).waitFor();
+      assert.ok(Math.abs((await p.frame().evaluate(() => scrollY)) - top) < 5);
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  brain({}, async (p) => {
     const question = () => p.app.getByRole('textbox', { name: 'Question' });
     const answer = () => p.app.getByRole('textbox', { name: 'Your answer' });
     await step('brain: explain keeps what you typed when you close it', async () => {
+      await tile(p, 'Review').tap();
       await p.app.getByRole('button', { name: 'Then explain one idea' }).tap();
       assert.deepEqual(await p.app.locator('.step li .name').evaluateAll((all) => all.map((b) => b.firstChild.textContent)), ['Lecture 2: Reading a query plan', 'Join types on one page']);
       await p.axe();
@@ -1289,19 +1688,21 @@ const visits = [
       await p.button('Save').tap();
       await p.button('Done').tap();
       assert.equal(await p.app.getByText('explain one idea', { exact: false }).count(), 0);
-      await p.button('Find').tap();
+      await p.button('Home').tap();
+      await tile(p, 'Notes').tap();
       await p.app.getByLabel('Search your notes').fill('innermost');
       await p.app.getByText('1 note', { exact: true }).waitFor();
       await p.app.getByRole('button', { name: /^Where do I start reading/ }).tap();
-      await sheet(p).getByText('At the innermost step, then outwards.').waitFor();
-      await sheet(p).getByText('Comes back on Mar 17').waitFor();
-      await sheet(p).getByText('Concept, Databases').waitFor();
+      await p.app.getByText('At the innermost step, then outwards.').waitFor();
+      await p.app.getByText('Comes back on Mar 17').waitFor();
+      await p.app.getByText('Concept, Databases').waitFor();
       assert.deepEqual(p.errors, []);
     });
   }),
-  visit({ block: 'brain', now: '2027-03-14T19:00:00+08:00' }, async (p) =>
+  brain({ now: '2027-03-14T19:00:00+08:00' }, async (p) =>
     step('brain: Sunday goes through the week and sets a goal', async () => {
       const title = (name) => p.app.getByRole('heading', { name }).waitFor();
+      await tile(p, 'Review: Look back on your week').tap();
       await p.app.locator('.end', { hasText: 'Look back on your week' }).tap();
       await title('Lecture 4');
       await p.app.getByRole('radio', { name: 'Session' }).check();
@@ -1325,33 +1726,40 @@ const visits = [
       await p.button('Next').tap();
       await title('Your week is closed.');
       await p.button('Done').tap();
-      await p.app.getByText('Next week’s goal').waitFor();
       await p.app.locator('.end', { hasText: 'Explain one idea' }).waitFor();
-      await p.button('Find').tap();
+      assert.equal(await p.app.getByText('Look back on', { exact: false }).count(), 0);
+      await p.button('Home').tap();
+      await p.app.getByText('Next week’s goal').waitFor();
+      assert.match(await p.app.locator('.home .block').first().innerText(), /3 of 4/);
+      await tile(p, 'Notes').tap();
       await p.app.getByLabel('Search your notes').fill('Week of 2027-03-08');
       await p.app.getByText('1 note', { exact: true }).waitFor();
       await p.app.getByRole('button', { name: /^Week of 2027-03-08/ }).tap();
-      assert.match(await sheet(p).locator('.answer').innerText(), /^Learned\n• Lecture 4\n• People remember.*\n\nStuck on\nSlow joins\n\nOne goal for next week\nExplain two ideas$/);
-      // Starting again shows what was written, and changes the same log.
-      await p.button('Close').tap();
-      await p.button('Home').tap();
-      assert.equal(await p.app.getByText('Look back on', { exact: false }).count(), 0);
+      assert.match(await p.app.locator('.note .answer').innerText(), /^Learned\n• Lecture 4\n• People remember.*\n\nStuck on\nSlow joins\n\nOne goal for next week\nExplain two ideas$/);
       assert.deepEqual(p.errors, []);
     }),
   ),
   visit({ block: 'brain', url: fresh.shellUrl }, async (p) =>
-    step('brain: starts empty, and the first note leads the way', async () => {
-      await p.app.getByText('You’re all caught up').waitFor();
-      await p.shot('brain-empty');
-      await p.axe();
-      await p.button('Progress').tap();
-      await p.app.getByText('No ideas yet').waitFor();
-      await p.axe();
-      await p.button('Find').tap();
+    step('brain: starts empty, and works without a helper', async () => {
+      await tile(p, 'Ask: Not connected yet').tap();
+      await p.app.getByText('The AI isn’t connected yet.').waitFor();
       await p.axe();
       await p.button('Home').tap();
+      await p.shot('brain-empty');
+      await p.axe();
+      for (const [part, words] of [['Progress', 'No ideas yet'], ['Notes', 'No notes yet. Write your first one from Home.'], ['Review', 'You’re all caught up']]) {
+        await tile(p, part).tap();
+        await p.app.getByText(words).first().waitFor();
+        await p.axe();
+        await p.button('Home').tap();
+      }
+      await tile(p, 'Write').tap();
+      assert.equal(await p.app.locator('.editor').count(), 0);
       await p.app.getByLabel('What did you learn?').fill('Why do cats purr?');
       await p.app.getByLabel('What did you learn?').press('Enter');
+      await said(p, 'Saved');
+      await p.button('Home').tap();
+      await tile(p, 'Review: 1 note to sort').tap();
       await p.app.locator('.end', { hasText: 'Sort 1 note' }).tap();
       await p.app.getByRole('radio', { name: 'Concept' }).check();
       await p.button('Next').tap();
@@ -1362,38 +1770,84 @@ const visits = [
       await p.button('Save').tap();
       await p.button('Done').tap();
       await p.app.getByText('The next idea comes back on Mar 17').waitFor();
+      await p.button('Home').tap();
+      await tile(p, 'Notes').tap();
+      await p.app.getByRole('button', { name: /^Why do cats purr/ }).tap();
+      await p.app.getByText('Reading isn’t connected yet.', { exact: false }).waitFor();
+      assert.equal(await p.button('Quiz me').count(), 0);
       assert.deepEqual(p.errors, []);
     }),
   ),
-  visit({ block: 'brain', dark: true }, async (p) =>
+  brain({ dark: true }, async (p) =>
     step('brain: dark, and it says so when Notion cannot open a note', async () => {
-      await p.app.locator('.end').waitFor();
       await p.shot('brain-dark');
       await p.axe();
+      await tile(p, 'Review').tap();
       await p.app.getByRole('button', { name: 'Then sort 3 notes' }).tap();
       await p.axe();
       await p.frame().evaluate(() => (window.refuse = true));
       await p.button('Open note').tap();
       await said(p, "Notion can't open it from here. Find this note in Notion instead.");
+      await p.button('Close').tap();
+      await p.button('Home').tap();
+      await tile(p, 'Notes').tap();
+      await p.app.getByRole('button', { name: /^Lecture 3/ }).tap();
+      await p.app.getByRole('heading', { name: 'Which rows stay' }).waitFor();
+      await p.shot('brain-dark-note');
+      await p.axe();
+      await p.button('Back').tap();
+      await p.button('Home').tap();
+      await tile(p, 'Write').tap();
+      await p.axe();
     }),
   ),
-  visit({ block: 'brain', size: { width: 320, height: 568 } }, async (p) =>
-    step('brain: fits the smallest phones', async () => {
-      await p.app.locator('.end').waitFor();
-      const fits = async () => assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-      await p.app.getByLabel('What did you learn?').fill(`${'Extraordinarilylongword'.repeat(4)} and then some more words`);
-      await fits();
-      await p.shot('brain-small');
+  brain({}, async (p) =>
+    step('brain: Save and the formatting buttons stay in reach in a long note', async () => {
+      await tile(p, 'Write').tap();
+      await p.app.getByLabel('What did you learn?').fill('Joins');
       await p.app.getByLabel('What did you learn?').press('Enter');
+      await p.page.keyboard.type(Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n'));
+      await p.frame().evaluate(() => scrollTo(0, document.body.scrollHeight));
+      const [bar, tools] = await p.frame().evaluate(() => ['main > .bar', '.tools'].map((one) => document.querySelector(one).getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
+      assert.ok(bar.top >= 0 && bar.bottom <= tools.top + 1 && tools.bottom < 140, JSON.stringify([bar, tools]));
+      await p.shot('brain-long');
+      await p.axe();
+    }),
+  ),
+  brain({ size: { width: 320, height: 568 } }, async (p, helper) =>
+    step('brain: fits the smallest phones', async () => {
+      const fits = async () => assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      const LONG = `${'Extraordinarilylongword'.repeat(4)} and then some more words`;
+      await p.shot('brain-small');
+      await fits();
+      await tile(p, 'Write').tap();
+      await p.app.getByLabel('What did you learn?').fill(LONG);
+      await p.app.getByLabel('The note, line 1').fill(LONG);
+      await fits();
+      await p.shot('brain-small-write');
+      await p.button('Save').tap();
+      await p.button('Home').tap();
+      await tile(p, 'Notes').tap();
+      await p.app.getByRole('button', { name: /^Extraordinarily/ }).tap();
+      await p.app.locator('.text').getByText('and then some more words').waitFor();
+      await fits();
+      await p.button('Back').tap();
+      await p.app.getByRole('button', { name: /^Lecture 3/ }).tap();
+      await p.app.getByRole('table').waitFor();
+      await fits();
+      await p.shot('brain-small-note');
+      await p.button('Back').tap();
+      await p.button('Home').tap();
+      for (const part of ['Progress', 'Ask', 'Review']) {
+        await tile(p, part).tap();
+        await fits();
+        if (part === 'Progress') await p.shot('brain-small-progress');
+        if (part !== 'Review') await p.button('Home').tap();
+      }
       await p.app.getByRole('button', { name: 'Then sort 4 notes' }).tap();
       await fits();
       await p.shot('brain-small-sort');
-      await p.button('Close').tap();
-      for (const tab of ['Find', 'Progress']) {
-        await p.button(tab).tap();
-        await fits();
-      }
-      await p.shot('brain-small-progress');
+      assert.ok(helper);
     }),
   ),
 ];

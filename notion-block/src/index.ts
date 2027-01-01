@@ -1,5 +1,6 @@
 import { Worker } from '@notionhq/workers';
-import { HELPER } from './helper.js';
+import { help, readRow } from './brain.js';
+import { HELPER, NOTES_HELPER } from './helper.js';
 import { read, savePhoto } from './photo.js';
 
 const worker = new Worker();
@@ -200,10 +201,12 @@ worker.customBlock('day', {
   ],
 });
 
+const notesHelper = NOTES_HELPER || process.env.VITE_BRAIN_HELPER;
+
 worker.customBlock('brain', {
   version: 1,
   name: 'Second Brain',
-  description: 'Write down what you learn, sort it, explain it, and remember it.',
+  description: 'Write notes, read them, remember them, and ask them questions.',
   icon: { type: 'emoji', emoji: '🧠' },
   slashCommand: 'brain',
   path: './blocks/brain',
@@ -252,12 +255,28 @@ worker.customBlock('brain', {
         template: { name: 'Template', type: 'checkbox' },
       },
     },
+    helper: {
+      name: 'Helper',
+      description: 'An empty list the app passes text through. Status needs Waiting, Working, Done and Failed.',
+      properties: {
+        job: { name: 'Job', type: 'title' },
+        note: { name: 'Note', type: 'rich_text' },
+        input: { name: 'Input', type: 'rich_text' },
+        status: { name: 'Status', type: 'select' },
+        result: { name: 'Result', type: 'rich_text' },
+        session: { name: 'Session', type: 'rich_text' },
+        credits: { name: 'Credits', type: 'number' },
+        created: { name: 'Created', type: 'created_time' },
+      },
+    },
   },
   grants: [
     { action: 'page.read', resource: 'data_sources' },
-    { action: 'page.insert', resource: 'data_source:notes' },
+    { action: 'page.insert', resource: ['data_source:notes', 'data_source:helper'] },
     // Archiving a note here only changes its status, so nothing can be deleted.
-    { action: 'page.update', resource: ['data_source:notes', 'data_source:courses'] },
+    { action: 'page.update', resource: ['data_source:notes', 'data_source:courses', 'data_source:helper'] },
+    // Only the notes helper, and only when there is one.
+    ...(notesHelper ? [{ action: 'network.fetch' as const, resource: new URL(notesHelper).origin as `https://${string}` }] : []),
   ],
 });
 
@@ -268,8 +287,25 @@ worker.webhook('photo', {
   execute: async (events, { notion }) => {
     for (const event of events) {
       const sent = read(event.body);
-      if (sent) await savePhoto(notion, sent);
+      if (sent) await savePhoto(notion, sent, undefined, process.env.PHOTO_LIST);
       else console.warn('Ignored something that was not a photo from the journal');
+    }
+  },
+});
+
+/**
+ * Opens, writes and asks for Second Brain. Its connection needs the notes and the Helper list, and may talk to the
+ * agent. Requests only name a row in that list, so the address alone can't read or change a note.
+ */
+worker.webhook('notes', {
+  title: 'Notes for Second Brain',
+  description: 'Opens and saves the text of a note, and passes your questions to the agent.',
+  execute: async (events, { notion }) => {
+    const places = { helper: process.env.HELPER_LIST, notes: process.env.NOTES_LIST, agent: process.env.BRAIN_AGENT };
+    for (const event of events) {
+      const row = readRow(event.body);
+      if (row) await help(notion, row, places);
+      else console.warn('Ignored something that was not a request from Second Brain');
     }
   },
 });

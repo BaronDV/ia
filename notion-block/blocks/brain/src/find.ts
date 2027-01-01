@@ -1,80 +1,94 @@
-/** Find: everything you know about a topic, or anything with these words in it. */
+/** Notes: the newest ones, everything about a topic or from a course, or anything with these words in it. */
 import { h, icon } from '../../today/src/dom';
-import { close, openSheet } from '../../today/src/ui';
-import { render } from './app';
-import { notes, state } from './data';
-import { CONCEPT, LOG, about, search, type Note } from './rules';
-import { changeCard, changeSort, comesBack, counted, from, many, open, startExplain } from './steps';
+import { readNote, render } from './app';
+import { courses, notes, state } from './data';
+import { canHelp } from './helper';
+import { noteRow } from './note';
+import { CONCEPT, DONE, NOW, about, inCourse, recent, search, unsorted, type Note } from './rules';
+import { comesBack, counted, from, many, startSort } from './steps';
+import { startQuiz } from './study';
 
-/** null is the list of topics, and '' the notes without one. */
-let topic: string | null = null;
-export const openTopic = (id: string | null) => void ((topic = id), (input.value = ''));
+const BY = { recent: 'Newest', topics: 'Topics', courses: 'Courses' };
+let by: keyof typeof BY = 'recent';
+/** One topic or course. An empty ID is the notes without a topic. */
+let group: { kind: 'topics' | 'courses'; id: string } | null = null;
+let most = 15;
 
-const go = (to: string | null) => {
-  openTopic(to);
+const go = (kind: 'topics' | 'courses', id: string) => {
+  group = { kind, id };
+  by = kind;
+  input.value = '';
   render();
   window.scrollTo(0, 0);
 };
-
-/* ---------- One note ---------- */
-export const reviewDots = (n: Note) => h('i', { class: `ring r${n.reviews.filter(Boolean).length}` });
-function noteSheet(n: Note) {
-  const card = n.type === CONCEPT;
-  const act = (label: string, run: () => void, leaves = true) => h('button', { type: 'button', onclick: () => (leaves && close(), run()) }, label);
-  const names = state.topics.filter((t) => n.topics.includes(t.id)).map((t) => t.name);
-  openSheet(
-    n.name,
-    null,
-    h('p', { class: 'soft' }, h('span', null, [n.type || 'Not sorted yet', ...names].join(', ')), h('br'), from(n)),
-    n.words && h('p', { class: 'answer pre' }, n.words),
-    n.questions && h('div', null, h('p', { class: 'small soft' }, 'Open questions'), h('p', { class: 'why pre' }, n.questions)),
-    card && h('p', { class: 'soft back' }, reviewDots(n), comesBack(n)),
-    h(
-      'div',
-      { class: 'chips' },
-      act('Open note', () => open(n), false),
-      card && act(n.words ? 'Change the card' : 'Write the answer', () => changeCard(n)),
-      !card && n.type !== LOG && act('Explain it', () => startExplain(n)),
-      n.type !== LOG && act('Change type or topic', () => changeSort(n)),
-    ),
-  );
+export const openTopic = (id: string) => void ((group = { kind: 'topics', id }), (by = 'topics'), (input.value = ''));
+/** Leaves the topic you're in. Says whether there was one to leave. */
+export function showAll(look = false) {
+  const was = !!group;
+  if (!look) group = null;
+  return was;
 }
-const row = (n: Note, small: string) => h('li', null, h('button', { type: 'button', class: 'name', onclick: () => noteSheet(n) }, n.name, h('small', { class: 'soft' }, small)));
-const rows = (all: Note[], small = (n: Note) => `${n.type || 'Not sorted yet'}, ${from(n)}`) => h('ul', null, all.map((n) => row(n, small(n))));
 
-/* ---------- The screens ---------- */
 const input = h('input', { type: 'search', placeholder: 'Search your notes', 'aria-label': 'Search your notes', autocomplete: 'off', enterkeyhint: 'search' });
 input.addEventListener('input', () => render());
+const heading = h('h1', null, 'Notes');
+const tabs = h('nav', { 'aria-label': 'Show notes by' });
 const body = h('div', { class: 'stack' });
-const heading = h('h1', null, 'Find anything');
-const page = h('div', { class: 'page find' }, heading, input, body);
+const page = h('div', { class: 'page find' }, heading, input, tabs, body);
 
-function topics() {
-  const line = (id: string, name: string, all: Note[]) =>
-    h('li', null, h('button', { type: 'button', class: 'name', onclick: () => go(id) }, name, h('small', { class: 'soft' }, counted(all) || 'Nothing yet'), icon('next')));
-  const none = about(notes(), '');
-  return h('ul', null, state.topics.map((t) => line(t.id, t.name, about(notes(), t.id))), none.length > 0 && line('', 'No topic yet', none));
+const small = (n: Note) => `${n.type || 'Not sorted yet'}, ${from(n)}`;
+const rows = (all: Note[], say = small) => h('ul', null, all.map((n) => noteRow(n, say(n))));
+const part = (name: string, ...content: Parameters<typeof h>[2][]) => h('section', { class: 'block' }, h('h2', null, name), ...content);
+
+function newest() {
+  const all = recent(notes());
+  const sort = unsorted(notes()).length;
+  return [
+    sort > 0 && h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => startSort() }, `Sort ${many(sort, 'note')}`)),
+    all.length > 0 ? rows(all.slice(0, most)) : h('p', { class: 'soft' }, 'No notes yet. Write your first one from Home.'),
+    all.length > most && h('div', null, h('button', { type: 'button', class: 'quiet', onclick: () => ((most += 30), render()) }, 'Show more')),
+  ];
 }
-function oneTopic(id: string) {
-  const all = about(notes(), id);
+const line = (kind: 'topics' | 'courses', id: string, name: string, all: Note[], more = '') =>
+  h('li', null, h('button', { type: 'button', class: 'name', onclick: () => go(kind, id) }, name, h('small', { class: 'soft' }, [more, counted(all) || 'Nothing yet'].filter(Boolean).join(', ')), icon('next')));
+function topics() {
+  const none = about(notes(), '');
+  return [h('ul', null, state.topics.map((t) => line('topics', t.id, t.name, about(notes(), t.id))), none.length > 0 && line('topics', '', 'No topic yet', none))];
+}
+function byCourse() {
+  const order = (status: string) => (status === NOW ? 0 : status === DONE ? 1 : 2);
+  const all = courses().map((c) => ({ ...c, notes: inCourse(notes(), c.id) })).filter((c) => c.status === NOW || c.notes.length);
+  return [
+    all.length > 0
+      ? h('ul', null, all.sort((a, b) => order(a.status) - order(b.status)).map((c) => line('courses', c.id, c.name, c.notes, c.status === DONE ? 'Finished' : '')))
+      : h('p', { class: 'soft' }, 'No courses yet. Start one from Progress.'),
+  ];
+}
+function inside({ kind, id }: NonNullable<typeof group>) {
+  const all = kind === 'topics' ? about(notes(), id) : inCourse(notes(), id);
   const ideas = all.filter((n) => n.type === CONCEPT);
   const open = all.filter((n) => n.questions);
   const rest = all.filter((n) => n.type !== CONCEPT);
-  const part = (name: string, content: HTMLElement) => h('section', { class: 'block' }, h('h2', null, name), content);
   return [
-    h('div', null, h('button', { type: 'button', class: 'quiet', onclick: () => go(null) }, 'All topics'), h('h1', null, state.topics.find((t) => t.id === id)?.name ?? 'No topic yet')),
+    canHelp && all.length > 0 && !(kind === 'topics' && !id) && h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => startQuiz(all) }, 'Quiz me on this')),
     ideas.length ? part('Ideas', rows(ideas, comesBack)) : all.length > 0 && h('p', { class: 'soft' }, 'No ideas yet. Open a note below and choose Explain it.'),
-    open.length > 0 && part('Open questions', h('ul', null, open.map((n) => h('li', null, h('button', { type: 'button', class: 'name pre', onclick: () => noteSheet(n) }, n.questions, h('small', { class: 'soft' }, n.name)))))),
+    open.length > 0 && part('Open questions', h('ul', null, open.map((n) => h('li', null, h('button', { type: 'button', class: 'name pre', onclick: () => readNote(n.id) }, n.questions, h('small', { class: 'soft' }, n.name)))))),
     rest.length > 0 && part('Notes', rows(rest)),
-    !all.length && h('p', { class: 'soft' }, 'Nothing here yet. Notes you sort into this topic show up here.'),
-  ].filter((p): p is HTMLElement => !!p);
+    !all.length && h('p', { class: 'soft' }, 'Nothing here yet. Notes you sort into this show up here.'),
+  ];
 }
-export function findScreen() {
+export function notesScreen() {
   const query = input.value.trim();
-  heading.hidden = !query && topic !== null; // the topic's own name takes its place
-  if (query) {
-    const hits = search(notes(), state.topics, query);
-    body.replaceChildren(h('p', { class: 'soft', role: 'status' }, hits.length ? many(hits.length, 'note') : 'Nothing with those words. Try fewer of them.'), ...(hits.length ? [rows(hits.slice(0, 50))] : []));
-  } else body.replaceChildren(...(topic === null ? [topics()] : oneTopic(topic)));
+  const name = group && ((group.kind === 'topics' ? state.topics : courses()).find((t) => t.id === group!.id)?.name ?? 'No topic yet');
+  heading.textContent = (!query && name) || 'Notes';
+  tabs.hidden = !!query || !!group;
+  tabs.replaceChildren(...(Object.keys(BY) as (keyof typeof BY)[]).map((key) => h('button', { type: 'button', 'aria-current': by === key && 'true', onclick: () => ((by = key), render()) }, BY[key])));
+  const hits = query ? search(notes(), state.topics, query) : [];
+  const shown = query
+    ? [h('p', { class: 'soft', role: 'status' }, hits.length ? many(hits.length, 'note') : 'Nothing with those words. Try fewer of them.'), hits.length > 0 && rows(hits.slice(0, 50))]
+    : group
+      ? inside(group)
+      : { recent: newest, topics, courses: byCourse }[by]();
+  body.replaceChildren(...shown.filter((el): el is HTMLElement => !!el));
   return page;
 }
