@@ -31,7 +31,7 @@ type Idea = Extract<Placed, { kind: 'idea' }>;
 /** Short at first. The example, the mistake people make and where it comes from are behind one tap. */
 const showMe = (s: Idea) =>
   (s.more || s.trap || s.source) &&
-  fold(s.more ? 'Show me' : 'More', 'showme', ...draw(s.more ?? []), s.trap && callout('Watch out', s.trap), s.source && h('p', { class: 'small soft' }, 'From: ', h('button', { type: 'button', class: 'link', onclick: () => follow(s.source!.url) }, s.source.name)));
+  fold(s.more ? 'Show me' : 'More', 'showme', ...draw(s.more ?? []), s.trap && callout('Watch out', s.trap), s.source && h('p', { class: 'small soft' }, 'Read more: ', h('button', { type: 'button', class: 'link', onclick: () => follow(s.source!.url) }, s.source.name)));
 const ideaScreen = (above: string, s: Idea, done: Done): Screen => () => {
   const more = showMe(s);
   return { above, heading: [s.name], long: s.name.length > LONG, body: [lead(s.text), ...(more ? [more] : [])], buttons: [main('Got it', () => done(true)), quiet('Not clear yet', () => done(false))] };
