@@ -9,8 +9,17 @@ const MOST = 30;
 const input = h('input', { type: 'search', placeholder: 'A word, an idea or a bit of code', 'aria-label': 'Look up', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
 const count = h('p', { class: 'small soft', role: 'status' });
 const results = h('div');
-const words = () =>
-  h('section', { class: 'block' }, h('h2', null, 'Words'), h('div', { class: 'words' }, book.words.map((w) => h('details', null, h('summary', null, w.name), h('p', null, ...inline(w.text))))));
+/** The words, with a letter above the first one of each. */
+const words = () => {
+  let letter = '';
+  const list = book.words.flatMap((w) => {
+    const first = w.name[0]!.toUpperCase();
+    const entry = h('details', null, h('summary', null, w.name), h('p', null, ...inline(w.text)));
+    if (first === letter) return [entry];
+    return [h('h3', null, (letter = first)), entry];
+  });
+  return h('section', { class: 'block' }, h('h2', null, 'Words'), h('div', { class: 'words' }, list));
+};
 
 /** The part of the text where the word is. */
 function around(f: Found, query: string) {

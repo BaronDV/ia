@@ -74,6 +74,8 @@ li > div.bared { flex: 1; }
 .words summary { color: var(--ink); text-decoration: none; min-height: 52px; font-size: 17px; }
 .words details { border-bottom: 1px solid var(--line); }
 .words p { padding-bottom: 16px; overflow-wrap: anywhere; }
+.words h3 { grid-column: 1 / -1; margin: 28px 0 4px; font-size: 15px; color: var(--soft); }
+.words h3:first-child { margin-top: 0; }
 .find .block h2 { font-size: 22px; }
 
 /* Columns are one under the other until there's room */
