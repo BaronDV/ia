@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calc, goalFor, HABIT, show, TOTAL, weekOf, worth, type Entry, type Resolution } from '../blocks/today/src/calc';
+import { calc, goalFor, HABIT, kept, reviewWeek, show, summary, TOTAL, weekOf, weekResult, worth, type Entry, type Resolution } from '../blocks/today/src/calc';
 import { add, dayOf, diff, monday } from '../blocks/today/src/dates';
 
 process.env.TZ = 'Asia/Manila';
@@ -90,5 +90,36 @@ describe('yearly total', () => {
   });
   it('writes amounts the way people do', () => {
     expect([show(savings, 1500), show(savings, 1500.5), show(books, 1), show(books, 2)]).toEqual(['₱1,500', '₱1,500.50', '1', '2 books']);
+  });
+});
+
+describe('looking back', () => {
+  it('counts only full weeks that are over', () => {
+    expect(kept(workout, on('2027-01-02'), '2027-01-08')).toBe(''); // the first week was a part week
+    expect(kept(workout, on('2027-01-04', '2027-01-06', '2027-01-08'), '2027-01-11')).toBe('1 of 1 full week kept');
+    expect(kept(workout, on('2027-01-04', '2027-01-06', '2027-01-08', '2027-01-12'), '2027-01-18')).toBe('1 of 2 full weeks kept');
+  });
+  it('stops counting weeks at the end date', () => {
+    expect(kept({ ...workout, end: '2027-01-17' }, [], '2027-03-10')).toBe('0 of 2 full weeks kept');
+  });
+  it('reviews this week from Friday, and last week before that', () => {
+    expect(reviewWeek([workout], '2027-03-10')).toBe('2027-03-01'); // Wednesday
+    expect(reviewWeek([workout], '2027-03-12')).toBe('2027-03-08'); // Friday
+    expect(reviewWeek([workout], '2027-03-14')).toBe('2027-03-08'); // Sunday
+    expect(reviewWeek([{ ...workout, start: '2027-03-08' }], '2027-03-09')).toBe('2027-03-08'); // nothing before the start
+  });
+  it('says what a week came to', () => {
+    expect(weekResult(workout, on('2027-01-02'), '2026-12-28', '2027-01-03')).toBe('1 of 1 day');
+    expect(weekResult(savings, [of(500, '2027-03-08')], '2027-03-08', '2027-03-10')).toBe('+₱500');
+    expect(weekResult(savings, [], '2027-03-08', '2027-03-10')).toBe('Nothing added');
+  });
+  it('never gives away a savings amount', () => {
+    const text = summary([savings], () => [of(11500)], '2027-03-08', '2027-03-12', ' ');
+    expect(text).toBe('My week, Mar 8 to Mar 14\nX: 23% of the way');
+  });
+  it('knows when something has slipped', () => {
+    expect(calc(books, [of(2)], '2027-03-10').slipping).toBe(true);
+    expect(calc(workout, [], '2027-03-13').slipping).toBe(true);
+    expect(calc(workout, [], '2027-03-10').slipping).toBe(false);
   });
 });

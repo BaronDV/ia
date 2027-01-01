@@ -14,6 +14,14 @@
     "focus": {
       "name": "Focus for next week",
       "type": "rich_text"
+    },
+    "well": {
+      "name": "What went well",
+      "type": "rich_text"
+    },
+    "blocked": {
+      "name": "What got in the way",
+      "type": "rich_text"
     }
   },
   "rows": [
@@ -23,7 +31,9 @@
       "date": {
         "start": "2027-03-01"
       },
-      "focus": "Pack the gym bag the night before"
+      "focus": "Pack the gym bag the night before",
+      "well": "Two early mornings at the gym",
+      "blocked": "Late nights at work"
     }
   ]
 }

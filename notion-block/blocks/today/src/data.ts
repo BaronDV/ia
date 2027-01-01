@@ -3,15 +3,19 @@ import { NotionDataSource } from '@notionhq/custom-blocks/data-sources';
 import type { DataSourceQueryItem } from '@notionhq/custom-blocks/data-sources';
 import { createPage } from '@notionhq/custom-blocks/pages';
 import type { NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
-import { isReady, type Entry, type Resolution } from './calc';
-import { dayOf } from './dates';
+import { HABIT, isReady, type Entry, type Resolution } from './calc';
+import { add, dayOf, nice } from './dates';
 
-export type Review = { id: string; date: string; focus: string };
+export type Review = { id: string; date: string; focus: string; well: string; blocked: string };
 type Pending = Entry & { seenBy?: number };
 
 export const state = {
+  /** Filled in and ready to track. */
   resolutions: [] as Resolution[],
+  /** Everything with a name, including those that still need a target or dates. */
+  goals: [] as Resolution[],
   reviews: [] as Review[],
+  reviewsLoaded: false,
   loaded: false,
   error: '',
   /** Resolutions with more entries than Notion will send. */
@@ -152,12 +156,12 @@ export function watch(onChange: () => void) {
         if (snapshot.status === 'success') {
           listed = true;
           state.error = '';
-          state.resolutions = snapshot.items
+          state.goals = snapshot.items
             .map((item) => ({
               item,
               r: {
                 id: idOf(item),
-                name: text(item, 'name') || 'Untitled',
+                name: text(item, 'name'),
                 area: text(item, 'area'),
                 type: text(item, 'type'),
                 target: number(item, 'target') ?? 0,
@@ -167,9 +171,10 @@ export function watch(onChange: () => void) {
                 end: date(item, 'end'),
               },
             }))
-            .filter(({ r }) => isReady(r))
+            .filter(({ r }) => r.name)
             .sort((a, b) => (a.item.data.createdTime ?? '').localeCompare(b.item.data.createdTime ?? ''))
             .map(({ r }) => r);
+          state.resolutions = state.goals.filter(isReady);
           const ids = new Set(state.resolutions.map((r) => r.id));
           for (const [id, stop] of stops) if (!ids.has(id)) (stop(), stops.delete(id), rows.delete(id));
           state.resolutions.forEach(watchLog);
@@ -182,15 +187,73 @@ export function watch(onChange: () => void) {
     .subscribe({
       limit: 10,
       onSnapshot(snapshot) {
-        // The app still works without the weekly focus, so a problem here stays quiet.
+        // Today still works without the reviews, so a problem here stays quiet.
         if (snapshot.status !== 'success') return;
-        state.reviews = snapshot.items.map((item) => ({ id: idOf(item), date: date(item, 'date'), focus: text(item, 'focus') }));
+        state.reviewsLoaded = true;
+        state.reviews = snapshot.items.map((item) => ({
+          id: idOf(item),
+          date: date(item, 'date'),
+          focus: text(item, 'focus'),
+          well: text(item, 'well'),
+          blocked: text(item, 'blocked'),
+        }));
         changed();
       },
     });
 }
 
 /* ---------- Saving ---------- */
+const title = (value: string) => ({ type: 'title' as const, title: [{ plainText: value }] });
+const words = (value: string) => ({ type: 'rich_text' as const, richText: value ? [{ plainText: value }] : [] });
+const onDay = (value: string) => ({ type: 'date' as const, date: { start: value } });
+
+/** Adds a row, or changes the one with this ID. Answers with the row's ID. */
+async function put(source: string, id: string | null, properties: NotionPagePropertyWrites) {
+  const parent = NotionDataSource.fromKey(source);
+  try {
+    if (id) {
+      const result = await parent.page(id).updateByKey({ properties });
+      if (result.status === 'error') throw new SaveError(result.error);
+      return id;
+    }
+    const result = await createPage({ parent, properties });
+    if (result.status === 'error') throw new SaveError(result.error);
+    return result.page.target.pageId;
+  } catch (error) {
+    throw error instanceof SaveError ? error : new SaveError({ code: 'create_page_failed', message: String(error) });
+  }
+}
+
+export async function saveGoal(id: string | null, goal: Omit<Resolution, 'id'>) {
+  const unit = goal.type === HABIT ? 'days' : goal.unit;
+  const saved = await put('resolutions', id, {
+    name: title(goal.name),
+    area: { type: 'select', select: { name: goal.area } },
+    type: { type: 'select', select: { name: goal.type } },
+    target: { type: 'number', number: goal.target },
+    unit: words(unit),
+    why: words(goal.why),
+    start: onDay(goal.start),
+    end: onDay(goal.end),
+  });
+  const existing = state.goals.find((r) => r.id === saved);
+  if (existing) Object.assign(existing, goal, { unit });
+  changed();
+}
+
+export async function saveReview(id: string | null, mon: string, review: Pick<Review, 'focus' | 'well' | 'blocked'>) {
+  const saved = await put('reviews', id, {
+    week: title(`Week of ${nice(mon)}`),
+    date: onDay(mon),
+    focus: words(review.focus),
+    well: words(review.well),
+    blocked: words(review.blocked),
+  });
+  state.reviews = [{ id: saved, date: mon, ...review }, ...state.reviews.filter((v) => v.id !== saved)];
+  changed();
+}
+export const reviewOf = (mon: string) => state.reviews.find((v) => v.date >= mon && v.date <= add(mon, 6));
+
 /** Shows the entry straight away, then saves it. Takes it back if the save fails. */
 export async function logEntry(r: Resolution, amount: number | null, day: string): Promise<Entry> {
   const entry: Pending = { id: `new-${Math.random()}`, amount, day };
@@ -200,9 +263,9 @@ export async function logEntry(r: Resolution, amount: number | null, day: string
   changed();
   try {
     const properties: NotionPagePropertyWrites = {
-      entry: { type: 'title', title: [{ plainText: r.name }] },
+      entry: title(r.name),
       resolution: { type: 'relation', relation: [{ id: r.id }] },
-      date: { type: 'date', date: { start: day } },
+      date: onDay(day),
     };
     if (amount !== null) properties.amount = { type: 'number', number: amount };
     const result = await createPage({ parent: logSource(), properties });

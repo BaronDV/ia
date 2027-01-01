@@ -159,3 +159,32 @@ describe('undo', () => {
     expect(ids()).toEqual(['old']);
   });
 });
+
+describe('goals and reviews', () => {
+  const values = { name: 'Read', area: 'Learning', type: 'Yearly total', target: 12, unit: 'books', why: '', start: '2027-01-01', end: '2027-12-31' };
+  const success = { status: 'success', page: { target: { pageId: 'made' } } };
+  it('adds a goal with every column', async () => {
+    const saved = data.saveGoal(null, values);
+    expect(notion.created[0]!.properties).toMatchObject({ name: title('Read'), area: select('Learning'), target: number(12), unit: { richText: [{ plainText: 'books' }] }, why: { richText: [] }, start: date('2027-01-01') });
+    notion.created[0]!.answer(success);
+    await saved;
+  });
+  it('changes the goal it was opened on, and nothing when refused', async () => {
+    const saved = data.saveGoal('w', { ...values, name: 'Run' });
+    expect(notion.updated[0]!.id).toBe('w');
+    notion.updated[0]!.answer({ status: 'error', error: { code: 'permission_denied', message: '' } });
+    await expect(saved).rejects.toThrow(/edit access/);
+    expect(data.state.goals[0]!.name).toBe('Work out');
+  });
+  it('a second save changes the same review', async () => {
+    const first = data.saveReview(null, '2027-03-01', { focus: 'a', well: '', blocked: '' });
+    notion.created[0]!.answer(success);
+    await first;
+    expect(data.reviewOf('2027-03-01')).toMatchObject({ id: 'made', focus: 'a' });
+    const second = data.saveReview(data.reviewOf('2027-03-01')!.id, '2027-03-01', { focus: 'b', well: '', blocked: '' });
+    notion.updated[0]!.answer({ status: 'success' });
+    await second;
+    expect(notion.created).toHaveLength(1);
+    expect(data.state.reviews).toHaveLength(1);
+  });
+});

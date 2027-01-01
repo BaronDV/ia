@@ -65,10 +65,13 @@ export function calc(r: Resolution, entries: Entry[], today: string) {
   const sign = isMoney(r) ? r.unit : '';
 
   const open = today >= r.start && today <= r.end;
+  /** Off track, which is when a reminder of the reason helps most. */
+  let slipping = false;
   let status: string;
   if (today < r.start) status = `Starts ${nice(r.start)}`;
   else if (today > r.end) status = 'Finished';
   else if (isHabit(r)) {
+    slipping = left > chances;
     status =
       left === 0
         ? 'Week done'
@@ -78,10 +81,14 @@ export function calc(r: Resolution, entries: Entry[], today: string) {
   } else if (soFar >= r.target) status = 'Goal reached';
   else if (gap >= 1) status = `${sign}${num(Math.floor(gap))} ahead`;
   else if (gap >= (-r.target * 7) / days) status = 'On pace';
-  else status = `Behind. ${sign}${num(weekly)} a week gets you there`;
+  else {
+    slipping = true;
+    status = `Behind. ${sign}${num(weekly)} a week gets you there`;
+  }
 
   return {
     status,
+    slipping,
     open,
     loggedToday,
     goal,
@@ -90,4 +97,42 @@ export function calc(r: Resolution, entries: Entry[], today: string) {
     pace: (passed / days) * 100,
     percent: Math.max(0, Math.min(100, (soFar / r.target) * 100)),
   };
+}
+
+/** How many full weeks met the goal so far, in words. */
+export function kept(r: Resolution, entries: Entry[], today: string) {
+  const first = monday(r.start) === r.start ? r.start : add(monday(r.start), 7);
+  let total = 0;
+  let good = 0;
+  for (let mon = first; mon < monday(today) && mon <= r.end; mon = add(mon, 7)) {
+    total++;
+    if (weekOf(r, entries, mon, today).days >= r.target) good++;
+  }
+  return total ? `${good} of ${total} full ${total === 1 ? 'week' : 'weeks'} kept` : '';
+}
+
+/** The Monday a review is about: this week from Friday on, otherwise last week. */
+export function reviewWeek(resolutions: Resolution[], today: string) {
+  const mon = monday(today);
+  const last = add(mon, -7);
+  const first = resolutions.map((r) => r.start).sort()[0];
+  return diff(today, mon) >= 4 || (first && add(last, 6) < first) ? mon : last;
+}
+
+/** What one week came to, for a row in the review. */
+export function weekResult(r: Resolution, entries: Entry[], mon: string, today: string) {
+  const week = weekOf(r, entries, mon, today);
+  if (isHabit(r)) return `${week.days} of ${goalFor(r, mon)} ${goalFor(r, mon) === 1 ? 'day' : 'days'}`;
+  return week.sum ? `+${show(r, week.sum)}` : 'Nothing added';
+}
+
+/** A short message to send a friend. Savings are a percentage, never an amount. */
+export function summary(resolutions: Resolution[], entriesOf: (id: string) => Entry[], mon: string, today: string, focus: string) {
+  const lines = resolutions.map((r) => {
+    const entries = entriesOf(r.id);
+    if (isHabit(r)) return `${r.name}: ${weekResult(r, entries, mon, today)}`;
+    const { soFar, percent } = calc(r, entries, today);
+    return `${r.name}: ${isMoney(r) ? `${Math.floor(percent)}% of the way` : `${num(soFar)} of ${show(r, r.target)}`}`;
+  });
+  return [`My week, ${nice(mon)} to ${nice(add(mon, 6))}`, ...lines, ...(focus.trim() ? [`Next week: ${focus.trim()}`] : [])].join('\n');
 }

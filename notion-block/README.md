@@ -1,9 +1,9 @@
 # Today: a resolutions app inside Notion
 
 A [Notion custom block](https://developers.notion.com/custom-blocks/overview) for keeping New Year's
-resolutions. Each resolution is a coloured band that fills up as you log it, with one large button
-to log today. It reads and writes three databases in your own Notion workspace, and runs inside
-Notion. Custom blocks are in beta and need a Business or Enterprise plan.
+resolutions: log today in one tap, see the week and the year as dots, and look back on Sundays. It
+reads and writes three databases in your own Notion workspace, and runs inside Notion. Custom blocks
+are in beta and need a Business or Enterprise plan.
 
 It shares this repository with On Pace but uses none of its code.
 
@@ -11,9 +11,9 @@ It shares this repository with On Pace but uses none of its code.
 
 | Database | What the block does |
 |---|---|
-| Resolutions | Reads the goals |
-| Log | Reads entries and adds new ones. Undo unlinks the entry and archives it |
-| Weekly reviews | Reads the focus for the week |
+| Resolutions | Reads, adds and edits goals |
+| Log | Reads and adds entries. Undo and Remove unlink an entry and archive it |
+| Weekly reviews | Reads, adds and edits reviews |
 
 `src/index.ts` declares the columns it expects and the access it asks for. The sums are in
 `blocks/today/src/calc.ts` and follow the same rules as the formulas in the databases.

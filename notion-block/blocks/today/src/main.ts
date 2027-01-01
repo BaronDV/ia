@@ -1,4 +1,4 @@
-import '@fontsource-variable/gabarito';
+import '@fontsource-variable/hanken-grotesk';
 import './style.css';
 import { initCustomBlock } from '@notionhq/custom-blocks';
 import { getTheme, subscribeToTheme } from '@notionhq/custom-blocks/preferences';

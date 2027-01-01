@@ -44,14 +44,16 @@ worker.customBlock('today', {
         week: { name: 'Week', type: 'title' },
         date: { name: 'Date', type: 'date' },
         focus: { name: 'Focus for next week', type: 'rich_text' },
+        well: { name: 'What went well', type: 'rich_text' },
+        blocked: { name: 'What got in the way', type: 'rich_text' },
       },
     },
   },
   grants: [
     { action: 'page.read', resource: ['data_source:resolutions', 'data_source:log', 'data_source:reviews'] },
-    { action: 'page.insert', resource: 'data_source:log' },
-    // Undo unlinks the entry and archives it.
-    { action: 'page.update', resource: 'data_source:log' },
+    { action: 'page.insert', resource: ['data_source:resolutions', 'data_source:log', 'data_source:reviews'] },
+    { action: 'page.update', resource: ['data_source:resolutions', 'data_source:log', 'data_source:reviews'] },
+    // Undo unlinks the entry and archives it. Nothing else is ever archived.
     { action: 'page.archive', resource: 'data_source:log' },
   ],
 });

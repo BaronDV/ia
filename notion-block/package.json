@@ -15,7 +15,7 @@
     "test:e2e": "node e2e/run.mjs"
   },
   "devDependencies": {
-    "@fontsource-variable/gabarito": "^6.0.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.2",
     "@notionhq/custom-blocks": "^0.10.3",
     "@notionhq/custom-blocks-dev-shell": "^0.8.0",
     "@types/node": "^26.6.12",

@@ -14,12 +14,14 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props |
   return el;
 }
 
-export function tick() {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const attributes = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '3.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
-  for (const [key, value] of Object.entries(attributes)) svg.setAttribute(key, value);
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
-  svg.append(path);
+const SHAPES = { tick: 'M5.5 12.5l4.2 4.2L18.5 8', plus: 'M12 5.5v13M5.5 12h13' };
+export function icon(name: keyof typeof SHAPES) {
+  const make = (tag: string, attributes: Record<string, string>) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, value);
+    return el;
+  };
+  const svg = make('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  svg.append(make('path', { d: SHAPES[name] }));
   return svg;
 }
