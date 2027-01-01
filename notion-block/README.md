@@ -27,6 +27,9 @@ with practice buttons. Its last button opens your home page, which is the only p
 Connect that page with `ntn api v1/custom_block_definitions/<definition id> -X PATCH` and
 `{"pages": [{"key": "home", "page_id": "<page id>"}]}`, or the guide just says where to go.
 
+It plays as you scroll: `src/film.ts` in its folder holds each scene still and the styles move it. For
+people who ask for less motion, it's an ordinary page.
+
 To put your names and a dot for each month together on its cover, add `blocks/guide/personal.json`,
 which git ignores:
 

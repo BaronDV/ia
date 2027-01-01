@@ -40,13 +40,13 @@ const NAMES = { guide: 'Start here', dates: 'Our dates' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
-async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today', noPhotos = false, late = '' } = {}) {
+async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today', noPhotos = false, late = '', motion = false } = {}) {
   const { defaultBrowserType, ...iphone } = devices['iPhone 14'];
   const context = await browser.newContext({
     ...iphone,
     timezoneId: 'Asia/Manila',
     colorScheme: dark ? 'dark' : 'light',
-    reducedMotion: 'reduce',
+    reducedMotion: motion ? 'no-preference' : 'reduce',
     ...(size && { viewport: size }),
   });
   const page = await context.newPage();
@@ -532,11 +532,49 @@ const visits = [
       });
     }),
   ),
-  visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00' }, async (p) => {
+  visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00', motion: true }, async (p) => {
     await step('the guide opens', async () => {
       assert.equal(await p.app.locator('h1').innerText(), 'Our 2027');
       assert.deepEqual(await p.app.locator('h2').allInnerTexts(), ['Two apps and one list', 'First, plan the year', 'Tap + when you’ve done it', 'Look back on Sundays', 'Change anything, anytime', 'Good to know']);
       await p.axe();
+    });
+    /** Scrolls until this much of a scene has played. */
+    const play = async (name, part) => {
+      await p.frame().evaluate(([name, part]) => {
+        const scene = document.querySelector(`[data-scene="${name}"]`);
+        scrollTo(0, scene.getBoundingClientRect().top + scrollY + (scene.offsetHeight - innerHeight) * part);
+      }, [name, part]);
+      await p.frame().waitForFunction(([name, part]) => Math.abs(document.querySelector(`[data-scene="${name}"]`).style.getPropertyValue('--p') - part) < 0.01, [name, part]);
+      await p.frame().waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition));
+    };
+    await step('the guide plays as you scroll', async () => {
+      await p.app.locator('#root.film').waitFor();
+      // Only a copy with the day they got together has months to count.
+      if (await p.app.locator('.count').count()) {
+        const number = () => p.app.locator('.tally b').innerText();
+        await play('opening', 0.24);
+        assert.equal(await number(), '1');
+        await play('opening', 0.5);
+        assert.ok(Number(await number()) > 1);
+        await play('opening', 1);
+        assert.match(await p.app.locator('.total').textContent(), new RegExp(`^${await number()} |together$`));
+        assert.equal(await p.app.locator('.months .off').count(), 0);
+        await p.shot('guide-count');
+        await p.axe();
+      }
+      const step = async () => (await p.app.locator('.steps li:not(.past, .next) h3').allInnerTexts()).join();
+      const seen = [];
+      for (const part of [0, 0.3, 0.5, 0.7, 1]) seen.push((await play('steps', part), await step()));
+      assert.deepEqual(seen, ['Open Our 2027 on both phones', 'Answer one question at a time', 'Add two or three resolutions', 'Add to your Together list', 'Tap Start the year']);
+      await p.axe();
+      await play('steps', 0.1); // and back again
+      assert.equal(await step(), 'Open Our 2027 on both phones');
+      // Everything that fades in has done so by the time you reach the end.
+      const end = await p.frame().evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0; y < end; y += 400) await p.frame().evaluate((y) => new Promise((done) => (scrollTo(0, y), requestAnimationFrame(() => requestAnimationFrame(done)))), y);
+      await p.frame().waitForFunction(() => !document.querySelector('.rise:not(.in)'));
+      await play('ending', 1);
+      assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     });
     await step('the guide lets you practise and undo', async () => {
       const text = () => p.app.locator('.try').innerText();
@@ -568,13 +606,31 @@ const visits = [
     });
     await step('nothing went wrong in the guide', async () => assert.deepEqual(p.errors, []));
   }),
+  visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00' }, async (p) =>
+    step('the guide keeps still for people who ask for less motion', async () => {
+      await p.button('Open Our 2027').waitFor();
+      assert.equal(await p.app.locator('.film').count(), 0);
+      assert.deepEqual(await p.app.locator('.steps h3').evaluateAll((all) => all.map((el) => el.checkVisibility({ opacityProperty: true }))), Array(5).fill(true));
+      assert.ok((await p.frame().evaluate(() => document.documentElement.scrollHeight / innerHeight)) < 9);
+      await p.shot('guide-still');
+      await p.axe();
+    }),
+  ),
+  visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00', motion: true }, async (p) =>
+    step('the guide keeps still where Notion shows all of it at once', async () => {
+      await p.app.locator('#root.film').waitFor();
+      await p.page.addStyleTag({ content: 'iframe[title="Custom block"]{height:20000px!important;bottom:auto!important}' });
+      await p.app.locator('#root:not(.film)').waitFor();
+      assert.ok((await p.app.locator('#root > *').last().evaluate((el) => el.getBoundingClientRect().bottom)) < 9000);
+    }),
+  ),
   visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00', url: fresh.shellUrl }, async (p) =>
     step('the guide says where home is when no page is connected', async () => {
       assert.equal(await p.app.locator('footer').innerText(), 'Ready? Go back to Our 2027 and tap your name.');
       assert.equal(await p.app.locator('footer button').count(), 0);
     }),
   ),
-  visit({ block: 'guide', dark: true, size: { width: 320, height: 568 } }, async (p) =>
+  visit({ block: 'guide', dark: true, size: { width: 320, height: 568 }, motion: true }, async (p) =>
     step('the guide fits a small phone in the dark', async () => {
       await p.app.locator('footer button').scrollIntoViewIfNeeded();
       await p.shot('guide-home-dark');

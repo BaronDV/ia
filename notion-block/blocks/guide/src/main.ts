@@ -6,13 +6,16 @@ import { initCustomBlock } from '@notionhq/custom-blocks';
 import { openPage } from '@notionhq/custom-blocks/navigation';
 import { NotionPage } from '@notionhq/custom-blocks/pages';
 import { getTheme, subscribeToTheme } from '@notionhq/custom-blocks/preferences';
-import { guide, homeButton, type People } from './guide';
+import { film } from './film';
+import { counting, guide, homeButton, stepping, type People } from './guide';
 
 // Optional and never committed: {"names": ["A", "B"], "since": "2020-01-31"}
 const personal = Object.values(import.meta.glob<People>('../personal.json', { eager: true, import: 'default' }))[0];
 
 // Everything here is fixed text, so it can show before Notion answers.
-document.getElementById('root')!.append(...guide(personal ?? {}));
+const root = document.getElementById('root')!;
+root.append(...guide(personal ?? {}));
+film(root, { steps: stepping(), ...(document.querySelector('.count') && { opening: counting(personal!.since!) }) });
 try {
   await initCustomBlock();
   const theme = (value: string) => (document.documentElement.dataset.theme = value);
