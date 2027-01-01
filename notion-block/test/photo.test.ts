@@ -56,6 +56,17 @@ describe('the photo helper', () => {
     await expect(savePhoto(notion, sent('new.jpg'), no)).rejects.toThrow('nothing was changed');
     expect(notion.pages.update).not.toHaveBeenCalled();
   });
+  it('waits for a date saved a moment ago', async () => {
+    const { retrieve } = notion.pages;
+    let missing = 2;
+    notion.pages.retrieve = async () => {
+      if (missing-- > 0) throw Object.assign(new Error('not yet'), { code: 'object_not_found' });
+      return retrieve();
+    };
+    await savePhoto(notion, sent('new.jpg'), no);
+    notion.pages.retrieve = retrieve;
+    expect(names()).toEqual(['old.jpg', 'web', 'new.jpg']);
+  });
   it('refuses a page without that column', async () => {
     await expect(savePhoto(notion, { ...sent('new.jpg'), column: 'Name' }, no)).rejects.toThrow('no photo column');
   });

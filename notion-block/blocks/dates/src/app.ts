@@ -3,7 +3,7 @@ import { add, nice, today } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { byId, close, field, message, open, openSheet, removeButton, sheet, toast, valid } from '../../today/src/ui';
 import { archiveDate, freshPhotos, openInNotion, pathOf, sameAs, saveDate, state, watch, type Outing, type Photo } from './data';
-import { canUpload, onUploads, retry, upload, waitingFor } from './uploads';
+import { canUpload, onUploads, prepareAll, retry, upload, waitingFor, type Ready } from './uploads';
 
 let root: HTMLElement;
 let since = '';
@@ -53,17 +53,27 @@ function openViewer(o: Outing, start: number) {
 let shown = '';
 const whole = (day: string) => nice(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
-/** One button for every date, and never rebuilt, because the phone's photo picker reports back to it. */
-const picker = h('input', { type: 'file', accept: 'image/*', multiple: true, onchange: () => void picked() });
-const choose = h('label', { class: 'pill choose' }, 'Add photos', picker);
-async function picked() {
-  const o = state.dates.find((d) => d.id === open.detail);
-  const files = [...(picker.files ?? [])];
-  picker.value = '';
-  if (!o || !files.length) return;
-  const unreadable = await upload(o.id, o.day, files);
-  if (unreadable) toast(`${unreadable === 1 ? "One of those isn't a photo" : `${unreadable} of those aren't photos`} this can open`);
+/** Opens the phone's photos. `start` says what to do with each photo picked this time. */
+function photoButton(start: () => ((photo: Ready) => void) | null) {
+  let busy = Promise.resolve();
+  const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
+  input.addEventListener('change', () => {
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    const each = start();
+    if (!each || !files.length) return;
+    busy = busy.then(async () => {
+      const unreadable = await prepareAll(files, each);
+      if (unreadable) toast(`${unreadable === 1 ? "One of those isn't a photo" : `${unreadable} of those aren't photos`} this can open`);
+    });
+  });
+  return { input, el: h('label', { class: 'pill choose' }, 'Add photos', input), done: () => busy };
 }
+/** One button for every open date, and never rebuilt, because the phone's photo picker reports back to it. */
+const choose = photoButton(() => {
+  const o = state.dates.find((d) => d.id === open.detail);
+  return o ? (photo) => upload(o.id, o.day, photo) : null;
+});
 function adder(o: Outing) {
   const inNotion = (label: string, look: string) => h('button', { type: 'button', class: look, onclick: () => attempt(openInNotion(o.id)) }, label);
   if (!canUpload)
@@ -74,7 +84,7 @@ function adder(o: Outing) {
   return h(
     'div',
     { class: 'adder' },
-    choose,
+    choose.el,
     h('p', { class: 'soft small', role: 'status' }, going > 0 && `Saving ${plural(going, 'photo')}. Keep this open until ${going === 1 ? "it's" : "they're"} done.`),
     stuck > 0 &&
       h('div', { class: 'stuck' }, h('p', null, `${plural(stuck, 'photo')} didn't save.`), h('button', { type: 'button', class: 'pill', onclick: () => retry(o.id) }, 'Try again'), inNotion('Add in Notion instead', 'quiet')),
@@ -114,11 +124,34 @@ function openDate(id: string) {
 }
 
 /* ---------- Adding and editing ---------- */
+/** Photos picked before the date is saved. */
+function picks() {
+  const ready: Ready[] = [];
+  const row = h('div', { class: 'photos' });
+  const count = h('p', { class: 'unseen', role: 'status' });
+  const draw = () => {
+    row.replaceChildren(
+      ...ready.map((photo, i) =>
+        h(
+          'button',
+          { type: 'button', 'aria-label': `Remove photo ${i + 1} of ${ready.length}`, onclick: () => (ready.splice(i, 1), draw(), button.input.focus({ preventScroll: true })) },
+          h('img', { src: photo.look, alt: '' }),
+          h('span', { class: 'remove' }, icon('plus')),
+        ),
+      ),
+    );
+    count.textContent = ready.length ? `${plural(ready.length, 'photo')} chosen` : '';
+  };
+  const button = photoButton(() => (photo) => (ready.push(photo), draw()));
+  return { ready, done: button.done, el: h('div', { class: 'adder' }, row, button.el, count) };
+}
+
 function edit(before: Outing | null, focus?: Who) {
   const name = h('input', { id: 'date-name', required: true, maxlength: 120, value: before?.name, placeholder: 'Pizza by the river', autocomplete: 'off' });
   const day = h('input', { id: 'date-day', type: 'date', required: true, value: before ? before.day : today() });
   const place = h('input', { id: 'date-place', maxlength: 200, value: before?.place, autocomplete: 'off' });
   const notes = { first: h('textarea', { id: 'date-first', rows: 2, maxlength: 2000 }, before?.first), second: h('textarea', { id: 'date-second', rows: 2, maxlength: 2000 }, before?.second) };
+  const photos = before || !canUpload ? null : picks();
   openSheet(
     before ? 'Edit this date' : 'New date',
     {
@@ -126,16 +159,19 @@ function edit(before: Outing | null, focus?: Who) {
       async run() {
         name.setCustomValidity(name.value.trim() ? '' : 'Write what you did.');
         if (!valid(name, day)) return;
+        await photos?.done();
         const id = await saveDate(before, { name: name.value.trim(), day: day.value, place: place.value.trim(), first: notes.first.value.trim(), second: notes.second.value.trim() });
         year = day.value.slice(0, 4);
         render();
+        for (const photo of photos?.ready ?? []) upload(id, day.value, photo);
         openDate(id);
         sheet().scrollTop = 0;
-        if (!before) toast('Saved');
+        if (!before && !photos?.ready.length) toast('Saved');
       },
     },
     field('What you did', name),
     h('div', { class: 'two' }, field('Day', day), field('Where', place)),
+    photos?.el,
     WHO.filter((who) => state.labels[who]).map((who) => h('div', { class: `write ${who}` }, field(state.labels[who], notes[who]))),
     before &&
       removeButton('Remove this date', 'Tap again to remove it', async () => {

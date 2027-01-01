@@ -54,7 +54,10 @@ export function openSheet(name: string, action: Action | null, ...content: Param
     h('div', { class: 'body' }, h('h2', { id: 'sheet-title' }, name), problem, ...content),
   );
   sheet().setAttribute('aria-labelledby', 'sheet-title');
-  if (!sheet().open) sheet().showModal();
+  if (!sheet().open) {
+    sheet().showModal();
+    sheet().focus({ preventScroll: true }); // the sheet itself, so its first button isn't ringed
+  }
   sheet().scrollTop = top;
   return act as HTMLButtonElement | null;
 }

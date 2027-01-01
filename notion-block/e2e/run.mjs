@@ -729,10 +729,30 @@ const visits = [
       assert.equal(await p.app.locator('.stuck').count(), 0);
       assert.equal(sent.length, 3);
     });
+    await step('dates: a new date can start with photos', async () => {
+      await p.button('Close').tap();
+      await p.button('Add a date').tap();
+      assert.equal(await p.frame().evaluate(() => document.activeElement.id), 'sheet'); // no ring around Cancel
+      await p.app.getByLabel('What you did').fill('Night market');
+      await choose(png('d.png', 500, 500), png('e.png', 600, 400), png('f.png', 400, 600));
+      await p.button('Remove photo 3 of 3').waitFor();
+      await p.shot('dates-new-photos');
+      await p.axe();
+      await p.button('Remove photo 2 of 3').tap();
+      await p.button('Remove photo 2 of 2').waitFor();
+      assert.equal(sent.length, 3); // nothing leaves before Save
+      await p.button('Save').tap();
+      await p.app.locator('#sheet-title', { hasText: 'Night market' }).waitFor();
+      await p.app.getByText('Saving 2 photos.', { exact: false }).waitFor();
+      await photos().nth(1).waitFor({ timeout: 15000 });
+      assert.equal(sent.length, 5);
+      assert.equal(sent[3].page, sent[4].page);
+      assert.match(sent[3].name, /^2027-03-10 /);
+    });
     await step('dates: says so when a file is not a photo', async () => {
       await choose({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
       await p.app.getByText("One of those isn't a photo this can open").waitFor();
-      assert.equal(sent.length, 3);
+      assert.equal(sent.length, 5);
       assert.deepEqual(p.errors, []);
     });
   }),

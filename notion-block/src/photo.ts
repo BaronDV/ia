@@ -4,6 +4,7 @@ import type { Client } from '@notionhq/client';
 /** One photo, as the block sends it. `column` is the photo column's name in Notion. */
 export type Sent = { page: string; column: string; name: string; data: string };
 type Api = Pick<Client, 'pages' | 'fileUploads'>;
+type Wait = (ms: number) => Promise<unknown>;
 type Keep = { type: 'file'; name: string; file: { url: string; expiry_time?: string } } | { type: 'external'; name: string; external: { url: string } };
 
 const UUID = /^[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}$/i;
@@ -18,8 +19,19 @@ export function read(body: unknown): Sent | null {
   return { page, column, name, data };
 }
 
-async function photosOn(notion: Api, { page, column }: Sent) {
-  const found = await notion.pages.retrieve({ page_id: page });
+/** A date saved a moment ago can take a few seconds to open. */
+async function opened(notion: Api, page: string, wait: Wait) {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await notion.pages.retrieve({ page_id: page });
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'object_not_found' || tries === 3) throw error;
+      await wait(2000);
+    }
+  }
+}
+async function photosOn(notion: Api, { page, column }: Sent, wait: Wait) {
+  const found = await opened(notion, page, wait);
   const property = 'properties' in found ? found.properties[column] : undefined;
   if (property?.type !== 'files') throw new Error('That page has no photo column with this name');
   return property.files;
@@ -29,10 +41,10 @@ async function photosOn(notion: Api, { page, column }: Sent) {
  * Adds the photo after the ones already there. Notion replaces the whole list on every change, so this looks
  * again afterwards, in case someone else added a photo at the same moment.
  */
-export async function savePhoto(notion: Api, sent: Sent, wait = (ms: number) => new Promise((done) => setTimeout(done, ms))) {
+export async function savePhoto(notion: Api, sent: Sent, wait: Wait = (ms) => new Promise((done) => setTimeout(done, ms))) {
   let upload: string | undefined;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const files = await photosOn(notion, sent);
+    const files = await photosOn(notion, sent, wait);
     if (files.some((f) => f.name === sent.name)) return;
     if (!upload) {
       const made = await notion.fileUploads.create({ mode: 'single_part', filename: sent.name, content_type: 'image/jpeg' });
@@ -50,5 +62,5 @@ export async function savePhoto(notion: Api, sent: Sent, wait = (ms: number) => 
     await notion.pages.update({ page_id: sent.page, properties: { [sent.column]: { type: 'files', files: [...kept, { type: 'file_upload', name: sent.name, file_upload: { id: upload } }] } } });
     await wait(400 + Math.random() * 800);
   }
-  if (!(await photosOn(notion, sent)).some((f) => f.name === sent.name)) throw new Error('The photo did not stay on the page');
+  if (!(await photosOn(notion, sent, wait)).some((f) => f.name === sent.name)) throw new Error('The photo did not stay on the page');
 }

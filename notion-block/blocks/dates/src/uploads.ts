@@ -5,8 +5,9 @@ import { arrived, photoColumn } from './data';
 const address: string = HELPER || import.meta.env.VITE_PHOTO_HELPER || '';
 export const canUpload = address !== '';
 
-/** `look` is a small copy to show until Notion has the real one. */
-export type Waiting = { id: string; name: string; look: string; data: string; failed: boolean };
+/** A photo ready to send. `look` is a small copy to show until Notion has the real one. */
+export type Ready = { look: string; data: string };
+export type Waiting = Ready & { id: string; name: string; failed: boolean };
 export const waiting: Waiting[] = [];
 export const waitingFor = (id: string) => waiting.filter((w) => w.id === id);
 
@@ -27,7 +28,7 @@ function draw(image: ImageBitmap, longest: number, quality: number) {
   ink.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', quality);
 }
-async function prepare(file: Blob) {
+async function prepare(file: Blob): Promise<Ready> {
   const image = await createImageBitmap(file);
   try {
     for (const [longest, quality] of SIZES) {
@@ -77,21 +78,24 @@ async function work() {
   busy = false;
 }
 
-/** Returns how many of the files weren't photos it could open. */
-export async function upload(id: string, day: string, files: File[]) {
+/** Opens each file in turn. Returns how many weren't photos it could open. */
+export async function prepareAll(files: File[], each: (photo: Ready) => void) {
   let unreadable = 0;
   for (const file of files) {
     try {
-      const code = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, '0')).join('');
-      waiting.push({ id, name: `${day || 'photo'} ${code}.jpg`, failed: false, ...(await prepare(file)) });
-      changed();
-      void work();
+      each(await prepare(file));
     } catch (error) {
       console.warn(error);
       unreadable++;
     }
   }
   return unreadable;
+}
+export function upload(id: string, day: string, photo: Ready) {
+  const code = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, '0')).join('');
+  waiting.push({ id, name: `${day || 'photo'} ${code}.jpg`, failed: false, ...photo });
+  changed();
+  void work();
 }
 export function retry(id: string) {
   for (const w of waitingFor(id)) w.failed = false;
