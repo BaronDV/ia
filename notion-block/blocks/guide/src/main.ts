@@ -1,5 +1,6 @@
 import '@fontsource-variable/hanken-grotesk';
 import '../../today/src/style.css';
+import './pair.css';
 import './style.css';
 import { initCustomBlock } from '@notionhq/custom-blocks';
 import { getTheme, subscribeToTheme } from '@notionhq/custom-blocks/preferences';

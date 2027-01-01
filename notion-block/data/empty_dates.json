@@ -1,0 +1,32 @@
+{
+  "type": "worker",
+  "name": "Our dates",
+  "icon": "📷",
+  "schema": {
+    "name": {
+      "name": "What we did",
+      "type": "title"
+    },
+    "day": {
+      "name": "Day",
+      "type": "date"
+    },
+    "place": {
+      "name": "Where",
+      "type": "rich_text"
+    },
+    "photos": {
+      "name": "Photos",
+      "type": "files"
+    },
+    "first": {
+      "name": "Sam's note",
+      "type": "rich_text"
+    },
+    "second": {
+      "name": "Alex's note",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

@@ -33,6 +33,23 @@ each month together on its cover, add `blocks/guide/personal.json`, which git ig
 `ntn` skips ignored files too, so publish from a copy of this folder where that line is taken out of
 `.gitignore`. Then run `ntn workers customblocks make --key guide`.
 
+## Our dates
+
+A third block, `dates`, is a journal two people keep of their dates: a timeline with photos, and a
+note from each of them in their own colour. It needs one database:
+
+| Column | Type |
+|---|---|
+| What we did | Title |
+| Day | Date |
+| Where | Text |
+| Photos | Files & media |
+| First note, Second note | Text. Name them after yourselves, and the app shows those names |
+
+A block can show photos but can't upload them, so **Add photos** opens the date's own page in Notion.
+Videos and other files stay in Notion and aren't shown. With `blocks/guide/personal.json`, dates that
+fall on the day of the month you got together say how long it has been.
+
 ## Work on it
 
 ```sh

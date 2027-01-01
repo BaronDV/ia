@@ -1,0 +1,115 @@
+{
+  "type": "worker",
+  "name": "Our dates",
+  "icon": "📷",
+  "schema": {
+    "name": {
+      "name": "What we did",
+      "type": "title"
+    },
+    "day": {
+      "name": "Day",
+      "type": "date"
+    },
+    "place": {
+      "name": "Where",
+      "type": "rich_text"
+    },
+    "photos": {
+      "name": "Photos",
+      "type": "files"
+    },
+    "first": {
+      "name": "Sam's note",
+      "type": "rich_text"
+    },
+    "second": {
+      "name": "Alex's note",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000e1",
+      "name": "Sunset by the bay",
+      "day": {
+        "start": "2027-03-06"
+      },
+      "place": "Manila Bay",
+      "photos": [
+        {
+          "type": "external",
+          "name": "sunset.jpg",
+          "external": {
+            "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/sample/sunset.jpg"
+          }
+        },
+        {
+          "type": "external",
+          "name": "boats.jpg",
+          "external": {
+            "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/sample/boats.jpg"
+          }
+        }
+      ],
+      "first": "We missed the bus and walked the whole way. Best part of the day.",
+      "second": "You said the sky looked like a peach."
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000e2",
+      "name": "Pizza night",
+      "day": {
+        "start": "2027-02-14"
+      },
+      "place": "Poblacion",
+      "photos": [
+        {
+          "type": "external",
+          "name": "pizza.jpg",
+          "external": {
+            "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/sample/pizza.jpg"
+          }
+        }
+      ],
+      "second": "Four cheeses. No regrets."
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000e3",
+      "name": "Up the hill before sunrise",
+      "day": {
+        "start": "2027-01-23"
+      },
+      "place": "Tanay",
+      "photos": [
+        {
+          "type": "external",
+          "name": "hills.jpg",
+          "external": {
+            "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/sample/hills.jpg"
+          }
+        },
+        {
+          "type": "external",
+          "name": "wind.mov",
+          "external": {
+            "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/sample/wind.mov"
+          }
+        },
+        {
+          "type": "unavailable",
+          "name": "lost.jpg"
+        }
+      ],
+      "first": "Cold hands, good coffee."
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000e4",
+      "name": "Planning our year",
+      "day": {
+        "start": "2027-01-02"
+      },
+      "place": "",
+      "photos": []
+    }
+  ]
+}

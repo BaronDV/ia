@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { PHOTOS } from './photos.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -29,11 +30,12 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell();
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json');
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json');
+const NAMES = { guide: 'Start here', dates: 'Our dates' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
-async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today' } = {}) {
+async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, url = ready.shellUrl, block = 'today', noPhotos = false } = {}) {
   const { defaultBrowserType, ...iphone } = devices['iPhone 14'];
   const context = await browser.newContext({
     ...iphone,
@@ -48,11 +50,17 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.clock.install({ time: new Date(now) });
+  const broken = new Set();
+  await page.route('https://prod-files-secure.s3.us-west-2.amazonaws.com/**', (route) => {
+    const body = PHOTOS[route.request().url().match(/sample\/(\w+)\./)?.[1]];
+    return body && !broken.has('all') ? route.fulfill({ contentType: 'image/svg+xml', body }) : route.abort();
+  });
+  if (noPhotos) broken.add('all');
   await page.goto(url);
-  if (block === 'guide') {
-    // The shell opens the first block. The other one is in its picker.
+  if (NAMES[block]) {
+    // The shell opens the first block. The others are in its picker.
     await page.getByRole('button', { name: /Today/ }).last().click();
-    await page.getByText('Start here', { exact: true }).last().click();
+    await page.getByText(NAMES[block], { exact: true }).last().click();
   }
   // The shell surrounds the block with its own controls. Stretch the block over them, as Notion does on a phone.
   await page.addStyleTag({ content: 'iframe[title="Custom block"]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:9999}' });
@@ -457,6 +465,116 @@ const visits = [
   visit({ block: 'guide', dark: true, size: { width: 320, height: 568 } }, async (p) =>
     step('the guide fits a small phone in the dark', async () => {
       assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await p.axe();
+    }),
+  ),
+  visit({ block: 'dates', now: '2027-03-10T13:00:00+08:00' }, async (p) => {
+    const cards = () => p.app.locator('ol > li');
+    const loaded = (where) => p.frame().waitForFunction((w) => [...document.querySelectorAll(w)].every((i) => i.complete && i.naturalWidth), where);
+    await step('dates: newest first, with photos and both notes', async () => {
+      await cards().nth(3).waitFor();
+      assert.deepEqual(await p.app.locator('.card h2').allInnerTexts(), ['Sunset by the bay', 'Pizza night', 'Up the hill before sunrise', 'Planning our year']);
+      assert.match(await cards().nth(0).innerText(), /Mar\s+6\s+2027\s+2 photos\s+Sunset by the bay\s+Sam's note:\s+We missed the bus[^]+Alex's note:\s+You said/);
+      assert.match(await p.app.locator('header').innerText(), /4 dates/);
+      await loaded('li:nth-child(1) .shot img'); // the rest load as you scroll
+      await p.shot('dates');
+      await p.axe();
+    });
+    await step('dates: opens one, and its photos full screen', async () => {
+      await p.button('Sunset by the bay').tap();
+      assert.match(await sheet(p).innerText(), /Saturday, March 6, 2027 · Manila Bay[^]+Sam's note\s+We missed the bus[^]+Alex's note\s+You said/);
+      await loaded('.photos img');
+      await p.shot('dates-one');
+      await p.axe();
+      await p.button('Open photo 2 of 2').tap();
+      await p.app.locator('#viewer').getByText('2 of 2').waitFor();
+      await loaded('.strip img');
+      await p.shot('dates-photo');
+      await p.axe();
+      await p.app.locator('.strip').evaluate((el) => el.scrollTo({ left: 0 }));
+      await p.app.locator('#viewer').getByText('1 of 2').waitFor();
+      await p.app.locator('#viewer').getByRole('button', { name: 'Close' }).tap();
+      assert.equal(await sheet(p).count(), 1);
+    });
+    await step('dates: changes only what you edit', async () => {
+      await p.button('Edit').tap();
+      await p.app.getByLabel("Alex's note").fill('You said the sky looked like a peach.\nIt did.');
+      await p.shot('dates-edit');
+      await p.axe();
+      await p.button('Save').tap();
+      await p.app.locator('dialog .note.second').getByText('It did.').waitFor();
+      await p.button('Close').tap();
+      assert.match(await cards().nth(0).innerText(), /We missed the bus[^]+It did\./);
+    });
+    await step('dates: a video or a missing file is left out', async () => {
+      await p.button('Up the hill before sunrise').tap();
+      assert.equal(await p.app.locator('.photos button').count(), 1);
+      await p.button('Write something').tap(); // only Alex hasn't
+      assert.equal(await p.frame().evaluate(() => document.activeElement.id), 'date-second');
+      await p.button('Cancel').tap();
+    });
+    await step('dates: adds one, then shows how to add photos', async () => {
+      await p.button('Add a date').tap();
+      assert.equal(await p.app.getByLabel('Day', { exact: true }).inputValue(), '2027-03-10');
+      await p.button('Save').tap(); // nothing typed yet
+      assert.equal(await p.app.locator('#sheet-title').innerText(), 'New date');
+      await p.app.getByLabel('What you did').fill('Coffee & <b>cake</b>');
+      await p.app.getByLabel('Where').fill('Cubao');
+      await p.app.getByLabel("Sam's note").fill('Worth the queue.');
+      await p.button('Save').tap();
+      await said(p, 'Saved');
+      await p.app.getByRole('heading', { name: 'Coffee & <b>cake</b>' }).last().waitFor();
+      assert.match(await sheet(p).innerText(), /Wednesday, March 10, 2027 · Cubao[^]+Add photos\s+This opens the date in Notion/);
+      await p.shot('dates-new');
+      await p.axe();
+      await p.button('Close').tap();
+      assert.match(await cards().nth(0).innerText(), /Mar\s+10\s+2027\s+Coffee & <b>cake<\/b>/);
+      assert.match(await p.app.locator('header').innerText(), /5 dates/);
+    });
+    await step('dates: removes one, and brings it back', async () => {
+      await p.button('Pizza night').tap();
+      await p.button('Edit').tap();
+      await p.button('Remove this date').tap();
+      await p.button('Tap again to remove it').tap();
+      await said(p, 'Removed');
+      assert.equal(await cards().count(), 4);
+      await p.button('Undo').tap();
+      await cards().nth(4).waitFor();
+      assert.match(await cards().nth(2).innerText(), /Pizza night/);
+    });
+    await step('dates: nothing went wrong', async () => assert.deepEqual(p.errors, []));
+  }),
+  visit({ block: 'dates', dark: true, size: { width: 320, height: 568 } }, async (p) =>
+    step('dates: fits a small phone in the dark', async () => {
+      const over = () => p.frame().evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map((d) => d.scrollWidth - d.clientWidth)));
+      await p.app.locator('ol > li').nth(3).waitFor();
+      assert.equal(await over(), 0);
+      await p.shot('dates-dark');
+      await p.axe();
+      await p.button('Sunset by the bay').tap();
+      assert.equal(await over(), 0);
+      await p.axe();
+      await p.button('Edit').tap();
+      assert.equal(await over(), 0);
+      await p.axe();
+    }),
+  ),
+  visit({ block: 'dates', url: fresh.shellUrl }, async (p) =>
+    step('dates: starts empty, with one clear thing to do', async () => {
+      await p.app.getByText('Your first date goes here', { exact: false }).waitFor();
+      await p.shot('dates-empty');
+      await p.axe();
+      await p.app.locator('.empty').getByRole('button', { name: 'Add a date' }).tap();
+      await p.app.getByLabel('What you did').fill('Lunch');
+      await p.button('Save').tap();
+      await p.button('Close').tap();
+      assert.equal(await p.app.locator('ol > li').count(), 1);
+    }),
+  ),
+  visit({ block: 'dates', noPhotos: true }, async (p) =>
+    step('dates: says so when a photo will not load', async () => {
+      await p.app.locator('.shot .missing').first().waitFor();
+      assert.equal(await p.app.locator('.shot .missing').first().innerText(), "This photo didn't load");
       await p.axe();
     }),
   ),

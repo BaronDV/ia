@@ -93,3 +93,36 @@ worker.customBlock('guide', {
   output: 'dist',
   grants: [],
 });
+
+/** A journal two people keep of their dates. Connect each page that shows it to the same database. */
+worker.customBlock('dates', {
+  version: 1,
+  name: 'Our dates',
+  description: 'A timeline of your dates, with photos and a note from each of you.',
+  icon: { type: 'emoji', emoji: '📷' },
+  slashCommand: 'dates',
+  path: './blocks/dates',
+  command: 'npx vite build',
+  output: 'dist',
+  dataSources: {
+    dates: {
+      name: 'Our dates',
+      description: 'One row per date',
+      properties: {
+        name: { name: 'What we did', type: 'title' },
+        day: { name: 'Day', type: 'date' },
+        place: { name: 'Where', type: 'rich_text' },
+        photos: { name: 'Photos', type: 'files' },
+        // The app shows these under the names your own columns have.
+        first: { name: 'First note', type: 'rich_text' },
+        second: { name: 'Second note', type: 'rich_text' },
+      },
+    },
+  },
+  grants: [
+    { action: 'page.read', resource: 'data_source:dates' },
+    { action: 'page.insert', resource: 'data_source:dates' },
+    { action: 'page.update', resource: 'data_source:dates' },
+    { action: 'page.archive', resource: 'data_source:dates' },
+  ],
+});

@@ -38,10 +38,10 @@ const MAX_ROWS = 999;
 const logSource = () => NotionDataSource.fromKey('log');
 
 /* ---------- Reading ---------- */
-const idOf = (item: DataSourceQueryItem) => item.page.target.pageId;
+export const idOf = (item: DataSourceQueryItem) => item.page.target.pageId;
 const plain = (items: { plainText?: string }[] | null) => (items ?? []).map((t) => t.plainText ?? '').join('');
 
-function text(item: DataSourceQueryItem, key: string) {
+export function text(item: DataSourceQueryItem, key: string) {
   const p = item.data.getPropertyByKey(key);
   if (p?.type === 'title') return plain(p.title);
   if (p?.type === 'rich_text') return plain(p.richText);
@@ -56,7 +56,7 @@ const checked = (item: DataSourceQueryItem, key: string) => {
   const p = item.data.getPropertyByKey(key);
   return p?.type === 'checkbox' && p.checkbox === true;
 };
-function date(item: DataSourceQueryItem, key: string) {
+export function date(item: DataSourceQueryItem, key: string) {
   const p = item.data.getPropertyByKey(key);
   return p?.type === 'date' && p.date ? dayOf(p.date.start) : '';
 }
@@ -252,12 +252,12 @@ export function watch(onChange: () => void) {
 }
 
 /* ---------- Saving ---------- */
-const title = (value: string) => ({ type: 'title' as const, title: [{ plainText: value }] });
-const words = (value: string) => ({ type: 'rich_text' as const, richText: value ? [{ plainText: value }] : [] });
-const onDay = (value: string) => ({ type: 'date' as const, date: { start: value } });
+export const title = (value: string) => ({ type: 'title' as const, title: [{ plainText: value }] });
+export const words = (value: string) => ({ type: 'rich_text' as const, richText: value ? [{ plainText: value }] : [] });
+export const onDay = (value: string) => ({ type: 'date' as const, date: { start: value } });
 
 /** Adds a row, or changes the one with this ID. Answers with the row's ID. */
-async function put(source: string, id: string | null, properties: NotionPagePropertyWrites) {
+export async function put(source: string, id: string | null, properties: NotionPagePropertyWrites) {
   const parent = NotionDataSource.fromKey(source);
   try {
     if (id) {
@@ -291,7 +291,7 @@ export async function saveGoal(id: string | null, goal: Omit<Resolution, 'id'>) 
 }
 
 /** Moves a row to Notion's archive, or brings it back. */
-async function archive(source: string, id: string, isArchived: boolean) {
+export async function archive(source: string, id: string, isArchived: boolean) {
   try {
     const result = await NotionDataSource.fromKey(source).page(id).updateByKey({ isArchived });
     if (result.status === 'error') throw new SaveError(result.error);
