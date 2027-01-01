@@ -2,7 +2,7 @@
  "name": "Playbook",
  "habit": {
   "name": "20 minutes of CSS",
-  "note": "At the start of every Tuesday evening",
+  "note": "A little every week",
   "links": [
    {
     "name": "MDN: CSS",
@@ -14,12 +14,10 @@
  "phases": [
   {
    "name": "Pages",
-   "when": "Jan – Feb 2027",
    "text": "Learn to write a page and make it look right."
   },
   {
    "name": "A working site",
-   "when": "Feb – Mar 2027",
    "text": "Make the page do something, then put it online.",
    "tip": [
     [
@@ -36,109 +34,8 @@
    "label": "M01",
    "name": "First pages",
    "phase": 0,
-   "hours": 6,
-   "when": "Weeks 1–3",
-   "from": "2027-01-04",
-   "to": "2027-01-24",
-   "builds": "Version 1",
    "why": "Every website is a page of HTML in the end. Once you can read one, you can learn from any site you visit.",
-   "ideas": [
-    {
-     "name": "Tags say what something is",
-     "text": [
-      "A ",
-      [
-       "code",
-       "<h1>"
-      ],
-      " is a heading and a ",
-      [
-       "code",
-       "<p>"
-      ],
-      " is a paragraph. The browser decides how they look until you say otherwise."
-     ]
-    },
-    {
-     "name": "One page, one main heading",
-     "text": [
-      "Use one ",
-      [
-       "code",
-       "<h1>"
-      ],
-      ", then ",
-      [
-       "code",
-       "<h2>"
-      ],
-      " for each part. People who listen to a page jump from heading to heading."
-     ]
-    },
-    {
-     "name": "Links hold the web together",
-     "text": [
-      "A link is an ",
-      [
-       "code",
-       "<a>"
-      ],
-      " with an ",
-      [
-       "code",
-       "href"
-      ],
-      ". Write where it goes in the words themselves, never “click here”."
-     ]
-    }
-   ],
-   "code": [
-    {
-     "file": "index.html",
-     "lang": "html",
-     "text": "<!doctype html>\n<html lang=\"en\">\n  <title>My first page</title>\n  <h1>Hello</h1>\n  <p>This is my page.</p>\n</html>"
-    }
-   ],
-   "exercises": [
-    {
-     "id": "m1-1",
-     "text": "Write a page about something you like, with three headings."
-    },
-    {
-     "id": "m1-2",
-     "version": "v1",
-     "text": [
-      "Make ",
-      [
-       "code",
-       "index.html"
-      ],
-      " for your own site: who you are, and two links."
-     ]
-    }
-   ],
-   "questions": [
-    {
-     "ask": [
-      "What is the difference between ",
-      [
-       "code",
-       "<h1>"
-      ],
-      " and ",
-      [
-       "code",
-       "<p>"
-      ],
-      "?"
-     ],
-     "answer": "One is the main heading of the page, the other a paragraph. They say what the words are, not how they look."
-    },
-    {
-     "ask": "Why not write “click here”?",
-     "answer": "People who jump from link to link hear only the words of the link, so those words have to say where it goes."
-    }
-   ],
+   "done": "you can write a page with headings, paragraphs and links from an empty file.",
    "links": [
     {
      "name": "MDN: HTML basics",
@@ -151,56 +48,156 @@
      "note": "any one about HTML"
     }
    ],
-   "done": "you can write a page with headings, paragraphs and links from an empty file.",
-   "deeper": {
-    "hours": 2,
-    "intro": "Write pages that work for everyone.",
-    "ideas": [
-     {
-      "name": "Use the right element",
-      "text": [
-       "A ",
-       [
-        "code",
-        "<button>"
+   "chapters": [
+    {
+     "name": "Words on a page",
+     "intro": "What a page is made of, and how people and machines read it.",
+     "steps": [
+      {
+       "id": "i1",
+       "kind": "idea",
+       "name": "Tags say what something is",
+       "text": [
+        "A ",
+        [
+         "code",
+         "<h1>"
+        ],
+        " is a heading and a ",
+        [
+         "code",
+         "<p>"
+        ],
+        " is a paragraph. The browser decides how they look until you say otherwise."
+       ]
+      },
+      {
+       "id": "q1",
+       "kind": "question",
+       "ask": [
+        "What is the difference between ",
+        [
+         "code",
+         "<h1>"
+        ],
+        " and ",
+        [
+         "code",
+         "<p>"
+        ],
+        "?"
        ],
-       " works with a keyboard by itself. A box that only looks like one does not."
-      ]
-     }
-    ],
-    "exercises": [
-     {
-      "id": "m1-d1",
-      "text": "Go through your page with the Tab key only."
-     }
-    ],
-    "questions": [
-     {
-      "ask": "What does a real button give you for free?",
-      "answer": "It works with a keyboard, and screen readers say that it is a button."
-     }
-    ],
-    "more": [
-     "Go deeper: ",
-     [
-      "a",
-      "MDN on accessibility",
-      "https://developer.mozilla.org/en-US/docs/Web/Accessibility"
-     ],
-     "."
-    ]
-   }
+       "answer": "One is the main heading of the page, the other a paragraph. They say what the words are, not how they look."
+      },
+      {
+       "id": "i2",
+       "kind": "idea",
+       "name": "One page, one main heading",
+       "text": [
+        "Use one ",
+        [
+         "code",
+         "<h1>"
+        ],
+        ", then ",
+        [
+         "code",
+         "<h2>"
+        ],
+        " for each part. People who listen to a page jump from heading to heading."
+       ]
+      },
+      {
+       "id": "i3",
+       "kind": "idea",
+       "name": "Links hold the web together",
+       "text": [
+        "A link is an ",
+        [
+         "code",
+         "<a>"
+        ],
+        " with an ",
+        [
+         "code",
+         "href"
+        ],
+        ". Write where it goes in the words themselves, never “click here”."
+       ]
+      },
+      {
+       "id": "q2",
+       "kind": "question",
+       "ask": "Why not write “click here”?",
+       "answer": "People who jump from link to link hear only the words of the link, so those words have to say where it goes."
+      },
+      {
+       "id": "c1",
+       "kind": "code",
+       "sample": {
+        "file": "index.html",
+        "lang": "html",
+        "text": "<!doctype html>\n<html lang=\"en\">\n  <title>My first page</title>\n  <h1>Hello</h1>\n  <p>This is my page.</p>\n</html>"
+       }
+      },
+      {
+       "id": "1",
+       "text": "Write a page about something you like, with three headings.",
+       "kind": "exercise"
+      },
+      {
+       "id": "2",
+       "version": "v1",
+       "text": [
+        "Make ",
+        [
+         "code",
+         "index.html"
+        ],
+        " for your own site: who you are, and two links."
+       ],
+       "kind": "exercise"
+      }
+     ]
+    },
+    {
+     "name": "Pages for everyone",
+     "intro": "Write pages that work for everyone.",
+     "deep": true,
+     "steps": [
+      {
+       "id": "di1",
+       "kind": "idea",
+       "name": "Use the right element",
+       "text": [
+        "A ",
+        [
+         "code",
+         "<button>"
+        ],
+        " works with a keyboard by itself. A box that only looks like one does not."
+       ]
+      },
+      {
+       "id": "dq1",
+       "kind": "question",
+       "ask": "What does a real button give you for free?",
+       "answer": "It works with a keyboard, and screen readers say that it is a button."
+      },
+      {
+       "id": "d1",
+       "text": "Go through your page with the Tab key only.",
+       "kind": "exercise"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "m2",
    "label": "M02",
    "name": "Colors and layout",
    "phase": 0,
-   "hours": 10,
-   "when": "Weeks 4–6",
-   "from": "2027-01-25",
-   "to": "2027-02-14",
-   "builds": "Version 2",
    "gate": true,
    "why": [
     "Good layout is mostly space and order. It builds on ",
@@ -211,59 +208,7 @@
     ],
     "."
    ],
-   "ideas": [
-    {
-     "name": "Everything is a box",
-     "text": "Each element has content, padding around it, a border, and a margin outside."
-    },
-    {
-     "name": "Rules flow down",
-     "text": [
-      "Set the font on ",
-      [
-       "code",
-       "body"
-      ],
-      " and everything inside follows. Change it lower down only where you need to."
-     ]
-    },
-    {
-     "name": "Flex for a row",
-     "text": [
-      "Put ",
-      [
-       "code",
-       "display: flex"
-      ],
-      " on the parent, and its children stand next to each other. ",
-      [
-       "code",
-       "gap"
-      ],
-      " sets the space between them."
-     ]
-    },
-    {
-     "name": "Start with the small screen",
-     "text": "Write the phone version first. Then add what a wide screen needs, which is usually less than you think."
-    },
-    {
-     "name": "Contrast before color",
-     "text": "Grey words on a light page look calm and are hard to read. Check the contrast before you pick a shade."
-    }
-   ],
-   "code": [
-    {
-     "file": "style.css",
-     "lang": "css",
-     "text": "body {\n  font: 16px/1.5 system-ui; /* easy to read everywhere */\n  max-width: 40rem;\n  margin: auto;\n}\n\nnav {\n  display: flex;\n  gap: 1rem;\n}"
-    },
-    {
-     "file": "wide.css",
-     "lang": "css",
-     "text": "@media (min-width: 60rem) {\n  main { columns: 2; }\n}"
-    }
-   ],
+   "done": "your page looks right on a phone and on a laptop, and you can say why.",
    "notes": [
     [
      [
@@ -273,50 +218,6 @@
      " Draw a border around everything when a layout surprises you."
     ]
    ],
-   "exercises": [
-    {
-     "id": "m2-1",
-     "text": "Copy the layout of a page you like, on paper first."
-    },
-    {
-     "id": "m2-2",
-     "version": "v2",
-     "text": [
-      "Give your site a ",
-      [
-       "code",
-       "style.css"
-      ],
-      " with a menu that fits a phone."
-     ]
-    },
-    {
-     "id": "m2-3",
-     "text": "Check the contrast of every color you used."
-    }
-   ],
-   "questions": [
-    {
-     "ask": [
-      "When do you use ",
-      [
-       "code",
-       "padding"
-      ],
-      " and when ",
-      [
-       "code",
-       "margin"
-      ],
-      "?"
-     ],
-     "answer": "Padding is space inside the box, so a background covers it. Margin is space outside, between boxes."
-    },
-    {
-     "ask": "Why start with the phone?",
-     "answer": "A narrow page works on a wide screen too. The other way round, things fall off the side."
-    }
-   ],
    "links": [
     {
      "name": "MDN: CSS layout",
@@ -324,158 +225,537 @@
      "note": "free"
     }
    ],
-   "done": "your page looks right on a phone and on a laptop, and you can say why."
+   "chapters": [
+    {
+     "name": "Boxes",
+     "steps": [
+      {
+       "id": "i1",
+       "kind": "idea",
+       "name": "Everything is a box",
+       "text": "Each element has content, padding around it, a border, and a margin outside.",
+       "source": {
+        "name": "MDN: The box model",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS"
+       }
+      },
+      {
+       "id": "i2",
+       "kind": "idea",
+       "name": "Rules flow down",
+       "text": [
+        "Set the font on ",
+        [
+         "code",
+         "body"
+        ],
+        " and everything inside follows. Change it lower down only where you need to."
+       ]
+      },
+      {
+       "id": "q1",
+       "kind": "question",
+       "ask": [
+        "When do you use ",
+        [
+         "code",
+         "padding"
+        ],
+        " and when ",
+        [
+         "code",
+         "margin"
+        ],
+        "?"
+       ],
+       "answer": "Padding is space inside the box, so a background covers it. Margin is space outside, between boxes."
+      },
+      {
+       "id": "q3",
+       "kind": "question",
+       "ask": "You want space between two boxes with a background. What do you use?",
+       "choices": [
+        {
+         "text": [
+          [
+           "code",
+           "padding"
+          ]
+         ],
+         "why": "That’s inside the box, so the background grows with it."
+        },
+        {
+         "text": [
+          [
+           "code",
+           "margin"
+          ]
+         ],
+         "right": true,
+         "why": "It’s outside the box, so the boxes move apart."
+        },
+        {
+         "text": [
+          [
+           "code",
+           "border"
+          ]
+         ],
+         "why": "It’s a line around the box, and it has a color of its own."
+        }
+       ]
+      },
+      {
+       "id": "c1",
+       "kind": "code",
+       "sample": {
+        "file": "style.css",
+        "lang": "css",
+        "text": "body {\n  font: 16px/1.5 system-ui; /* easy to read everywhere */\n  max-width: 40rem;\n  margin: auto;\n}\n\nnav {\n  display: flex;\n  gap: 1rem;\n}"
+       }
+      },
+      {
+       "id": "1",
+       "text": "Copy the layout of a page you like, on paper first.",
+       "kind": "exercise"
+      }
+     ]
+    },
+    {
+     "name": "Layout",
+     "intro": "Put the boxes where you want them, on any screen.",
+     "steps": [
+      {
+       "id": "i3",
+       "kind": "idea",
+       "name": "Flex for a row",
+       "text": [
+        "Put ",
+        [
+         "code",
+         "display: flex"
+        ],
+        " on the parent, and its children stand next to each other. ",
+        [
+         "code",
+         "gap"
+        ],
+        " sets the space between them."
+       ],
+       "more": [
+        [
+         "p",
+         "Three links that stood under each other now stand in a row:"
+        ],
+        [
+         "code",
+         {
+          "file": "menu.css",
+          "lang": "css",
+          "text": "nav {\n  display: flex; /* its children stand in a row */\n  gap: 1rem;\n}"
+         }
+        ],
+        [
+         "picture",
+         {
+          "kind": "flow",
+          "steps": [
+           {
+            "name": "nav",
+            "note": "the parent"
+           },
+           {
+            "name": "display: flex",
+            "note": "the rule"
+           },
+           {
+            "name": "a, a, a",
+            "note": "in a row"
+           }
+          ]
+         }
+        ],
+        [
+         "code",
+         {
+          "file": "width.js",
+          "lang": "js",
+          "text": "const links = [80, 120, 60];\nconsole.log(links.reduce((a, b) => a + b));",
+          "out": "260"
+         }
+        ],
+        [
+         "picture",
+         {
+          "kind": "points",
+          "from": [
+           [
+            "nav",
+            0
+           ],
+           [
+            "menu",
+            0
+           ],
+           [
+            "footer",
+            1
+           ]
+          ],
+          "to": [
+           "the links",
+           "the address"
+          ]
+         }
+        ]
+       ],
+       "trap": [
+        "The rule goes on the parent. On the links themselves ",
+        [
+         "code",
+         "display: flex"
+        ],
+        " does nothing you can see."
+       ],
+       "source": {
+        "name": "MDN: Flexbox",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS"
+       }
+      },
+      {
+       "id": "i4",
+       "kind": "idea",
+       "name": "Start with the small screen",
+       "text": "Write the phone version first. Then add what a wide screen needs, which is usually less than you think.",
+       "more": [
+        [
+         "picture",
+         {
+          "kind": "change",
+          "does": "The wide page gets one more column",
+          "before": {
+           "head": [
+            "Screen",
+            "Columns"
+           ],
+           "rows": [
+            [
+             "phone",
+             "1"
+            ],
+            [
+             "laptop",
+             "1"
+            ]
+           ]
+          },
+          "after": {
+           "head": [
+            "Screen",
+            "Columns"
+           ],
+           "rows": [
+            [
+             "phone",
+             "1"
+            ],
+            [
+             "laptop",
+             "2"
+            ]
+           ]
+          }
+         }
+        ],
+        [
+         "picture",
+         {
+          "kind": "time",
+          "lanes": [
+           {
+            "name": "Words",
+            "parts": [
+             [
+              1,
+              "load"
+             ],
+             [
+              3
+             ]
+            ]
+           },
+           {
+            "name": "Pictures",
+            "parts": [
+             [
+              1
+             ],
+             [
+              3,
+              "load"
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ],
+       "source": {
+        "name": "MDN: CSS layout",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS"
+       }
+      },
+      {
+       "id": "i5",
+       "kind": "idea",
+       "name": "Contrast before color",
+       "text": "Grey words on a light page look calm and are hard to read. Check the contrast before you pick a shade."
+      },
+      {
+       "id": "q2",
+       "kind": "question",
+       "ask": "What goes wrong with this on a phone?",
+       "answer": "The page is wider than the screen, so you have to scroll sideways. A narrow page works on a wide screen too, but not the other way round.",
+       "show": [
+        [
+         "code",
+         {
+          "file": "page.css",
+          "lang": "css",
+          "text": "main { width: 1200px; }"
+         }
+        ]
+       ]
+      },
+      {
+       "id": "3",
+       "text": "Check the contrast of every color you used.",
+       "kind": "exercise",
+       "hint": "Your browser shows it when you pick a color in its tools.",
+       "answer": [
+        [
+         "p",
+         "Body text needs 4.5 to 1, and large words 3 to 1."
+        ],
+        [
+         "ul",
+         [
+          "Dark grey on white: fine.",
+          "Light grey on white: too faint."
+         ]
+        ]
+       ],
+       "check": "every pair of colors reaches 4.5 to 1."
+      },
+      {
+       "id": "c2",
+       "kind": "code",
+       "sample": {
+        "file": "wide.css",
+        "lang": "css",
+        "text": "@media (min-width: 60rem) {\n  main { columns: 2; }\n}"
+       }
+      },
+      {
+       "id": "2",
+       "version": "v2",
+       "text": [
+        "Give your site a ",
+        [
+         "code",
+         "style.css"
+        ],
+        " with a menu that fits a phone."
+       ],
+       "kind": "exercise"
+      }
+     ]
+    },
+    {
+     "name": "When it breaks",
+     "steps": [
+      {
+       "id": "x1",
+       "kind": "case",
+       "name": "The menu is gone on phones",
+       "text": "It worked yesterday. Since this morning visitors on a phone see no menu, and on a laptop all is well.",
+       "show": [
+        [
+         "code",
+         {
+          "file": "this morning’s change",
+          "lang": "css",
+          "text": "nav { position: absolute; left: 900px; }"
+         }
+        ]
+       ],
+       "stages": [
+        {
+         "ask": "What do you check first?",
+         "choices": [
+          {
+           "text": "What changed since yesterday",
+           "right": true,
+           "why": "It worked then, so the change is the best clue."
+          },
+          {
+           "text": "The server",
+           "why": "Laptops get the page, so the server is fine."
+          }
+         ]
+        },
+        {
+         "ask": "Why only on phones?",
+         "answer": "A phone is about 400 pixels wide, so the menu stands off the screen."
+        }
+       ],
+       "cause": "The menu was moved to a place that only wide screens have.",
+       "prevent": "Look at every change on a small screen too, before it goes online."
+      },
+      {
+       "id": "t1",
+       "kind": "question",
+       "interview": true,
+       "ask": "Tell me how you make a page work on every screen.",
+       "answer": "I start with the smallest screen, because what fits there fits everywhere.",
+       "points": [
+        "Starts with the phone",
+        "Adds to it for wide screens",
+        "Says how it was tested"
+       ]
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "m3",
    "label": "M03",
    "name": "A little script",
    "phase": 1,
-   "hours": 12,
-   "when": "Weeks 7–10",
-   "from": "2027-02-15",
-   "to": "2027-03-14",
-   "builds": "Version 3",
    "why": "A few lines of JavaScript turn a page into something you can use.",
-   "ideas": [
+   "done": "you can add a button that changes something on the page, without copying it.",
+   "chapters": [
     {
-     "name": "Names for values",
-     "text": [
-      "Use ",
-      [
-       "code",
-       "const"
-      ],
-      " for a value that stays, and ",
-      [
-       "code",
-       "let"
-      ],
-      " for one that changes."
+     "name": "The first script",
+     "steps": [
+      {
+       "id": "i1",
+       "kind": "idea",
+       "name": "Names for values",
+       "text": [
+        "Use ",
+        [
+         "code",
+         "const"
+        ],
+        " for a value that stays, and ",
+        [
+         "code",
+         "let"
+        ],
+        " for one that changes."
+       ]
+      },
+      {
+       "id": "i2",
+       "kind": "idea",
+       "name": "Events",
+       "text": "The page waits until something happens, like a tap. Your function runs then, and not before."
+      },
+      {
+       "id": "q1",
+       "kind": "question",
+       "ask": [
+        "When does the code inside ",
+        [
+         "code",
+         "addEventListener"
+        ],
+        " run?"
+       ],
+       "answer": "Each time the event happens, not when the page loads."
+      },
+      {
+       "id": "i3",
+       "kind": "idea",
+       "name": "Change the words, not the page",
+       "text": [
+        "Set ",
+        [
+         "code",
+         "textContent"
+        ],
+        " to show something new. It treats everything as words, so nobody can slip code in."
+       ]
+      },
+      {
+       "id": "c1",
+       "kind": "code",
+       "sample": {
+        "file": "counter.js",
+        "lang": "js",
+        "text": "// Counts how often you tap\nlet count = 0;\nconst button = document.querySelector('button');\n\nbutton.addEventListener('click', () => {\n  count += 1;\n  button.textContent = `Tapped ${count} times`;\n});"
+       }
+      },
+      {
+       "id": "1",
+       "version": "v3",
+       "text": "Add a button to your site that shows a new tip each time.",
+       "kind": "exercise"
+      }
      ]
-    },
-    {
-     "name": "Events",
-     "text": "The page waits until something happens, like a tap. Your function runs then, and not before."
-    },
-    {
-     "name": "Change the words, not the page",
-     "text": [
-      "Set ",
-      [
-       "code",
-       "textContent"
-      ],
-      " to show something new. It treats everything as words, so nobody can slip code in."
-     ]
     }
-   ],
-   "code": [
-    {
-     "file": "counter.js",
-     "lang": "js",
-     "text": "// Counts how often you tap\nlet count = 0;\nconst button = document.querySelector('button');\n\nbutton.addEventListener('click', () => {\n  count += 1;\n  button.textContent = `Tapped ${count} times`;\n});"
-    }
-   ],
-   "exercises": [
-    {
-     "id": "m3-1",
-     "version": "v3",
-     "text": "Add a button to your site that shows a new tip each time."
-    }
-   ],
-   "questions": [
-    {
-     "ask": [
-      "When does the code inside ",
-      [
-       "code",
-       "addEventListener"
-      ],
-      " run?"
-     ],
-     "answer": "Each time the event happens, not when the page loads."
-    }
-   ],
-   "done": "you can add a button that changes something on the page, without copying it."
+   ]
   },
   {
    "id": "m4",
    "label": "M04",
    "name": "Putting it online",
    "phase": 1,
-   "hours": 4,
-   "when": "Weeks 11–12",
-   "from": "2027-03-15",
-   "to": "2027-03-31",
-   "builds": "Version 4",
    "why": "A site nobody can visit is a file on your desk.",
-   "ideas": [
+   "done": "a friend has opened your site on their own phone.",
+   "chapters": [
     {
-     "name": "A host serves your files",
-     "text": "It keeps your files on a computer that is always on, and sends them to whoever asks."
-    },
-    {
-     "name": "Small pictures",
-     "text": "Most slow pages have one picture that is far too big. Make it as wide as it is shown."
+     "name": "From your desk to the world",
+     "steps": [
+      {
+       "id": "i1",
+       "kind": "idea",
+       "name": "A host serves your files",
+       "text": "It keeps your files on a computer that is always on, and sends them to whoever asks."
+      },
+      {
+       "id": "i2",
+       "kind": "idea",
+       "name": "Small pictures",
+       "text": "Most slow pages have one picture that is far too big. Make it as wide as it is shown."
+      },
+      {
+       "id": "q1",
+       "kind": "question",
+       "ask": "What makes most pages slow?",
+       "answer": "Pictures that are much bigger than the place they are shown in."
+      },
+      {
+       "id": "1",
+       "version": "v4",
+       "text": "Put your site online and send it to one friend.",
+       "kind": "exercise"
+      }
+     ]
     }
-   ],
-   "exercises": [
-    {
-     "id": "m4-1",
-     "version": "v4",
-     "text": "Put your site online and send it to one friend."
-    }
-   ],
-   "questions": [
-    {
-     "ask": "What makes most pages slow?",
-     "answer": "Pictures that are much bigger than the place they are shown in."
-    }
-   ],
-   "done": "a friend has opened your site on their own phone."
-  }
- ],
- "week": [
-  {
-   "name": "Learn",
-   "day": 2,
-   "when": "Tuesday evening",
-   "hours": 1,
-   "what": "One lesson"
-  },
-  {
-   "name": "Practice",
-   "day": 4,
-   "when": "Thursday evening",
-   "hours": 1,
-   "what": "Code and exercises"
-  },
-  {
-   "name": "Build",
-   "day": 6,
-   "when": "Saturday",
-   "hours": 2,
-   "what": "Only your own site"
-  },
-  {
-   "name": "Review",
-   "day": 0,
-   "when": "Sunday",
-   "hours": 0.5,
-   "what": "What comes back, and your log"
+   ]
   }
  ],
  "versions": [
   {
    "name": "v1",
-   "month": "Jan",
    "adds": "One page about you",
    "proves": "HTML"
   },
   {
    "name": "v2",
-   "month": "Feb",
    "adds": [
     "A ",
     [
@@ -488,25 +768,19 @@
   },
   {
    "name": "v3",
-   "month": "Mar",
    "adds": "A button that does something",
    "proves": "JavaScript"
   },
   {
    "name": "v4",
-   "month": "Mar",
    "adds": "The site, online",
    "proves": "Publishing"
   }
  ],
  "stops": [
   {
-   "name": "Show it to a friend",
-   "when": "Feb 2027"
-  },
-  {
-   "name": "Site online",
-   "when": "Mar 2027"
+   "name": "School fair, where you show your site",
+   "when": "June 12"
   }
  ],
  "pages": [
@@ -516,39 +790,39 @@
    "text": [
     [
      "p",
-     "Three months to your first small website."
+     "From nothing to your first small website."
     ],
     [
      "h",
-     "Your week"
+     "How it goes"
     ],
     [
      "table",
      [
-      "Block",
-      "When",
-      "Hours"
+      "Step",
+      "What you do",
+      "Where"
      ],
      [
       [
        "Learn",
-       "Tuesday evening",
-       "1"
+       "A few ideas at a time",
+       "Anywhere"
       ],
       [
        "Practice",
-       "Thursday evening",
-       "1"
+       "Code and exercises",
+       "On a computer"
       ],
       [
        "Build",
-       "Saturday",
-       "2"
+       "Only your own site",
+       "On a computer"
       ],
       [
        "Review",
-       "Sunday",
-       "0.5"
+       "What comes back, and your log",
+       "Anywhere"
       ]
      ]
     ],
@@ -588,13 +862,13 @@
    ]
   },
   {
-   "id": "checkpoints",
-   "name": "Monthly goals",
+   "id": "milestones",
+   "name": "Milestones",
    "text": [
     [
      "p",
      [
-      "Tick these on the last Sunday of the month. They follow ",
+      "Tick each one when it’s true. They follow ",
       [
        "a",
        "the lessons",
@@ -608,39 +882,27 @@
      [
       {
        "id": "cp-1",
-       "text": [
-        [
-         "b",
-         "Jan 2027."
-        ],
-        " First page written."
-       ]
+       "text": "You can write a page from an empty file."
       },
       {
        "id": "cp-2",
-       "text": [
-        [
-         "b",
-         "Feb 2027."
-        ],
-        " It looks right on a phone."
-       ]
+       "text": "Your site looks right on a phone."
       },
       {
        "id": "cp-3",
        "text": [
         [
          "b",
-         "Mar 2027."
+         "Online."
         ],
-        " Script added, and the site is online."
+        " Your site has a script, and anyone can visit it."
        ]
       }
      ]
     ],
     [
      "h",
-     "When you fall behind"
+     "When time is short"
     ],
     [
      "ul",

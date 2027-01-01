@@ -3,9 +3,9 @@ import { nice } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { message, toast } from '../../today/src/ui';
 import { goTo, quietly } from './app';
-import { book, isReading, moduleOf, nameOf, plain, stepsOf, upper, type Module, type Step } from './book';
+import { book, isReading, moduleOf, nameOf, plain, stepsOf, upper, type Chapter, type Module, type Placed, type Step } from './book';
 import { all, canOpen, openNotes, reopen, tick } from './data';
-import { bar, finishing, learn, many, open, part, sitting } from './lesson';
+import { bar, finishing, learn, many, open, part, partOf } from './lesson';
 import { inline, links } from './rich';
 import { begun, dueOn, finished, has, left, reading, rowOf } from './rules';
 
@@ -20,7 +20,7 @@ export function lessonsScreen() {
   const next = reading(now);
   const row = (m: Module) => {
     const p = part(m);
-    const says = finished(now, m) ? 'Finished' : begun(now, m) ? `${p.done} of ${p.all}` : m.when;
+    const says = finished(now, m) ? 'Finished' : begun(now, m) ? `${p.done} of ${p.all}` : m === next ? 'Next' : 'Later';
     return h('li', null, h('button', { type: 'button', class: `name bared ${m === next ? 'next' : ''}`, onclick: () => goTo({ show: 'module', id: m.id }) }, h('span', null, m.name), h('small', { class: 'soft' }, `${m.label} · ${says}`), bar(finished(now, m) ? 1 : p.done, finished(now, m) ? 1 : p.all)));
   };
   const done = book.modules.filter((m) => finished(now, m)).length;
@@ -30,7 +30,7 @@ export function lessonsScreen() {
       h(
         'section',
         { class: 'block phase' },
-        h('div', { class: 'block' }, h('p', { class: 'small soft' }, phase.when), h('h2', null, phase.name), h('p', { class: 'soft' }, ...inline(phase.text))),
+        h('div', { class: 'block' }, h('p', { class: 'small soft' }, `Part ${i + 1}`), h('h2', null, phase.name), h('p', { class: 'soft' }, ...inline(phase.text))),
         h('div', { class: 'block' }, h('ul', null, book.modules.filter((m) => m.phase === i).map(row)), phase.tip && h('div', { class: 'callout' }, h('p', null, ...inline(phase.tip)))),
       ),
     ),
@@ -39,44 +39,46 @@ export function lessonsScreen() {
 }
 
 /* ---------- One of them ---------- */
-const label = { idea: 'Ideas', question: 'Check yourself', code: 'Type this yourself', exercise: 'Exercises' };
+const KIND: Record<Step['kind'], string> = { idea: '', question: 'Question', case: 'Something broke', code: 'Type this yourself', exercise: 'Exercise' };
+const kindOf = (s: Step) => (s.kind === 'question' && s.interview ? 'Interview question' : s.kind === 'exercise' && s.version ? `Your project, ${s.version}` : KIND[s.kind]);
 /** Ticks. The circle marks it, and the words open it. */
-export function stepList(m: Module, steps: Step[], building = false) {
+export function stepList(m: Module, steps: Placed[], among?: string[]) {
   return h(
     'ul',
     { class: 'ticks' },
     steps.map((s) => {
-      const on = has(all(), m.id, s.key);
-      const words = plain(nameOf(s));
-      const set = (to: boolean) => quietly(tick(m, [s.key], to, isReading(s) ? 'learn' : s.kind === 'exercise' && s.version ? 'build' : 'practice'));
-      const text = [...inline(nameOf(s)), s.kind === 'exercise' && s.version && h('small', { class: 'tag' }, building ? 'Your project' : `Project ${s.version}`)].filter((x): x is string | HTMLElement => !!x);
-      return h('li', { class: on && 'over' }, check(words, on, set), s.kind === 'exercise' ? h('div', { class: 'name' }, ...text) : h('button', { type: 'button', class: 'name', onclick: () => open(m, s.key) }, ...text, icon('next')));
+      const on = has(all(), m.id, s.id);
+      const set = (to: boolean) => quietly(tick(m, [s.id], to, partOf(s)));
+      const kind = kindOf(s);
+      return h('li', { class: on && 'over' }, check(plain(nameOf(s)), on, set), h('button', { type: 'button', class: 'name', onclick: () => open(m, s.id, among) }, h('span', null, ...inline(nameOf(s))), kind && h('small', { class: s.kind === 'exercise' && s.version ? 'tag' : 'soft' }, kind), icon('next')));
     }),
   );
 }
-/** Groups you have opened stay open while the page changes. */
+/** Chapters you have opened stay open while the page changes. */
 const opened = new Set<string>();
-function group(m: Module, kind: Step['kind'], deep = false) {
-  const steps = stepsOf(m).filter((s) => s.kind === kind && s.deep === deep);
-  if (!steps.length) return [];
-  const rest = steps.filter((s) => !has(all(), m.id, s.key));
-  const id = `${m.id}-${kind}-${deep}`;
+function group(m: Module, chapter: Chapter) {
+  const steps = stepsOf(m).filter((s) => s.chapter === chapter);
+  const rest = steps.filter((s) => !has(all(), m.id, s.id));
+  const unread = rest.filter(isReading);
+  const at = m.chapters.indexOf(chapter) + 1;
+  const id = `${m.id} ${at}`;
   const el = h(
     'details',
     { class: 'group', open: opened.has(id) },
-    h('summary', null, h('span', null, label[kind]), h('small', { class: 'soft' }, rest.length ? `${steps.length - rest.length} of ${steps.length}` : 'Done')),
+    h('summary', null, h('span', null, `${at}. ${chapter.name}`), h('small', { class: 'soft' }, rest.length ? `${steps.length - rest.length} of ${steps.length}` : 'Done')),
+    chapter.intro && h('p', { class: 'soft' }, ...inline(chapter.intro)),
     stepList(m, steps),
-    rest.length > 1 && h('button', { type: 'button', class: 'quiet', 'aria-label': `Tick all: ${label[kind]}${deep ? ', deeper' : ''}`, onclick: () => tickAll(m, rest) }, isReading(steps[0]!) ? 'I know all of these' : 'I’ve done all of these'),
+    unread.length > 1 && h('button', { type: 'button', class: 'quiet', 'aria-label': `I know all of this: ${chapter.name}`, onclick: () => tickAll(m, unread) }, 'I know all of this'),
   );
   el.addEventListener('toggle', () => (el.open ? opened.add(id) : opened.delete(id)));
-  return [el];
+  return el;
 }
-function tickAll(m: Module, steps: Step[]) {
-  const keys = steps.map((s) => s.key);
-  quietly(tick(m, keys, true));
-  toast(`${many(keys.length, 'tick')} added`, 'Undo', () => quietly(tick(m, keys, false)));
+/** Only what you read. Practice counts once you've done it. */
+function tickAll(m: Module, steps: Placed[]) {
+  const ids = steps.map((s) => s.id);
+  quietly(tick(m, ids, true));
+  toast(`${many(ids.length, 'tick')} added`, 'Undo', () => quietly(tick(m, ids, false)));
 }
-const KINDS = ['idea', 'question', 'code', 'exercise'] as const;
 
 function ending(m: Module) {
   const row = rowOf(all(), m.id);
@@ -110,38 +112,36 @@ export function moduleScreen(id: string) {
   const m = moduleOf(id)!;
   const now = all();
   const p = part(m);
-  const unread = left(now, m, (s) => !s.deep && isReading(s));
-  const deepUnread = m.deeper ? sitting(m, true).length : 0;
   const d = part(m, true);
+  const unread = (deep: boolean) => left(now, m, (s) => s.deep === deep && isReading(s)).length > 0;
+  const deep = m.chapters.filter((c) => c.deep);
   const about = h(
     'div',
     { class: 'col stay' },
     h(
       'div',
       { class: 'top' },
-      h('div', null, h('p', { class: 'soft' }, `${m.label} · ${m.when} · ${many(m.hours, 'hour')}`), h('h1', { tabindex: '-1' }, m.name)),
+      h('div', null, h('p', { class: 'soft' }, `${m.label} · ${many(m.chapters.length, 'chapter')}`), h('h1', { tabindex: '-1' }, m.name)),
       h('div', { class: 'bared' }, h('p', { class: 'soft' }, `${p.done} of ${many(p.all, 'step')}`), bar(p.done, p.all)),
-      unread.length > 0 && h('div', null, h('button', { type: 'button', class: 'pill strong', onclick: () => learn(m) }, p.done ? 'Continue' : 'Start')),
+      unread(false) && h('div', null, h('button', { type: 'button', class: 'pill strong', onclick: () => learn(m) }, p.done ? 'Continue' : 'Start')),
     ),
     h('section', { class: 'block' }, h('h2', null, 'Why it matters'), h('p', { class: 'why' }, ...inline(m.why))),
   );
   const steps = h(
     'div',
     { class: 'col' },
-    h('section', { class: 'groups', 'aria-label': 'Steps' }, ...KINDS.flatMap((kind) => group(m, kind))),
+    h('section', { class: 'groups', 'aria-label': 'Chapters' }, m.chapters.filter((c) => !c.deep).map((c) => group(m, c))),
     ...(m.notes ?? []).map((note) => h('div', { class: 'callout' }, h('p', null, ...inline(note)))),
     ending(m),
-    ...(m.deeper
+    ...(deep.length
       ? [
           h(
             'section',
             { class: 'block' },
             h('div', { class: 'head' }, h('h2', null, 'Going deeper'), h('p', { class: 'soft' }, `${d.done} of ${d.all}`)),
-            h('p', null, ...inline(m.deeper.intro)),
-            h('p', { class: 'soft' }, `About ${many(m.deeper.hours, 'hour')}, whenever it suits you.`),
-            deepUnread > 0 && h('div', null, h('button', { type: 'button', class: 'pill', 'aria-label': 'Start going deeper', onclick: () => learn(m, true) }, d.done ? 'Continue' : 'Start')),
-            h('div', { class: 'groups' }, ...KINDS.flatMap((kind) => group(m, kind, true))),
-            m.deeper.more && h('p', { class: 'soft' }, ...inline(m.deeper.more)),
+            h('p', { class: 'soft' }, 'Not needed to go on. Come back whenever it suits you.'),
+            unread(true) && h('div', null, h('button', { type: 'button', class: 'pill', 'aria-label': 'Start going deeper', onclick: () => learn(m, true) }, d.done ? 'Continue' : 'Start')),
+            h('div', { class: 'groups' }, deep.map((c) => group(m, c))),
           ),
         ]
       : []),

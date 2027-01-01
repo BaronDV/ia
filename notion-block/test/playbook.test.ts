@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { book, fileOf, find, plain, stepsOf, upper } from '../blocks/playbook/src/book';
-import { DONE, NOW, PLAN, dueOn, goal, jobs, progress, quizable, readLog, reading, reviewSteps, reviews, weekDone, writeLog, type All, type Course, type Row } from '../blocks/playbook/src/rules';
+import { book, fileOf, find, isReading, plain, stepsOf, upper } from '../blocks/playbook/src/book';
+import { DONE, MOST, NOW, PLAN, cases, dueOn, goal, interviews, jobs, missed, practice, progress, quizable, readLog, reading, reviewSteps, reviews, sitting, weekDone, writeLog, type All, type Course, type Row } from '../blocks/playbook/src/rules';
 
 process.env.TZ = 'Asia/Manila';
 
@@ -25,23 +25,20 @@ vi.mock('@notionhq/custom-blocks/pages', () => ({
 
 const [m1, m2, m3] = book.modules as [(typeof book.modules)[0], (typeof book.modules)[0], (typeof book.modules)[0]];
 const row = (key: string, values: Partial<Row> = {}): Row => ({ id: key, name: key, key, steps: [], first: '', reviews: ['', '', ''], hours: null, words: '', ...values });
-const every = (m = m1, deep = false) => stepsOf(m).filter((s) => s.deep === deep).map((s) => s.key);
-const readAll = (m = m1) => stepsOf(m).filter((s) => !s.deep && (s.kind === 'idea' || s.kind === 'question')).map((s) => s.key);
+const every = (m = m1, deep = false) => stepsOf(m).filter((s) => s.deep === deep).map((s) => s.id);
+const readAll = (m = m1) => stepsOf(m).filter((s) => !s.deep && isReading(s)).map((s) => s.id);
 const course = (name: string, status: string): Course => ({ id: name, name, status });
 const all = (rows: Row[] = [], courses: Course[] = []): All => ({ rows, courses });
-const what = (now: All, day: string) => jobs(now, day).map((j) => (j.do === 'log' ? 'log' : `${j.do} ${j.module.label}`));
-// In March 2027: Tuesday is for learning, Thursday for practice, Saturday for building and Sunday for looking back.
-const TUE = '2027-03-09';
-const THU = '2027-03-11';
-const SAT = '2027-03-13';
-const SUN = '2027-03-14';
+const what = (now: All, day: string) => jobs(now, day).map((j) => `${j.do} ${j.module.label}`);
+const DAY = '2027-03-09';
 
 describe('what the playbook holds', () => {
   it('gives every step in a module its own key', () => {
     for (const m of book.modules) {
-      const keys = stepsOf(m).map((s) => s.key);
+      const keys = stepsOf(m).map((s) => s.id);
       expect(new Set(keys).size, m.label).toBe(keys.length);
-      expect(keys.every((key) => /^\S+$/.test(key)), m.label).toBe(true);
+      // A ! in front means something else.
+      expect(keys.every((key) => /^[^\s!]\S*$/.test(key)), m.label).toBe(true);
     }
   });
   it('reads words without their markup', () => {
@@ -56,6 +53,13 @@ describe('what the playbook holds', () => {
     const found = find('contrast');
     expect(found[0]!.name).toBe('Contrast before color');
     expect(found.some((f) => f.kind === 'exercise')).toBe(true);
+    // Also behind "Show me", in the choices and in what broke.
+    expect(find('children').map((f) => f.key)).toContain('i3');
+    const curly = find('That’s');
+    expect(curly.length).toBeGreaterThan(0);
+    expect(find("That's")).toEqual(curly);
+    expect(find('boxes move apart').map((f) => f.key)).toEqual(['q3']);
+    for (const text of ['laptops get', 'only wide screens have']) expect(find(text).map((f) => f.kind)).toEqual(['case']);
     expect(find('')).toEqual([]);
     expect(find('zzzz')).toEqual([]);
   });
@@ -80,28 +84,34 @@ describe('what to read next', () => {
     expect(progress(now, m1).done).toBe(0);
     expect(progress(now, m1, true)).toEqual({ all: 3, done: 3 });
   });
+  it('stays in one chapter, and takes one or two along that would be left over', () => {
+    const next = (steps: string[]) => sitting(all([row('m2', { steps })]), m2).map((s) => s.id);
+    expect(next([])).toEqual(['i1', 'i2', 'q1', 'q3']);
+    expect(next(['i1', 'i2', 'q1', 'q3'])).toEqual(['i3', 'i4', 'i5', 'q2']);
+    expect(sitting(all(), m1).map((s) => s.id)).toEqual(['i1', 'q1', 'i2', 'i3', 'q2']);
+    expect(sitting(all(), m1, true).map((s) => s.id)).toEqual(['di1', 'dq1']);
+  });
+  it('keeps practice for after the chapter it belongs to', () => {
+    const now = all([row('m2', { steps: ['i1', 'i2', 'q1', 'q3', 'i3'] })]);
+    expect(practice(now, m2)).toMatchObject({ ready: [{ id: 'c1' }, { id: '1' }], later: [{ id: '3' }, { id: 'c2' }, { id: '2' }] });
+  });
 });
 
-describe('the day decides what comes first', () => {
-  const now = all([row('m1', { steps: ['i1'] })]);
-  it('learning on most days', () => expect(what(now, TUE)).toEqual(['learn M01', 'practice M01']));
-  it('practice on Thursday and Saturday', () => {
-    expect(what(now, THU)).toEqual(['practice M01', 'learn M01']);
-    expect(what(now, SAT)).toEqual(['practice M01', 'learn M01']);
+describe('what comes first', () => {
+  it('reading, until you’ve read a chapter', () => expect(what(all([row('m1', { steps: ['i1'] })]), DAY)).toEqual(['learn M01', 'practice M01']));
+  it('then doing what you’ve just read, on any day', () => {
+    const now = all([row('m2', { steps: ['i1', 'i2', 'q1', 'q3'] })]);
+    for (const day of ['2027-03-08', DAY, '2027-03-11', '2027-03-13', '2027-03-14']) expect(what(now, day)).toEqual(['practice M02', 'learn M02']);
   });
-  it('but never before you read something', () => expect(what(all([], [course('M01 · First pages', NOW)]), SAT)).toEqual(['learn M01', 'practice M01']));
-  it('the log on Sunday, until it is written', () => {
-    expect(what(now, SUN)[0]).toBe('log');
-    expect(what(all([...now.rows, row('2027-03-08', { words: 'Learned:\nA lot' })]), SUN)).not.toContain('log');
-  });
-  it('finishing what is all ticked goes first', () => expect(what(all([row('m1', { steps: every() })]), TUE)[0]).toBe('finish M01'));
+  it('but never before you read something', () => expect(what(all([], [course('M01 · First pages', NOW)]), DAY)).toEqual(['learn M01', 'practice M01']));
+  it('finishing what is all ticked goes first', () => expect(what(all([row('m1', { steps: every() })]), DAY)[0]).toBe('finish M01'));
   it('a review that waited goes before new things, and a fresh one after', () => {
-    expect(what(all([row('m1', { steps: every(), first: '2027-03-02' })]), TUE)).toEqual(['learn M02', 'review M01', 'deeper M01']);
-    expect(what(all([row('m1', { steps: every(), first: '2027-02-27' })]), TUE)).toEqual(['review M01', 'learn M02', 'deeper M01']);
+    expect(what(all([row('m1', { steps: every(), first: '2027-03-02' })]), DAY)).toEqual(['learn M02', 'review M01', 'deeper M01']);
+    expect(what(all([row('m1', { steps: every(), first: '2027-02-27' })]), DAY)).toEqual(['review M01', 'learn M02', 'deeper M01']);
   });
   it('nothing is left once everything is done', () => {
     const rows = book.modules.map((m) => row(m.id, { steps: [...every(m), ...every(m, true)], first: '2026-01-01', reviews: ['2026-01-08', '2026-02-01', '2026-04-01'] }));
-    expect(what(all(rows), TUE)).toEqual([]);
+    expect(what(all(rows), DAY)).toEqual([]);
   });
 });
 
@@ -118,14 +128,24 @@ describe('reviews', () => {
     expect(dueOn(row('m1'))).toBe('');
     expect(reviews(all([row('m1', { steps: every() })]))).toEqual([]);
   });
-  it('ask all questions, and other ideas each time', () => {
-    const keys = (nth: number) => reviewSteps(all([row('m2', { first })]), { module: m2, nth }).map((s) => s.key);
-    expect(keys(1)).toEqual(['q1', 'q2', 'i1', 'i2', 'i3']);
-    expect(keys(2)).toEqual(['q1', 'q2', 'i4', 'i5', 'i1']);
+  it('ask other ideas each time, and what you missed first', () => {
+    const keys = (nth: number, steps: string[] = []) => reviewSteps(all([row('m2', { first, steps })]), { module: m2, nth }).map((s) => s.id);
+    expect(keys(1)).toEqual(['q1', 'q3', 'q2', 't1', 'i1', 'i2', 'i3']);
+    expect(keys(2).slice(-3)).toEqual(['i4', 'i5', 'i1']);
+    expect(keys(2).slice(0, 4).sort()).toEqual(['q1', 'q2', 'q3', 't1']);
+    expect(keys(1, ['!i5', '!q2'])).toEqual(['i5', 'q2', 'q1', 'q3', 't1', 'i1', 'i2', 'i3']);
+    expect(keys(1, ['i1', 'i2', 'i3', 'i4', 'i5', 'q1', 'q2', 'q3', 't1'].map((id) => `!${id}`)).length).toBeLessThanOrEqual(MOST);
   });
   it('a quiz asks only what you have read', () => {
     expect(quizable(all())).toEqual([]);
-    expect(quizable(all([row('m1', { steps: ['i2', 'q1', 'c1'] })])).map((x) => x.step.key)).toEqual(['i2', 'q1']);
+    expect(quizable(all([row('m1', { steps: ['i2', 'q1', 'c1'] })])).map((x) => x.step.id)).toEqual(['q1', 'i2']);
+  });
+  it('knows what you missed, and keeps new cases and interview questions in front', () => {
+    const now = all([row('m1', { steps: ['i1', '!i1', '!q2'] }), row('m2', { steps: ['x1'] })]);
+    expect(missed(now).map((x) => x.step.id)).toEqual(['i1', 'q2']);
+    expect(progress(now, m1).done).toBe(1);
+    expect([cases(now), interviews(now)].map((from) => from.map((x) => x.step.id))).toEqual([['x1'], ['t1']]);
+    expect(cases(all())).toEqual([]);
   });
 });
 
@@ -138,10 +158,10 @@ describe('the week', () => {
   });
   it('shows last week’s goal this week', () => {
     const now = all([row('2027-03-01', { words: writeLog(log) })]);
-    expect(goal(now, TUE)).toBe('Finish the menu');
+    expect(goal(now, DAY)).toBe('Finish the menu');
     expect(goal(now, '2027-03-16')).toBe('');
   });
-  it('knows which parts are done', () => expect(weekDone(all([row('2027-03-08', { steps: ['learn', 'habit'] })]), SUN).filter((p) => p.done).map((p) => p.name)).toEqual(['Learn']));
+  it('knows which parts are done', () => expect(weekDone(all([row('2027-03-08', { steps: ['learn', 'habit'] })]), '2027-03-14').filter((p) => p.done).map((p) => p.name)).toEqual(['Learn']));
 });
 
 describe('saving', () => {
@@ -184,6 +204,18 @@ describe('saving', () => {
     expect(notion.created).toHaveLength(1);
     const later = notion.updated.find((u) => u.id === 'new1')!;
     expect(JSON.stringify(later.args)).toContain('i1 i2 i3');
+  });
+  it('remembers what you missed until you know it', async () => {
+    notion.push.progress!({ status: 'success', items: [item('y', { key: words('m1'), steps: words('i1') })] });
+    const steps = () => data.all().rows[0]!.steps;
+    void data.miss(m1, 'i1');
+    void data.miss(m1, 'q1');
+    expect(steps()).toEqual(['i1', '!i1', '!q1']);
+    void data.learned(m1, 'i1');
+    void data.tick(m1, ['q1'], true);
+    expect(steps()).toEqual(['i1', 'q1']);
+    await flush();
+    expect(notion.updated.every((u) => u.id === 'y' || u.id === 'c1')).toBe(true);
   });
   it('takes a tick back when it can’t be saved', async () => {
     const saved = data.tickPlan('cp-1', true);

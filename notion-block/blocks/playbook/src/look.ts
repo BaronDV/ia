@@ -1,7 +1,7 @@
 /** Look up: one field for everything in the playbook, and the word list under it. */
 import { h } from '../../today/src/dom';
 import { goTo } from './app';
-import { book, find, type Found } from './book';
+import { book, find, simple, type Found } from './book';
 import { open } from './lesson';
 import { inline } from './rich';
 
@@ -15,14 +15,13 @@ const words = () =>
 /** The part of the text where the word is. */
 function around(f: Found, query: string) {
   if (f.kind === 'word') return f.text;
-  const at = f.text.toLowerCase().indexOf(query.toLowerCase().trim().split(/\s+/)[0]!);
+  const at = simple(f.text).indexOf(simple(query).trim().split(/\s+/)[0]!);
   const from = at > 60 ? f.text.indexOf(' ', at - 50) + 1 : 0;
   const text = f.text.slice(from, from + 130).replace(/\s+/g, ' ').trim();
   return text && `${from ? '…' : ''}${text}${from + 130 < f.text.length ? '…' : ''}`;
 }
 function go(f: Found) {
   if (f.page) goTo({ show: 'page', id: f.page });
-  else if (f.kind === 'exercise') goTo({ show: 'module', id: f.module!.id });
   else open(f.module!, f.key!);
 }
 function look() {

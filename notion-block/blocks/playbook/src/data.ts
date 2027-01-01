@@ -7,7 +7,7 @@ import { list } from '../../day/src/list';
 import { date, explain, idOf, onDay, text, title, words } from '../../today/src/data';
 import { lateDay, monday, nice } from '../../today/src/dates';
 import { book, stepsOf, type Module } from './book';
-import { DONE, NOW, PLAN, courseOf, progress, rowOf, type All, type Course, type Row } from './rules';
+import { DONE, NOW, PLAN, courseOf, has, progress, rowOf, type All, type Course, type Row } from './rules';
 
 let changed = () => {};
 const tell = () => changed();
@@ -74,9 +74,10 @@ function save(key: string, name: string, kind: string, values: Values, done?: nu
   return rows.add({ ...blank, ...values }, { name: title(name), key: words(key), kind: { type: 'select', select: { name: kind } }, ...writes(values, done) });
 }
 const together = (all: Promise<unknown>[]) => Promise.all(all);
+/** A tick also takes away the ! that says it's worth another look. */
 const ticked = (key: string, steps: string[], on: boolean) => {
   const now = new Set(rowOf(all(), key)?.steps);
-  for (const step of steps) on ? now.add(step) : now.delete(step);
+  for (const step of steps) on ? (now.add(step), now.delete(`!${step}`)) : now.delete(step);
   return [...now];
 };
 
@@ -91,7 +92,7 @@ export const tickPlan = (id: string, on: boolean) => save(PLAN, 'The plan', 'Pla
 const saveModule = (m: Module, values: Values) => {
   const steps = values.steps ?? rowOf(all(), m.id)?.steps ?? [];
   const main = stepsOf(m).filter((s) => !s.deep);
-  return save(m.id, `${m.label} · ${m.name}`, 'Module', values, main.filter((s) => steps.includes(s.key)).length / main.length);
+  return save(m.id, `${m.label} · ${m.name}`, 'Module', values, main.filter((s) => steps.includes(s.id)).length / main.length);
 };
 /** Your list of courses says so too, and only for what you start or finish here. */
 function setStatus(m: Module, status: string) {
@@ -106,6 +107,16 @@ export function tick(m: Module, keys: string[], on: boolean, part?: 'learn' | 'p
   if (on && part) saves.push(tickWeek(part));
   if (on && course && course.status !== NOW && course.status !== DONE) saves.push(setStatus(m, NOW));
   return together(saves);
+}
+/** Remembers that you didn't know this one. */
+export function miss(m: Module, id: string) {
+  if (has(all(), m.id, `!${id}`)) return Promise.resolve();
+  return saveModule(m, { steps: ticked(m.id, [`!${id}`], true) });
+}
+/** And that now you do. */
+export function learned(m: Module, id: string) {
+  const row = rowOf(all(), m.id);
+  return row?.steps.includes(`!${id}`) ? saveModule(m, { steps: row.steps.filter((s) => s !== `!${id}`) }) : Promise.resolve();
 }
 export const finish = (m: Module) => together([saveModule(m, { first: lateDay() }), setStatus(m, DONE)]);
 /** Back to where it was, with the reviews still to come. */

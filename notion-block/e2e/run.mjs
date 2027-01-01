@@ -1861,9 +1861,9 @@ const visits = [
     const part = (name) => p.app.locator(`.tile[aria-label^="${name}"]`);
     const heading = (text) => p.app.locator('h1').getByText(text, { exact: true }).waitFor();
     await step('Playbook opens on the next thing to learn, and says what comes after it', async () => {
-      await next.getByText('Flex for a row').waitFor();
+      await next.getByText('When do you use padding and when margin?').waitFor();
       assert.deepEqual(await p.app.locator('.after button').allInnerTexts(), ['Then review First pages', 'Then practice Colors and layout']);
-      assert.deepEqual(await p.app.locator('.tile').evaluateAll((all) => all.map((t) => t.getAttribute('aria-label'))), ['Lessons: 1 of 4 finished', 'Practice: 4 to do', 'Review: 1 due', 'Plan: Now: A little script']);
+      assert.deepEqual(await p.app.locator('.tile').evaluateAll((all) => all.map((t) => t.getAttribute('aria-label'))), ['Lessons: 1 of 4 finished', 'Practice: Code and exercises', 'Review: 1 due', 'Plan: Milestones and your project']);
       assert.equal(await p.app.locator('.quarters .on').count(), 1);
       await p.app.getByText('Finish the phone version of the menu').waitFor();
       assert.equal(await p.app.getByText('Tick what I know').count(), 0);
@@ -1878,49 +1878,97 @@ const visits = [
       await p.app.getByText('everything inside follows').waitFor();
       await p.axe();
       await p.button('Got it').tap();
+      await heading('When do you use padding and when margin?');
+      await p.button('Show answer').tap();
+      await p.shot('playbook-question');
+      await p.button('Not yet').tap();
+      await heading('You want space between two boxes with a background. What do you use?');
+      await p.axe();
+      await p.shot('playbook-choices');
+      await p.app.locator('.option', { hasText: 'margin' }).tap();
+      await p.app.getByText('Right.', { exact: true }).waitFor();
+      assert.equal(await p.app.locator('div.option').count(), 3);
+      await p.app.getByText('It’s a line around the box').waitFor();
+      await p.axe();
+      await p.button('Next').tap();
+      await heading('1 step done.');
+      await p.app.getByText('3 of 4 in “Boxes”').waitFor();
+      await p.app.getByText('What wasn’t clear comes back next time.').waitFor();
+      await p.axe();
+      await p.button('Keep going').tap();
+      await p.button('Show answer').tap();
+      await p.button('Got it').tap();
+      await heading('You’ve read this chapter.');
+      await p.app.getByText('Now do it yourself: 1 thing to practice.').waitFor();
+      await p.button('Next chapter').tap();
+      await heading('Layout');
+      await p.button('Start').tap();
       await heading('Flex for a row');
       await p.shot('playbook-idea');
+    });
+    await step('"Show me" opens an example, its pictures, the usual mistake and the source', async () => {
+      assert.equal(await p.app.getByText('Watch out').isVisible(), false);
+      await p.app.locator('summary', { hasText: 'Show me' }).tap();
+      await p.app.getByText('Watch out').waitFor();
+      await p.app.getByLabel('What width.js prints').getByText('260').waitFor();
+      assert.equal(await p.app.locator('.points .hide').textContent(), 'nav points at the links. menu points at the links. footer points at the address.');
+      await p.button('MDN: Flexbox').waitFor();
+      await p.axe();
+      await p.shot('playbook-show-me');
       await p.button('Got it').tap();
-      await heading('Start with the small screen');
+      await p.app.locator('summary', { hasText: 'Show me' }).tap();
+      assert.deepEqual(await p.app.locator('.change .new').allInnerTexts(), ['laptop\t2']);
+      await p.axe();
       await p.button('Not clear yet').tap();
       await heading('Contrast before color');
       await p.button('Got it').tap();
+      await p.app.getByLabel('page.css', { exact: true }).waitFor();
       await p.button('Show answer').tap();
-      await p.shot('playbook-question');
       await p.button('Got it').tap();
-      await heading('3 steps done.');
-      await p.app.getByText('What wasn’t clear comes back next time.').waitFor();
-      await p.axe();
+      await p.app.getByText('3 of 4 in “Layout”').waitFor();
       await p.button('Done').tap();
-      await next.getByText('Start with the small screen').waitFor();
+      // You do what you've just read first, and then you go on.
+      await next.getByText('style.css').waitFor();
+      await p.button('Then read Start with the small screen').waitFor();
     });
     await step('a module shows its steps, and a tick can be taken back', async () => {
       await part('Lessons').tap();
       await p.app.getByRole('button', { name: /^Colors and layout/ }).tap();
-      await p.app.getByText('6 of 12 steps').waitFor();
-      await p.app.locator('summary', { hasText: 'Exercises' }).tap();
+      await p.app.getByText('8 of 15 steps').waitFor();
+      await p.app.locator('summary', { hasText: '2. Layout' }).tap();
       await p.app.getByRole('checkbox', { name: 'Check the contrast of every color you used.' }).tap();
-      await p.app.getByText('7 of 12 steps').waitFor();
-      await p.button('Tick all: Check yourself').isVisible();
-      await p.app.locator('summary', { hasText: 'Type this yourself' }).tap();
-      await p.button('Tick all: Type this yourself').tap();
-      await p.app.getByText('9 of 12 steps').waitFor();
+      await p.app.getByText('9 of 15 steps').waitFor();
+      await p.app.locator('summary', { hasText: '3. When it breaks' }).tap();
+      await p.button('I know all of this: When it breaks').tap();
+      await p.app.getByText('11 of 15 steps').waitFor();
       await p.button('Undo').tap();
-      await p.app.getByText('7 of 12 steps').waitFor();
-      // The group you opened stays open.
+      await p.app.getByText('9 of 15 steps').waitFor();
+      // The chapters you opened stay open.
       assert.equal(await p.app.locator('.group[open]').count(), 2);
       await p.axe();
       await p.shot('playbook-module');
     });
+    await step('an exercise has a hint and a worked answer, only when you ask', async () => {
+      await p.app.getByRole('button', { name: /^Check the contrast of every color/ }).tap();
+      await p.app.getByText('Every pair of colors reaches 4.5 to 1.').waitFor();
+      assert.equal(await p.app.getByText('too faint').isVisible(), false);
+      await p.app.locator('summary', { hasText: 'Give me a hint' }).tap();
+      await p.app.locator('summary', { hasText: 'Show a worked answer' }).tap();
+      await p.app.getByText('too faint').waitFor();
+      await p.axe();
+      await p.shot('playbook-exercise');
+      await p.button('Close').tap();
+    });
     await step('code opens big enough to copy from, and counts once you typed it', async () => {
-      await p.app.getByRole('button', { name: 'style.css', exact: true }).tap();
+      await p.app.locator('summary', { hasText: '1. Boxes' }).tap();
+      await p.app.getByRole('button', { name: /^style\.css/ }).tap();
       await heading('Type this yourself');
       await p.button('Copy style.css').waitFor();
       await p.axe();
       await p.shot('playbook-code');
       await p.button('I typed it').tap();
-      await p.button('Later').tap();
-      await p.app.getByText('8 of 12 steps').waitFor();
+      await p.button('Close').tap();
+      await p.app.getByText('10 of 15 steps').waitFor();
     });
     await step('links between lessons work, and a site is opened by Notion', async () => {
       await p.button('First pages').tap();
@@ -1949,6 +1997,19 @@ const visits = [
     });
     await step('practice keeps what you ticked in its place until you leave', async () => {
       await part('Practice').tap();
+      // The layout chapter isn't read yet, so what belongs to it waits.
+      await p.app.getByRole('checkbox', { name: 'wide.css' }).waitFor({ state: 'hidden' });
+      await p.app.locator('summary', { hasText: 'After the next chapters' }).getByText('2').waitFor();
+      await p.button('Back').tap();
+      await next.getByText('Start with the small screen').waitFor();
+      await next.tap();
+      await heading('What do you remember about “Flex for a row”?');
+      await p.button('Show answer').tap();
+      await p.button('Got it').tap();
+      await heading('Start with the small screen');
+      await p.button('Got it').tap();
+      await heading('You’ve read this chapter.');
+      await p.button('See the practice').tap();
       const left = p.app.locator('.ticks').nth(1).locator('li');
       assert.equal(await left.count(), 2);
       await p.app.getByRole('checkbox', { name: 'wide.css' }).tap();
@@ -1979,16 +2040,53 @@ const visits = [
       await p.app.getByText('Nothing is due').waitFor();
       await p.app.getByText('First pages comes back on March 31.').waitFor();
     });
-    await step('a quiz says what is worth another look', async () => {
-      await p.button('Quiz me').tap();
-      for (let i = 0; i < 5; i++) {
-        await p.button('Show answer').tap();
-        await p.button(i ? 'Got it' : 'Not yet').tap();
-      }
+    /** Answers whatever is asked, on purpose right or wrong. */
+    const answer = async (right) => {
+      const pick = p.app.locator('button.option', { hasText: right ? 'margin' : 'border' });
+      await p.button('Show answer').or(pick).tap();
+      await p.button(right ? 'Got it' : 'Not yet').or(p.button('Next')).tap();
+    };
+    await step('a quiz says what is worth another look, and that comes back', async () => {
+      await p.app.getByRole('button', { name: /^Quick quiz/ }).tap();
+      for (let i = 0; i < 5; i++) await answer(i > 0);
       await heading('You knew 4 of 5.');
       assert.equal(await p.app.locator('.step li button').count(), 1);
       await p.axe();
       await p.button('Done').tap();
+      const missed = p.app.getByRole('button', { name: /^Go over what you missed/ });
+      const count = Number((await missed.innerText()).match(/\d+/)[0]);
+      assert.ok(count === 1 || count === 2, `${count} missed`);
+      await missed.tap();
+      for (let i = 0; i < count; i++) await answer(true);
+      await heading(`You knew ${count} of ${count}.`);
+      await p.button('Done').tap();
+      assert.equal(await missed.count(), 0);
+    });
+    await step('something that broke is solved one question at a time', async () => {
+      await p.app.getByRole('button', { name: /^Fix a broken pipeline/ }).tap();
+      await p.app.getByLabel('This morning’s change', { exact: true }).waitFor();
+      await p.shot('playbook-case');
+      await p.button('Look into it').tap();
+      await p.app.locator('.option', { hasText: 'What changed since yesterday' }).tap();
+      await p.button('Next').tap();
+      await p.button('Show answer').tap();
+      await p.button('Got it').tap();
+      await p.app.getByText('So it doesn’t come back').waitFor();
+      await p.axe();
+      await p.button('Done').tap();
+      await heading('You knew 1 of 1.');
+      await p.button('Done').tap();
+      await p.app.getByText('You’ve solved them all. Try one again').waitFor();
+    });
+    await step('an interview question shows what a strong answer has in it', async () => {
+      await p.app.getByRole('button', { name: /^Interview practice/ }).tap();
+      await p.button('Show answer').tap();
+      await p.app.getByText('Says how it was tested').waitFor();
+      await p.axe();
+      await p.shot('playbook-interview');
+      await p.button('Got it').tap();
+      await p.button('Done').tap();
+      await p.app.getByText('1 question, three at a time').waitFor();
     });
     await step('the log is saved even when you close it halfway', async () => {
       await p.button('Look back on the week').tap();
@@ -2013,16 +2111,19 @@ const visits = [
     });
     await step('the plan shows where you are, and its pages can be read and ticked', async () => {
       await part('Plan').tap();
-      await p.app.getByText('Jan to Mar 2027').waitFor();
+      await p.app.getByText('You’re at M02, Colors and layout.').waitFor();
+      await p.app.getByRole('checkbox', { name: 'Your site looks right on a phone.' }).tap();
+      // It stays where it was until you leave.
+      await p.app.locator('.ticks [aria-checked="true"]').waitFor();
       await p.axe();
       await p.shot('playbook-plan');
       await p.button('How to use this').tap();
       assert.equal(await p.app.locator('table').count(), 0);
       await p.axe();
       await p.button('Back').tap();
-      await p.button('Monthly goals').tap();
-      await p.app.getByRole('checkbox', { name: /^Feb 2027/ }).tap();
+      await p.button('Milestones').tap();
       await p.app.locator('[aria-checked="true"]').nth(1).waitFor();
+      await p.app.getByRole('checkbox', { name: /^Online/ }).waitFor();
       await p.axe();
       await p.button('Home').tap();
     });
@@ -2062,20 +2163,20 @@ const visits = [
     step('Playbook starts from nothing, and lets you tick what you already know', async () => {
       await p.button('Tick what I know').tap();
       await p.app.locator('h1').getByText('Colors and layout').waitFor();
-      await p.app.locator('summary', { hasText: 'Ideas' }).tap();
-      await p.button('Tick all: Ideas').tap();
-      await p.app.getByText('5 of 12 steps').waitFor();
+      await p.app.locator('summary', { hasText: '1. Boxes' }).tap();
+      await p.button('I know all of this: Boxes').tap();
+      await p.app.getByText('4 of 15 steps').waitFor();
       await p.button('Back').tap();
-      await p.app.locator('.end.ready').getByText('When do you use padding and when margin?').waitFor();
+      await p.app.locator('.end.ready').getByText('style.css').waitFor();
       assert.equal(await p.app.getByText('Done some of this already?').count(), 0);
       await p.axe();
       assert.deepEqual(p.errors, []);
     }),
   ),
   visit({ block: 'playbook', now: '2027-03-14T20:00:00+08:00' }, async (p) =>
-    step('on Sunday Playbook asks for the review and the log', async () => {
+    step('a review that waited a few days goes first', async () => {
       await p.app.locator('.end.ready').getByText('First pages').waitFor();
-      await p.app.getByRole('button', { name: 'Then look back on your week' }).waitFor();
+      await p.app.getByRole('button', { name: /^Then read When do you use padding/ }).waitFor();
     }),
   ),
   visit({ block: 'playbook', size: { width: 1200, height: 800 }, mouse: true }, async (p) => {
@@ -2098,19 +2199,37 @@ const visits = [
       assert.match(await keys(), /Enter\s+Got it\s+→\s+Not yet/);
       await p.axe();
       await p.page.keyboard.press('Enter');
-      await heading('Flex for a row');
+      await heading('When do you use padding and when margin?');
       await p.page.keyboard.press('ArrowLeft');
       await heading('What do you remember about “Rules flow down”?');
       await p.page.keyboard.press('Enter');
       await p.page.keyboard.press('Enter');
       await p.page.keyboard.press('Enter');
-      await heading('Start with the small screen');
-      await p.shot('playbook-mac-idea');
       await p.page.keyboard.press('ArrowRight');
-      await heading('Contrast before color');
+      await heading('You want space between two boxes with a background. What do you use?');
+      const margin = (await p.app.locator('.option').allInnerTexts()).findIndex((text) => text.includes('margin')) + 1;
+      await p.page.keyboard.press(String(margin));
+      await p.app.getByText('Right.', { exact: true }).waitFor();
+      assert.match(await keys(), /Enter\s+Next\s+←/);
+      await p.page.keyboard.press('Enter');
+      await heading('1 step done.');
       await p.page.keyboard.press('Escape');
       await heading('Playbook');
-      await p.app.locator('.end.ready').getByText('Start with the small screen').waitFor();
+      await p.app.locator('.end.ready').getByText('When do you use padding and when margin?').waitFor();
+    });
+    await step('the down arrow opens "Show me"', async () => {
+      await p.app.locator('.seek').click();
+      await p.app.getByLabel('Look up').fill('flex for a row');
+      await p.app.getByRole('button', { name: /Flex for a row/ }).click();
+      await heading('Flex for a row');
+      assert.match(await p.app.locator('.keys').innerText(), /↓\s+Show me/);
+      await p.page.keyboard.press('ArrowDown');
+      await p.app.getByText('Watch out').waitFor();
+      await wide();
+      await p.axe();
+      await p.shot('playbook-mac-idea');
+      await p.page.keyboard.press('Escape');
+      await p.button('Back').click();
     });
     await step('typing in the log is never taken for a shortcut', async () => {
       await p.app.locator('.tile[aria-label^="Review"]').click();
@@ -2131,7 +2250,7 @@ const visits = [
         if (part !== 'Plan') await p.button('Back').click();
       }
       await p.button('How to use this').click();
-      await p.app.getByRole('columnheader', { name: 'Hours' }).waitFor();
+      await p.app.getByRole('columnheader', { name: 'Where' }).waitFor();
       await p.axe();
       // Turning the iPad, or making the window small, brings the cards back.
       await p.page.setViewportSize({ width: 600, height: 800 });
@@ -2148,9 +2267,15 @@ const visits = [
       await p.shot('playbook-ipad-home');
       await p.app.locator('.tile[aria-label^="Lessons"]').tap();
       await p.app.getByRole('button', { name: /^Colors and layout/ }).tap();
-      await p.app.locator('summary', { hasText: 'Type this yourself' }).tap();
+      await p.app.locator('summary', { hasText: '2. Layout' }).tap();
       await p.axe();
-      await p.app.getByRole('button', { name: 'style.css', exact: true }).tap();
+      await p.app.getByRole('button', { name: /^Flex for a row/ }).tap();
+      await p.app.locator('summary', { hasText: 'Show me' }).tap();
+      await p.axe();
+      await p.shot('playbook-ipad-show-me');
+      await p.button('Close').tap();
+      await p.app.locator('summary', { hasText: '1. Boxes' }).tap();
+      await p.app.getByRole('button', { name: /^style\.css/ }).tap();
       assert.equal(await p.app.locator('.keys').isVisible(), false);
       await p.axe();
       await p.shot('playbook-ipad-code');
@@ -2168,9 +2293,19 @@ const visits = [
         await fits(part);
         if (part === 'Lessons') {
           await p.app.getByRole('button', { name: /^Colors and layout/ }).tap();
-          for (const group of ['Ideas', 'Type this yourself', 'Exercises']) await p.app.locator('summary', { hasText: group }).tap();
+          for (const group of ['1. Boxes', '2. Layout', '3. When it breaks']) await p.app.locator('summary', { hasText: group }).tap();
           await fits('module');
-          await p.app.getByRole('button', { name: 'wide.css', exact: true }).tap();
+          for (const idea of ['Flex for a row', 'Start with the small screen']) {
+            await p.app.getByRole('button', { name: new RegExp(`^${idea}`) }).tap();
+            await p.app.locator('summary', { hasText: 'Show me' }).tap();
+            await fits(idea);
+            await p.button('Close').tap();
+          }
+          await p.app.getByRole('button', { name: /^You want space/ }).tap();
+          await p.button('I don’t know').tap();
+          await fits('choices');
+          await p.button('Close').tap();
+          await p.app.getByRole('button', { name: /^wide\.css/ }).tap();
           await fits('code');
           await p.axe();
           await p.shot('playbook-small-code');

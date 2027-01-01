@@ -4,6 +4,7 @@ import { byId, message, openSheet, toast } from '../../today/src/ui';
 import { goTo } from './app';
 import { fileOf, moduleOf, pageOf, type Link, type Piece, type Sample, type Text } from './book';
 import { openLink } from './data';
+import { picture } from './picture';
 
 type Kid = Node | string;
 
@@ -72,20 +73,24 @@ export function code(sample: Sample) {
     { class: 'code' },
     h('figcaption', null, h('span', null, fileOf(sample)), h('button', { type: 'button', 'aria-label': `Copy ${fileOf(sample)}`, onclick: () => void copy(sample.text, 'Copied', body) }, 'Copy')),
     h('pre', { tabindex: '0', role: 'region', 'aria-label': fileOf(sample) }, body),
+    sample.out !== undefined && h('div', { class: 'out' }, h('p', null, 'Prints'), h('pre', { tabindex: '0', role: 'region', 'aria-label': `What ${fileOf(sample)} prints` }, sample.out)),
+    sample.ran === false && h('p', { class: 'unrun' }, 'Not run by me, only checked against the official docs.'),
   );
 }
 
 /* ---------- Pages ---------- */
 /** An iPad or a computer, with room for a table. */
 export const wide = window.matchMedia('(min-width: 720px)');
-/** `checks` draws the ticks, because those are saved. */
-export function draw(pieces: Piece[], checks: (all: Extract<Piece, ['checks', unknown]>[1]) => HTMLElement): HTMLElement[] {
+type Checks = (all: Extract<Piece, ['checks', unknown]>[1]) => HTMLElement;
+/** `checks` draws the ticks, because those are saved. Only the pages of the plan have them. */
+export function draw(pieces: Piece[], checks: Checks = () => h('div')): HTMLElement[] {
   return pieces.map((piece) => {
     if (piece[0] === 'h') return h('h2', null, ...inline(piece[1]));
     if (piece[0] === 'p') return h('p', null, ...inline(piece[1]));
     if (piece[0] === 'note') return h('div', { class: 'callout' }, h('p', null, ...inline(piece[1])));
     if (piece[0] === 'links') return links(piece[1]);
     if (piece[0] === 'code') return code(piece[1]);
+    if (piece[0] === 'picture') return picture(piece[1]);
     if (piece[0] === 'checks') return checks(piece[1]);
     if (piece[0] === 'table') {
       const [, head, rows] = piece;

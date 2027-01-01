@@ -50,23 +50,34 @@ export function pressed(e: KeyboardEvent) {
   const on = e.target as HTMLElement;
   if (!flow || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat || sheet().open) return;
   if (on.closest('input, textarea, pre')) return;
+  // A number picks that choice, and the down arrow opens "Show me".
+  const choice = view?.el.querySelector<HTMLElement>(`[data-key="${CSS.escape(e.key)}"]`);
+  const fold = e.key === 'ArrowDown' && view?.el.querySelector<HTMLDetailsElement>(FOLD);
+  if (choice || fold) {
+    e.preventDefault();
+    return choice ? choice.click() : void ((fold as HTMLDetailsElement).open = true);
+  }
   const go = { Enter: on.closest('button, a, summary') ? undefined : () => buttons()[0]?.click(), ArrowRight: () => buttons()[1]?.click(), ArrowLeft: () => step(-1), Escape: leave }[e.key];
   if (!go) return;
   e.preventDefault();
   go();
 }
-/** Says so where there is a keyboard. The words follow the buttons, because the answer brings new ones. */
-function hints(kids: Kid[], back: boolean) {
+/** Says so where there is a keyboard. What the keys do follows the screen, because an answer brings new buttons. */
+function hints(screen: HTMLElement, back: boolean) {
   const keys = h('p', { class: 'keys small soft', 'aria-hidden': 'true' });
   const fill = () => {
-    const [first, second] = (kids as HTMLElement[]).filter((b) => b instanceof HTMLElement && !b.hidden);
+    const [first, second] = [...screen.querySelectorAll<HTMLElement>('.acts button:not([hidden])')];
+    const picks = screen.querySelectorAll('button[data-key]').length;
     const key = (name: string, does: string) => h('span', null, h('kbd', null, name), ` ${does}`);
-    keys.replaceChildren(...[first && key('Enter', first.textContent!), second && key('→', second.textContent!), back && key('←', 'Back')].filter((x): x is HTMLElement => !!x));
+    const all = [picks && key(`1–${picks}`, 'Pick'), screen.querySelector(FOLD) && key('↓', 'Show me'), first && !picks && key('Enter', first.textContent!), second && key('→', second.textContent!), back && key('←', 'Back')];
+    keys.replaceChildren(...all.filter((x): x is HTMLElement => x instanceof HTMLElement));
   };
   fill();
-  for (const kid of kids) if (kid instanceof HTMLElement) kid.addEventListener('click', () => queueMicrotask(fill));
-  return keys;
+  screen.addEventListener('click', () => queueMicrotask(fill));
+  screen.addEventListener('toggle', fill, true);
+  screen.append(keys);
 }
+const FOLD = '.showme:not([open])';
 
 /** The screen to show, or nothing. It is built once, so new data never disturbs what you're typing. */
 export function flowScreen() {
@@ -74,19 +85,20 @@ export function flowScreen() {
   if (view) return view.el;
   const { screens, at } = flow;
   const ask = screens[at]!();
+  const steps = h(
+    'div',
+    { class: 'stack step' },
+    h('div', { class: 'asked' }, ask.above && h('p', { class: 'soft' }, ask.above), h('h1', { id: 'ask', tabindex: '-1', class: ask.long && 'long' }, ...ask.heading)),
+    ...ask.body,
+    ask.buttons.length > 0 && h('div', { class: 'acts' }, ...ask.buttons),
+  );
+  hints(steps, at > 0);
   const el = h(
     'div',
     { class: `plan ${ask.wide ? 'roomy' : ''}` },
     h('div', { class: 'bar' }, at ? h('button', { type: 'button', onclick: () => step(-1) }, 'Back') : h('span', null), h('button', { type: 'button', onclick: leave }, 'Close')),
     h('div', { class: 'line', role: 'img', 'aria-label': `${at + 1} of ${screens.length}` }, h('b', { style: `width:${((at + 1) / screens.length) * 100}%;--from:${(at / screens.length) * 100}%` })),
-    h(
-      'div',
-      { class: 'stack step' },
-      h('div', { class: 'asked' }, ask.above && h('p', { class: 'soft' }, ask.above), h('h1', { id: 'ask', tabindex: '-1', class: ask.long && 'long' }, ...ask.heading)),
-      ...ask.body,
-      ask.buttons.length > 0 && h('div', { class: 'acts' }, ...ask.buttons),
-      hints(ask.buttons, at > 0),
-    ),
+    steps,
   );
   view = { el, keep: ask.keep };
   return el;

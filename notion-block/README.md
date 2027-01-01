@@ -145,27 +145,29 @@ whole note, and never deletes one.
 
 ## Playbook
 
-A sixth block, `playbook`, turns a study plan into an app. **Home** opens on the one thing to do next, and the day of
-the week helps to decide what that is. From there:
+A sixth block, `playbook`, turns a study plan into an app. There's no schedule: **Home** opens on the one thing to do
+next, in the order that makes each module easier. From there:
 
-- **Lessons** teach one idea at a time, four in a sitting, and start by asking about the last one. What you mark as
-  not clear comes back.
-- **Practice** lists the code to type and the exercises of every module you have started, plus two things that come
-  back each week.
-- **Review** brings a finished module back after a week, a month and three months, asks five random questions, and keeps
-  your Sunday log.
-- **Plan** compares where you are with the calendar, and holds the goals and the longer pages.
+- **Lessons** are split into chapters, and teach four things in a sitting. An idea is short. "Show me" opens an example
+  with what it prints, a picture, the usual mistake and the source. Questions can be open, have choices, or show broken
+  code to work out step by step.
+- **Practice** lists the code to type and the exercises of the chapters you've read, each with a hint, a worked answer
+  and a way to tell that yours is right.
+- **Review** brings a finished module back after a week, a month and three months, with what you missed first. It also
+  has a quick quiz, broken pipelines to fix, interview questions to answer aloud, and a log for each week.
+- **Plan** shows the next milestones and how far you are, and holds the longer pages.
 - **Look something up** searches lessons, code, pages and the word list at once.
 
 It fits a phone, an iPad and a computer. With a keyboard, Enter presses the dark button, the right arrow the one next
-to it, the left arrow goes back and Escape closes. Some modules have `"gate": true`: while you're on one, nothing new
-opens until you say that you can do what it teaches.
+to it, the left arrow goes back and Escape closes. The down arrow opens "Show me", and the number keys pick an answer.
+Some modules have `"gate": true`: while you're on one, nothing new opens until you say that you can do what it teaches.
 
 ### What it teaches
 
 `blocks/playbook/sample.json` is a made-up course about websites. Put your own in `blocks/playbook/playbook.json`, which
-git ignores. The types at the top of `blocks/playbook/src/book.ts` describe the format. A step is remembered by its place in the
-file (`i1` is the first idea), so add new ones at the end of a list once you have started.
+git ignores. The types at the top of `blocks/playbook/src/book.ts` describe the format. Every step has an `id` of its own,
+and your progress is kept under it. So you can move and rewrite steps as you like, but don't change an `id` once you
+have started. A question you missed is kept as its `id` with a `!` in front.
 
 Notion opens only the sites a block names. Run `node blocks/playbook/links.mjs` after you change the course, and before
 you publish: it writes them to `src/links.ts`. A site Notion won't open gives you its address to copy.
