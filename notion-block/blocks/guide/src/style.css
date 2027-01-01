@@ -1,14 +1,24 @@
-/* On top of the app's own styles. */
+/* On top of the app's own styles. Each person has a colour, and what they share has both. */
+:root {
+  --one: light-dark(#6f9a6b, #9cc497);
+  --one-tint: light-dark(#ebf3ea, #232e22);
+  --two: light-dark(#d17a98, #eaa3ba);
+  --two-tint: light-dark(#fbebf0, #38252c);
+  --both: linear-gradient(90deg, var(--one) 50%, var(--two) 50%);
+}
+.first { --mine: var(--one); --mine-tint: var(--one-tint); }
+.second { --mine: var(--two); --mine-tint: var(--two-tint); }
 #root { padding-top: 12px; }
 #root h2 { font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; text-wrap: balance; }
 .lead { text-wrap: pretty; }
 
 .cover { gap: 8px; padding-bottom: 8px; }
 .cover h1 { font-size: 56px; line-height: 1.05; }
+.names span { text-decoration: underline; text-decoration-color: var(--mine); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 /* Twelve to a row, so each full row is a year. */
 .months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px 0; justify-items: center; margin: 32px -6px 24px; }
-.months i { width: 15px; height: 15px; border-radius: 50%; background: var(--tone); }
-.months .next { background: none; border: 1.5px solid var(--tone); }
+.months i { width: 15px; height: 15px; border-radius: 50%; background: var(--both); }
+.months .next { mask: radial-gradient(circle, transparent 5.6px, #000 6.1px); }
 
 .part { display: grid; gap: 24px; margin-top: 88px; }
 .part .lead + .lead { margin-top: -8px; }
@@ -18,13 +28,13 @@
 
 /* Both apps lead to one list */
 .map { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 20px; }
-.phone { position: relative; display: grid; gap: 10px; align-content: start; height: 148px; padding: 20px 18px; border: 1px solid var(--edge); border-radius: 20px; }
+.phone { position: relative; display: grid; gap: 10px; align-content: start; height: 148px; padding: 20px 18px; border-radius: 20px; background: var(--mine-tint); }
 .phone b { font-size: 19px; font-weight: 300; margin-bottom: 6px; overflow-wrap: anywhere; }
-.phone i { height: 4px; border-radius: 2px; background: var(--line); }
+.phone i { height: 4px; border-radius: 2px; background: var(--mine); }
 .phone i:nth-of-type(2) { width: 72%; }
 .phone i:nth-of-type(3) { width: 46%; }
-.phone::after { content: ''; position: absolute; top: 100%; left: 50%; height: 40px; border-left: 1px solid var(--edge); }
-.shared { grid-column: 1 / -1; padding: 16px; border: 1px solid var(--edge); border-radius: 20px; text-align: center; font-size: 19px; font-weight: 300; }
+.phone::after { content: ''; position: absolute; top: 100%; left: 50%; height: 40px; border-left: 1.5px solid var(--mine); }
+.shared { grid-column: 1 / -1; padding: 18px 16px; border-radius: 20px; background: linear-gradient(90deg, var(--one-tint) 20%, var(--two-tint) 80%); text-align: center; font-size: 19px; font-weight: 300; }
 
 /* The top of Today */
 .peek { display: grid; gap: 10px; padding: 22px 20px 24px; border: 1px solid var(--edge); border-radius: 20px; }
@@ -50,7 +60,7 @@ h3 { line-height: 1.4; }
 ul.together { display: block; }
 .together .name { padding: 10px 0; }
 .together .check { height: 44px; }
-footer { margin-top: 88px; padding-top: 28px; border-top: 1px solid var(--line); }
+footer { margin-top: 88px; padding-top: 32px; background: var(--both) top / 100% 2px no-repeat; }
 
 @media (prefers-reduced-motion: no-preference) {
   .months i { animation: arrive 0.4s calc(0.3s + var(--i) * 22ms) ease-out backwards; }

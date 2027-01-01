@@ -14,11 +14,11 @@ const tabs = (on: string) =>
 const list = (...items: [string, string][]) => h('ul', { class: 'tips' }, items.map(([name, text]) => h('li', null, h('h3', null, name), h('p', { class: 'soft' }, text))));
 
 /* ---------- The cover ---------- */
-/** One dot for each month together, a row for each year, and a ring for the month to come. */
+/** One dot for each month together, half in each person's colour. A row is a year, and the ring is the month to come. */
 function monthDots(months: number) {
   return h(
     'div',
-    { class: 'months People', role: 'img', 'aria-label': `${months} dots, one for each month together` },
+    { class: 'months', role: 'img', 'aria-label': `${months} dots, one for each month together` },
     Array.from({ length: months }, (_, i) => h('i', { style: `--i:${i}` })),
     h('i', { class: 'next', style: `--i:${months}` }),
   );
@@ -29,7 +29,7 @@ function cover({ names, since }: People) {
     'header',
     { class: 'cover' },
     h('h1', null, `Our ${today().slice(0, 4)}`),
-    names && h('p', { class: 'lead' }, names.join(' and ')),
+    names && h('p', { class: 'lead names' }, h('span', { class: 'first' }, names[0]), ' and ', h('span', { class: 'second' }, names[1])),
     months > 0 && monthDots(months),
     months > 0 && h('div', null, h('p', null, togetherFor(months)), comingUp(months) && h('p', { class: 'soft' }, comingUp(months))),
   );
@@ -104,7 +104,7 @@ export function guide(people: People) {
     part(
       'Two apps and one list',
       say('You each have an app for your own resolutions. The Together list is in both, so you can add to it from either phone.'),
-      h('div', { class: 'map', role: 'img', 'aria-label': `${one}’s app and ${two}’s app, both joined to the Together list` }, [one, two].map((name) => h('div', { class: 'phone' }, h('b', null, name), h('i', null), h('i', null), h('i', null))), h('div', { class: 'shared' }, 'Together')),
+      h('div', { class: 'map', role: 'img', 'aria-label': `${one}’s app and ${two}’s app, both joined to the Together list` }, [one, two].map((name, i) => h('div', { class: `phone ${i ? 'second' : 'first'}` }, h('b', null, name), h('i', null), h('i', null), h('i', null))), h('div', { class: 'shared' }, 'Together')),
     ),
     part(
       'First, plan the year',
