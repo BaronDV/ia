@@ -14,3 +14,7 @@ JSON.parse(text, (_, value) => {
 });
 writeFileSync(at('../../src/links.ts'), `/** The sites the playbook links to. Written by blocks/playbook/links.mjs. */\nexport const LINKS: \`https://\${string}\`[] = ${JSON.stringify([...sites].sort(), null, 2).replaceAll('"', "'").replace(/'\n\]/, "',\n]")};\n`);
 console.log(`${sites.size} sites`);
+if (sites.size > 50) {
+  console.error('Notion allows 50 sites per block. Point some links at sites you already use.');
+  process.exit(1);
+}
