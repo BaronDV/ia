@@ -32,11 +32,11 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell('--bind-page', 'guide.home=00000000-0000-4000-8000-0000000000e1');
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['resolutions', 'tasks', 'notes'].flatMap((name) => ['--bind-data-source', `day.${name}=empty_${name}.json`]));
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1]}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
 const helped = await startShell({ VITE_PHOTO_HELPER: HELPER });
-const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day' };
+const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
@@ -1125,6 +1125,275 @@ const visits = [
         await p.app.locator('.pill.strong').tap();
       }
       assert.equal(await wide(), 0);
+    }),
+  ),
+  /* ---------- Second Brain ---------- */
+  visit({ block: 'brain' }, async (p) => {
+    await step('brain: opens on one box and the one thing to do next', async () => {
+      await p.app.locator('.end', { hasText: 'Remember 2 ideas' }).waitFor();
+      assert.deepEqual(await p.app.locator('.after li').allInnerTexts(), ['Then sort 3 notes', 'Then explain one idea']);
+      await p.app.getByText('Read one query plan without help').waitFor();
+      assert.equal(await p.button('From Clear writing').count(), 0); // courses wait until something is typed
+      await p.shot('brain');
+      await p.axe();
+    });
+    await step('brain: a line and Enter is a saved note, with its course', async () => {
+      const box = p.app.getByLabel('What did you learn?');
+      await box.fill('A query plan reads from the inside out.');
+      await p.button('From Module 2 · Databases').tap();
+      await p.shot('brain-typing');
+      await p.axe();
+      await box.press('Enter');
+      await said(p, 'Saved to Module 2 · Databases');
+      assert.equal(await box.inputValue(), '');
+      await p.app.getByText('Then sort 4 notes').waitFor();
+      await p.button('Undo').tap();
+      await p.app.getByText('Then sort 3 notes').waitFor();
+      await box.fill('A query plan reads from the inside out.');
+      await p.button('Save it').tap();
+      await p.app.getByText('Then sort 4 notes').waitFor();
+    });
+    await step('brain: remember asks first, and shows the answer after', async () => {
+      await p.app.locator('.end').tap();
+      await p.app.getByRole('heading', { name: 'What does a p-value tell you?' }).waitFor();
+      assert.equal(await p.app.getByText('How surprising', { exact: false }).count(), 0);
+      assert.equal(await p.button('Got it').isVisible(), false);
+      await p.shot('brain-question');
+      await p.axe();
+      await p.button('Show answer').tap();
+      await p.app.getByText('How surprising', { exact: false }).waitFor();
+      await p.shot('brain-answer');
+      await p.button('Got it').tap();
+      await p.button('Show answer').tap();
+      await p.button('Not yet').tap();
+      await p.app.getByRole('heading', { name: 'You remembered 1 of 2.' }).waitFor();
+      await p.button('Done').tap();
+      await p.app.locator('.end', { hasText: 'Sort 4 notes' }).waitFor();
+    });
+    await step('brain: sort suggests the topic, and a sentence becomes a question', async () => {
+      await p.app.locator('.end').tap();
+      await p.app.getByRole('heading', { name: 'A query plan reads from the inside out.' }).waitFor();
+      assert.equal(await p.button('Databases').getAttribute('aria-pressed'), 'true');
+      assert.equal(await p.button('Next').isDisabled(), true); // nothing is guessed about what it is
+      await p.app.getByRole('radio', { name: 'Concept' }).check();
+      await p.app.getByText('It comes back as a card.', { exact: false }).waitFor();
+      await p.shot('brain-sort');
+      await p.axe();
+      await p.button('Next').tap();
+      await p.app.getByRole('heading', { name: 'What question does this answer?' }).waitFor();
+      assert.equal(await p.app.getByRole('textbox', { name: 'Your answer' }).inputValue(), 'A query plan reads from the inside out.');
+      await p.app.getByRole('textbox', { name: 'Question' }).fill('How do you read a query plan?');
+      await p.shot('brain-card');
+      await p.axe();
+      await p.button('Save').tap();
+      // Back skips the question that has its answer now.
+      await p.app.getByRole('heading', { name: 'Lecture 4' }).waitFor();
+      await p.button('Back').tap();
+      await p.app.getByRole('heading', { name: 'How do you read a query plan?' }).waitFor();
+      await p.button('Next').tap();
+      await p.app.getByRole('radio', { name: 'Session' }).check();
+      await p.button('Next').tap();
+      await p.app.getByRole('heading', { name: 'An index is a sorted copy', exact: false }).waitFor();
+      assert.equal(await p.app.getByRole('radio', { name: 'Concept' }).isChecked(), true);
+      await p.button('Next').tap();
+      await p.button('Skip').tap();
+      await p.app.getByRole('heading', { name: 'This one has no title' }).waitFor();
+      await p.button('Archive it').tap();
+      await p.app.getByRole('heading', { name: 'All sorted.' }).waitFor();
+      await p.button('Undo').tap();
+      await p.button('Back').tap();
+      await p.button('Archive it').tap();
+      await p.button('Done').tap();
+      // One idea was explained this week, so that is all.
+      await p.app.getByText('You’re all caught up').waitFor();
+      await p.app.getByText('The next idea comes back on Mar 14').waitFor();
+      await p.shot('brain-done');
+      await p.axe();
+    });
+    await step('brain: find by topic, open one, and change its card', async () => {
+      await p.button('Find').tap();
+      await p.app.getByRole('button', { name: /^Databases/ }).tap();
+      assert.deepEqual(await p.app.locator('.find h2').allInnerTexts(), ['Ideas', 'Open questions', 'Notes']);
+      await p.shot('brain-topic');
+      await p.axe();
+      await p.app.getByRole('button', { name: /^How do you read a query plan/ }).tap();
+      await sheet(p).getByText('A query plan reads from the inside out.').waitFor();
+      await p.axe();
+      await p.button('Open note').tap();
+      await p.page.waitForFunction(() => window.opened === 1);
+      await p.button('Change the card').tap();
+      await p.app.getByRole('textbox', { name: 'Your answer' }).fill('From the inside out.');
+      await p.button('Save').tap();
+      await p.app.getByRole('button', { name: /^How do you read a query plan/ }).tap();
+      await sheet(p).getByText('From the inside out.', { exact: true }).waitFor();
+      await p.button('Close').tap();
+    });
+    await step('brain: find by any word, as you type', async () => {
+      const box = p.app.getByLabel('Search your notes');
+      await box.fill('joins slow');
+      assert.deepEqual(await p.app.locator('.find li .name').evaluateAll((all) => all.map((b) => b.firstChild.textContent)), ['Week of 2027-03-01', 'Lecture 3: How joins work']);
+      await box.fill('nothing like this');
+      await p.app.getByText('Nothing with those words', { exact: false }).waitFor();
+      await box.fill('');
+      await p.app.getByRole('heading', { name: 'Databases', level: 1 }).waitFor();
+      await p.button('All topics').tap();
+      await p.app.getByRole('button', { name: /^No topic yet/ }).waitFor();
+      await p.shot('brain-find');
+      await p.axe();
+    });
+    await step('brain: finish a course, undo, and start the next', async () => {
+      await p.button('Progress').tap();
+      await p.app.getByRole('heading', { name: '7 ideas' }).waitFor();
+      await p.app.getByRole('img', { name: '1 finished, 1 in progress, 3 to go' }).waitFor();
+      await p.shot('brain-progress');
+      await p.axe();
+      await p.button('Finish Module 2 · Databases').tap();
+      await p.app.getByRole('img', { name: '2 finished, 0 in progress, 3 to go' }).waitFor();
+      await p.button('Undo').tap();
+      await p.app.getByRole('img', { name: '1 finished, 1 in progress, 3 to go' }).waitFor();
+      await p.button('Start Module 3 · Statistics').tap();
+      await p.button('Finish Module 3 · Statistics').waitFor();
+      await p.app.getByText('Start something else').tap();
+      await p.button('Start Rotation with the data team').waitFor();
+      await p.app.getByRole('button', { name: /^Statistics/ }).tap();
+      await p.app.getByRole('heading', { name: 'Statistics', level: 1 }).waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'brain' }, async (p) => {
+    const question = () => p.app.getByRole('textbox', { name: 'Question' });
+    const answer = () => p.app.getByRole('textbox', { name: 'Your answer' });
+    await step('brain: explain keeps what you typed when you close it', async () => {
+      await p.app.getByRole('button', { name: 'Then explain one idea' }).tap();
+      assert.deepEqual(await p.app.locator('.step li .name').evaluateAll((all) => all.map((b) => b.firstChild.textContent)), ['Lecture 2: Reading a query plan', 'Join types on one page']);
+      await p.axe();
+      await p.app.getByRole('button', { name: /^Lecture 2/ }).tap();
+      await question().fill('Where do I start reading?');
+      await p.button('Next').tap();
+      await answer().fill('At the innermost');
+      await p.button('Close').tap();
+      await p.app.getByRole('button', { name: 'Then explain one idea' }).tap();
+      await p.app.getByRole('button', { name: /^Lecture 2/ }).tap();
+      assert.equal(await question().inputValue(), 'Where do I start reading?');
+      await p.button('Next').tap();
+      assert.equal(await answer().inputValue(), 'At the innermost');
+      await p.shot('brain-explain');
+      await p.axe();
+    });
+    await step('brain: going back changes the same idea', async () => {
+      await answer().fill('At the innermost step.');
+      await p.button('Save').tap();
+      await p.app.getByRole('heading', { name: 'That one is yours now.' }).waitFor();
+      await p.button('Back').tap();
+      await answer().fill('At the innermost step, then outwards.');
+      await p.button('Save').tap();
+      await p.button('Done').tap();
+      assert.equal(await p.app.getByText('explain one idea', { exact: false }).count(), 0);
+      await p.button('Find').tap();
+      await p.app.getByLabel('Search your notes').fill('innermost');
+      await p.app.getByText('1 note', { exact: true }).waitFor();
+      await p.app.getByRole('button', { name: /^Where do I start reading/ }).tap();
+      await sheet(p).getByText('At the innermost step, then outwards.').waitFor();
+      await sheet(p).getByText('Comes back on Mar 17').waitFor();
+      await sheet(p).getByText('Concept, Databases').waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'brain', now: '2027-03-14T19:00:00+08:00' }, async (p) =>
+    step('brain: Sunday goes through the week and sets a goal', async () => {
+      const title = (name) => p.app.getByRole('heading', { name }).waitFor();
+      await p.app.locator('.end', { hasText: 'Look back on your week' }).tap();
+      await title('Lecture 4');
+      await p.app.getByRole('radio', { name: 'Session' }).check();
+      await p.button('Next').tap();
+      await p.button('Archive').tap();
+      await p.button('Archive it').tap();
+      for (let i = 0; i < 3; i++) {
+        await p.button('Show answer').tap();
+        await p.button('Got it').tap();
+      }
+      await title('Pick something to explain.');
+      await p.button('Skip this week').tap();
+      await title('You wrote down 2 things this week.');
+      await p.shot('brain-week');
+      await p.axe();
+      await p.button('Next').tap();
+      await p.app.locator('textarea').fill('Slow joins');
+      await p.button('Next').tap();
+      await p.button('Skip').tap();
+      await p.app.locator('textarea').fill('Explain two ideas');
+      await p.button('Next').tap();
+      await title('Your week is closed.');
+      await p.button('Done').tap();
+      await p.app.getByText('Next week’s goal').waitFor();
+      await p.app.locator('.end', { hasText: 'Explain one idea' }).waitFor();
+      await p.button('Find').tap();
+      await p.app.getByLabel('Search your notes').fill('Week of 2027-03-08');
+      await p.app.getByText('1 note', { exact: true }).waitFor();
+      await p.app.getByRole('button', { name: /^Week of 2027-03-08/ }).tap();
+      assert.match(await sheet(p).locator('.answer').innerText(), /^Learned\n• Lecture 4\n• People remember.*\n\nStuck on\nSlow joins\n\nOne goal for next week\nExplain two ideas$/);
+      // Starting again shows what was written, and changes the same log.
+      await p.button('Close').tap();
+      await p.button('Home').tap();
+      assert.equal(await p.app.getByText('Look back on', { exact: false }).count(), 0);
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
+  visit({ block: 'brain', url: fresh.shellUrl }, async (p) =>
+    step('brain: starts empty, and the first note leads the way', async () => {
+      await p.app.getByText('You’re all caught up').waitFor();
+      await p.shot('brain-empty');
+      await p.axe();
+      await p.button('Progress').tap();
+      await p.app.getByText('No ideas yet').waitFor();
+      await p.axe();
+      await p.button('Find').tap();
+      await p.axe();
+      await p.button('Home').tap();
+      await p.app.getByLabel('What did you learn?').fill('Why do cats purr?');
+      await p.app.getByLabel('What did you learn?').press('Enter');
+      await p.app.locator('.end', { hasText: 'Sort 1 note' }).tap();
+      await p.app.getByRole('radio', { name: 'Concept' }).check();
+      await p.button('Next').tap();
+      // It is a question already, so only the answer is missing.
+      await p.app.getByRole('heading', { name: 'What’s the answer?' }).waitFor();
+      assert.equal(await p.app.getByRole('textbox', { name: 'Question' }).inputValue(), 'Why do cats purr?');
+      await p.app.getByRole('textbox', { name: 'Your answer' }).fill('To calm down.');
+      await p.button('Save').tap();
+      await p.button('Done').tap();
+      await p.app.getByText('The next idea comes back on Mar 17').waitFor();
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
+  visit({ block: 'brain', dark: true }, async (p) =>
+    step('brain: dark, and it says so when Notion cannot open a note', async () => {
+      await p.app.locator('.end').waitFor();
+      await p.shot('brain-dark');
+      await p.axe();
+      await p.app.getByRole('button', { name: 'Then sort 3 notes' }).tap();
+      await p.axe();
+      await p.frame().evaluate(() => (window.refuse = true));
+      await p.button('Open note').tap();
+      await said(p, "Notion can't open it from here. Find this note in Notion instead.");
+    }),
+  ),
+  visit({ block: 'brain', size: { width: 320, height: 568 } }, async (p) =>
+    step('brain: fits the smallest phones', async () => {
+      await p.app.locator('.end').waitFor();
+      const fits = async () => assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await p.app.getByLabel('What did you learn?').fill(`${'Extraordinarilylongword'.repeat(4)} and then some more words`);
+      await fits();
+      await p.shot('brain-small');
+      await p.app.getByLabel('What did you learn?').press('Enter');
+      await p.app.getByRole('button', { name: 'Then sort 4 notes' }).tap();
+      await fits();
+      await p.shot('brain-small-sort');
+      await p.button('Close').tap();
+      for (const tab of ['Find', 'Progress']) {
+        await p.button(tab).tap();
+        await fits();
+      }
+      await p.shot('brain-small-progress');
     }),
   ),
 ];

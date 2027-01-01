@@ -27,7 +27,7 @@ const row = (id: string, props: Record<string, any>, createdTime = '2027-03-10T0
 });
 const title = (s: string) => ({ type: 'title', title: [{ plainText: s }] });
 const task = (id: string, due: string, status = 'To Do') => row(id, { name: title(id), status: { type: 'select', select: { name: status } }, due: { type: 'date', date: { start: due } } });
-const note = (id: string, createdTime: string) => row(id, { name: title(id), created: { type: 'created_time', createdTime } });
+const note = (id: string, createdTime: string, words = '') => row(id, { name: title(id), created: { type: 'created_time', createdTime }, words: { type: 'rich_text', richText: words ? [{ plainText: words }] : [] } });
 const ok = (items: unknown[]) => ({ status: 'success', items, hasMore: false });
 const made = (id: string) => ({ status: 'success', page: { target: { pageId: id } } });
 const saved = { status: 'success' };
@@ -125,5 +125,13 @@ describe('saving', () => {
     expect(notion.created[0]!.properties).toMatchObject({ type: { select: { name: 'Concept' } }, source: { richText: [{ plainText: 'My day' }] } });
     expect(notion.updated[0]!.id).toBe('n');
     expect(data.learned()?.text).toBe('Second');
+  });
+  it('shows what you wrote after it became a question, and changes the answer', async () => {
+    notion.push.notes!(ok([note('Why?', '2027-03-10T05:00:00Z', 'Because.')]));
+    expect(data.learned()?.text).toBe('Because.');
+    void data.saveLearned('Because of this.');
+    expect(data.learned()?.text).toBe('Because of this.');
+    await tick();
+    expect(notion.updated[0]!.args.properties).toEqual({ words: { type: 'rich_text', richText: [{ plainText: 'Because of this.' }] } });
   });
 });

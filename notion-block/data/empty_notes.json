@@ -20,8 +20,24 @@
           "name": "Concept"
         },
         {
+          "id": "how-to",
+          "name": "How-to"
+        },
+        {
+          "id": "reference",
+          "name": "Reference"
+        },
+        {
           "id": "idea",
           "name": "Idea"
+        },
+        {
+          "id": "reflection",
+          "name": "Reflection"
+        },
+        {
+          "id": "weekly-log",
+          "name": "Weekly Log"
         }
       ]
     },
@@ -46,6 +62,68 @@
     "source": {
       "name": "Source",
       "type": "rich_text"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "career",
+          "name": "Career"
+        },
+        {
+          "id": "personal-learning",
+          "name": "Personal Learning"
+        }
+      ]
+    },
+    "program": {
+      "name": "Program",
+      "type": "select",
+      "options": [
+        {
+          "id": "traineeship",
+          "name": "Traineeship"
+        },
+        {
+          "id": "independent",
+          "name": "Independent"
+        }
+      ]
+    },
+    "topics": {
+      "name": "Topics",
+      "type": "relation",
+      "targetFile": "empty_topics.json"
+    },
+    "courses": {
+      "name": "Learning Experience",
+      "type": "relation",
+      "targetFile": "empty_courses.json"
+    },
+    "words": {
+      "name": "In my words",
+      "type": "rich_text"
+    },
+    "questions": {
+      "name": "Open Questions",
+      "type": "rich_text"
+    },
+    "review1": {
+      "name": "Review 1",
+      "type": "checkbox"
+    },
+    "review2": {
+      "name": "Review 2",
+      "type": "checkbox"
+    },
+    "review3": {
+      "name": "Review 3",
+      "type": "checkbox"
+    },
+    "template": {
+      "name": "Template",
+      "type": "checkbox"
     },
     "created": {
       "name": "Created",

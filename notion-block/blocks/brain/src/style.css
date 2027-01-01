@@ -1,0 +1,61 @@
+/* On top of My day's styles. */
+main { gap: 0; }
+.page { display: grid; gap: 52px; padding-top: 12px; }
+.page > :empty:not(input) { display: none; }
+nav { margin-bottom: 20px; }
+main > nav button { border-radius: 0; }
+
+/* Home */
+.capture { display: grid; gap: 16px; }
+.capture h1, .find h1, .page > div > h1 { font-size: clamp(40px, 12.6vw, 64px); line-height: 1.02; letter-spacing: -0.03em; margin-left: -0.03em; }
+.write { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; border-bottom: 1px solid var(--edge); }
+.write:focus-within { border-color: var(--ink); box-shadow: 0 1px var(--ink); }
+.write textarea { min-height: 60px; padding: 16px 0; border: 0; font-size: 19px; line-height: 1.45; }
+.write textarea:focus-visible { box-shadow: none; }
+.write .log { width: 44px; height: 44px; margin-bottom: 8px; border-color: transparent; background: var(--ink); color: var(--bg); }
+.chips button { max-width: 100%; padding-block: 8px; overflow-wrap: anywhere; line-height: 1.3; }
+.end > span { overflow-wrap: anywhere; }
+.end.ready > :first-child { font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
+.after { border: 0; }
+.name:has(svg) { position: relative; padding-right: 32px; }
+.name > svg { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 20px; fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Steps */
+.asked { display: grid; gap: 10px; }
+.asked .soft { overflow-wrap: anywhere; }
+.step h1.long { font-size: clamp(27px, 7.4vw, 34px); line-height: 1.22; letter-spacing: -0.015em; }
+.step .asked + .soft { margin-top: -8px; }
+.step .soft + label, .step .soft + ul { margin-top: 4px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.acts * + .quiet { margin-left: 10px; }
+.acts .pill.strong:disabled { opacity: 0.35; }
+.means { display: grid; gap: 12px; }
+.chips button:disabled { cursor: default; }
+label textarea { color: var(--ink); }
+li .name small { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+li .name .soft { padding-left: 0; }
+.wrote li { overflow-wrap: anywhere; padding: 12px 0; }
+.shown, .pre { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Find and Progress */
+.find { gap: 28px; }
+input[type='search'] { appearance: none; font-size: 19px; min-height: 56px; }
+input[type='search']::-webkit-search-cancel-button { appearance: none; }
+.stack .block + .block { margin-top: 12px; }
+.body h2, .page h1 { overflow-wrap: anywhere; }
+.back { display: flex; align-items: center; gap: 10px; }
+.ring { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--one); background: conic-gradient(var(--one) var(--full, 0%), #0000 0); }
+.r1 { --full: 33.3%; }
+.r2 { --full: 66.6%; }
+.r3 { --full: 100%; }
+.topic { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.topic > :first-child { flex: 1; }
+li .topic > :last-child { flex: none; }
+.rings { display: flex !important; gap: 5px; }
+.page li > span:first-child { padding: 10px 0; overflow-wrap: anywhere; }
+.page li > span small { display: block; }
+li > .pill { flex: none; }
+.steps { display: flex; gap: 4px; padding: 8px 0 12px; }
+.steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.steps .on { background: var(--one); }
+.steps .now { background: linear-gradient(90deg, var(--one) 50%, var(--line) 50%); }

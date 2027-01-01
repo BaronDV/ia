@@ -1,16 +1,14 @@
 /** The day's things and what was learned. Habits come from Today's own data. */
 import { NotionDataSource } from '@notionhq/custom-blocks/data-sources';
 import { date, explain, idOf, onDay, text, title, words } from '../../today/src/data';
-import { add, diff, ymd } from '../../today/src/dates';
+import { add, diff, lateDay } from '../../today/src/dates';
 import { list } from './list';
 
 export type Task = { id: string; name: string; status: string; due: string };
-export type Note = { id: string; text: string; day: string };
+/** `card` means it became a question with an answer, and the answer is what you wrote here. */
+export type Note = { id: string; text: string; day: string; card: boolean };
 
-/** A day ends at 4am, so a late night still counts as the day it began. */
-const LATE = 4 * 3600e3;
-const dayAt = (time: number) => ymd(new Date(time - LATE));
-export const day = () => dayAt(Date.now());
+export const day = () => lateDay();
 
 /** The names these options have in the databases. */
 export const OPEN = 'To Do';
@@ -85,7 +83,8 @@ export function watch(onChange: () => void) {
             snapshot.items.map((item) => {
               const made = item.data.getPropertyByKey('created');
               const time = (made?.type === 'created_time' && made.createdTime) || item.data.createdTime;
-              return { id: idOf(item), text: text(item, 'name'), day: time ? dayAt(Date.parse(time)) : day() };
+              const words = text(item, 'words');
+              return { id: idOf(item), text: words || text(item, 'name'), card: !!words, day: time ? lateDay(Date.parse(time)) : day() };
             }),
           );
         }
@@ -109,7 +108,7 @@ export const putBack = (t: Task) => tasks.change(t.id, { due: t.due, status: t.s
 export function saveLearned(value: string) {
   const note = learned();
   if (!value || note?.text === value) return Promise.resolve();
-  if (note) return notes.change(note.id, { text: value }, { name: title(value) });
+  if (note) return notes.change(note.id, { text: value }, note.card ? { words: words(value) } : { name: title(value) });
   // As a concept it can come back for review, and the inbox is where new notes start.
-  return notes.add({ text: value, day: day() }, { name: title(value), type: pick('Concept'), status: pick('Inbox'), source: words(SOURCE) });
+  return notes.add({ text: value, day: day(), card: false }, { name: title(value), type: pick('Concept'), status: pick('Inbox'), source: words(SOURCE) });
 }

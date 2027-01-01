@@ -186,6 +186,7 @@ worker.customBlock('day', {
         type: { name: 'Type', type: 'select' },
         status: { name: 'Status', type: 'select' },
         source: { name: 'Source', type: 'rich_text' },
+        words: { name: 'In my words', type: 'rich_text' },
         created: { name: 'Created', type: 'created_time' },
       },
     },
@@ -196,6 +197,67 @@ worker.customBlock('day', {
     { action: 'page.update', resource: ['data_source:log', 'data_source:tasks', 'data_source:notes'] },
     // Undo on a habit. Letting go of a task only changes its status.
     { action: 'page.archive', resource: 'data_source:log' },
+  ],
+});
+
+worker.customBlock('brain', {
+  version: 1,
+  name: 'Second Brain',
+  description: 'Write down what you learn, sort it, explain it, and remember it.',
+  icon: { type: 'emoji', emoji: '🧠' },
+  slashCommand: 'brain',
+  path: './blocks/brain',
+  command: 'npx vite build',
+  output: 'dist',
+  dataSources: {
+    notes: {
+      name: 'Notes',
+      description: 'Type needs Concept, Session, How-to, Reference, Idea, Reflection and Weekly Log. Status needs Inbox, Processed and Archived.',
+      properties: {
+        name: { name: 'Name', type: 'title' },
+        type: { name: 'Type', type: 'select' },
+        status: { name: 'Status', type: 'select' },
+        area: { name: 'Area', type: 'select' },
+        program: { name: 'Program', type: 'select' },
+        topics: { name: 'Topics', type: 'relation' },
+        courses: { name: 'Learning Experience', type: 'relation' },
+        words: { name: 'In my words', type: 'rich_text' },
+        questions: { name: 'Open Questions', type: 'rich_text' },
+        source: { name: 'Source', type: 'rich_text' },
+        review1: { name: 'Review 1', type: 'checkbox' },
+        review2: { name: 'Review 2', type: 'checkbox' },
+        review3: { name: 'Review 3', type: 'checkbox' },
+        template: { name: 'Template', type: 'checkbox' },
+        created: { name: 'Created', type: 'created_time' },
+      },
+    },
+    topics: {
+      name: 'Topics',
+      description: 'What your notes are about',
+      properties: {
+        name: { name: 'Name', type: 'title' },
+        area: { name: 'Area', type: 'select' },
+      },
+    },
+    courses: {
+      name: 'Learning Experiences',
+      description: 'Status needs Planned, In Progress and Completed',
+      properties: {
+        name: { name: 'Name', type: 'title' },
+        type: { name: 'Type', type: 'select' },
+        status: { name: 'Status', type: 'select' },
+        area: { name: 'Area', type: 'select' },
+        program: { name: 'Program', type: 'select' },
+        topics: { name: 'Topics', type: 'relation' },
+        template: { name: 'Template', type: 'checkbox' },
+      },
+    },
+  },
+  grants: [
+    { action: 'page.read', resource: 'data_sources' },
+    { action: 'page.insert', resource: 'data_source:notes' },
+    // Archiving a note here only changes its status, so nothing can be deleted.
+    { action: 'page.update', resource: ['data_source:notes', 'data_source:courses'] },
   ],
 });
 

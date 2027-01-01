@@ -5,6 +5,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const today = () => ymd(new Date());
 
+/** A day that ends at 4am, so a late night still counts as the day it began. */
+export const lateDay = (time = Date.now()) => ymd(new Date(time - 4 * 3600e3));
+
 const local = (day: string) => {
   const [y, m, d] = parts(day);
   return new Date(y, m - 1, d);

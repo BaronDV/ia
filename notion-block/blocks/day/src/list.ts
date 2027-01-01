@@ -25,7 +25,7 @@ export function list<T extends { id: string }>(source: string, changed: () => vo
   };
   // One at a time, so a quick second tap never overtakes the first.
   let queue: Promise<unknown> = Promise.resolve();
-  const inTurn = (run: () => Promise<void>) => {
+  const inTurn = <R>(run: () => Promise<R>) => {
     const turn = queue.then(run);
     queue = turn.catch(() => {});
     return turn;
@@ -37,7 +37,7 @@ export function list<T extends { id: string }>(source: string, changed: () => vo
     rows,
     receive,
     find: (id: string) => rows().find((r) => r.id === real(id)),
-    /** Shows a new row, then saves it. Takes it back if the save fails. */
+    /** Shows a new row, then saves it and gives its ID. Takes it back if the save fails. */
     add(values: Omit<T, 'id'>, properties: NotionPagePropertyWrites) {
       const made = `new-${Math.random()}`;
       const row = { ...values, id: made } as T;
@@ -48,6 +48,7 @@ export function list<T extends { id: string }>(source: string, changed: () => vo
         try {
           row.id = await put(source, null, properties);
           ids.set(made, row.id);
+          return row.id;
         } catch (error) {
           added = added.filter((r) => r !== row);
           throw error;

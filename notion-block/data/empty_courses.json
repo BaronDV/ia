@@ -1,0 +1,89 @@
+{
+  "type": "worker",
+  "name": "Learning Experiences",
+  "icon": "🗺️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "type": {
+      "name": "Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "module",
+          "name": "Module"
+        },
+        {
+          "id": "course",
+          "name": "Course"
+        },
+        {
+          "id": "rotation",
+          "name": "Rotation"
+        }
+      ]
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "planned",
+          "name": "Planned"
+        },
+        {
+          "id": "in-progress",
+          "name": "In Progress"
+        },
+        {
+          "id": "completed",
+          "name": "Completed"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "career",
+          "name": "Career"
+        },
+        {
+          "id": "personal-learning",
+          "name": "Personal Learning"
+        }
+      ]
+    },
+    "program": {
+      "name": "Program",
+      "type": "select",
+      "options": [
+        {
+          "id": "traineeship",
+          "name": "Traineeship"
+        },
+        {
+          "id": "independent",
+          "name": "Independent"
+        }
+      ]
+    },
+    "topics": {
+      "name": "Topics",
+      "type": "relation",
+      "targetFile": "empty_topics.json"
+    },
+    "template": {
+      "name": "Template",
+      "type": "checkbox"
+    }
+  },
+  "rows": []
+}

@@ -20,8 +20,24 @@
           "name": "Concept"
         },
         {
+          "id": "how-to",
+          "name": "How-to"
+        },
+        {
+          "id": "reference",
+          "name": "Reference"
+        },
+        {
           "id": "idea",
           "name": "Idea"
+        },
+        {
+          "id": "reflection",
+          "name": "Reflection"
+        },
+        {
+          "id": "weekly-log",
+          "name": "Weekly Log"
         }
       ]
     },
@@ -46,6 +62,68 @@
     "source": {
       "name": "Source",
       "type": "rich_text"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "career",
+          "name": "Career"
+        },
+        {
+          "id": "personal-learning",
+          "name": "Personal Learning"
+        }
+      ]
+    },
+    "program": {
+      "name": "Program",
+      "type": "select",
+      "options": [
+        {
+          "id": "traineeship",
+          "name": "Traineeship"
+        },
+        {
+          "id": "independent",
+          "name": "Independent"
+        }
+      ]
+    },
+    "topics": {
+      "name": "Topics",
+      "type": "relation",
+      "targetFile": "worker_topics.json"
+    },
+    "courses": {
+      "name": "Learning Experience",
+      "type": "relation",
+      "targetFile": "worker_courses.json"
+    },
+    "words": {
+      "name": "In my words",
+      "type": "rich_text"
+    },
+    "questions": {
+      "name": "Open Questions",
+      "type": "rich_text"
+    },
+    "review1": {
+      "name": "Review 1",
+      "type": "checkbox"
+    },
+    "review2": {
+      "name": "Review 2",
+      "type": "checkbox"
+    },
+    "review3": {
+      "name": "Review 3",
+      "type": "checkbox"
+    },
+    "template": {
+      "name": "Template",
+      "type": "checkbox"
     },
     "created": {
       "name": "Created",
@@ -75,7 +153,181 @@
       "type": "Session",
       "status": "Inbox",
       "source": "Course site",
-      "created": "2027-03-10T09:00:00+08:00"
+      "created": "2027-03-10T09:00:00+08:00",
+      "courses": [
+        {
+          "id": "00000000-0000-4000-8000-000000005002",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003004",
+      "name": "",
+      "status": "Inbox",
+      "created": "2027-03-05T10:00:00+08:00",
+      "topics": []
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003005",
+      "name": "Lecture 3: How joins work",
+      "status": "Processed",
+      "created": "2027-03-03T10:00:00+08:00",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004001",
+          "table": "block"
+        }
+      ],
+      "type": "Session",
+      "courses": [
+        {
+          "id": "00000000-0000-4000-8000-000000005002",
+          "table": "block"
+        }
+      ],
+      "area": "Career",
+      "program": "Traineeship",
+      "questions": "When is a left join slower than an inner join?"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003006",
+      "name": "Lecture 2: Reading a query plan",
+      "status": "Processed",
+      "created": "2027-02-24T10:00:00+08:00",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004001",
+          "table": "block"
+        }
+      ],
+      "type": "Session",
+      "courses": [
+        {
+          "id": "00000000-0000-4000-8000-000000005002",
+          "table": "block"
+        }
+      ],
+      "area": "Career",
+      "program": "Traineeship"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003007",
+      "name": "Why does a left join keep every row on the left?",
+      "status": "Processed",
+      "created": "2027-03-03T10:00:00+08:00",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004001",
+          "table": "block"
+        }
+      ],
+      "type": "Concept",
+      "courses": [
+        {
+          "id": "00000000-0000-4000-8000-000000005002",
+          "table": "block"
+        }
+      ],
+      "source": "Lecture 3: How joins work",
+      "area": "Career",
+      "program": "Traineeship",
+      "words": "Because it starts from the left table and only looks for matches. No match just means empty columns, not a missing row."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003008",
+      "name": "What does a p-value tell you?",
+      "status": "Processed",
+      "created": "2027-02-06T10:00:00+08:00",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004003",
+          "table": "block"
+        }
+      ],
+      "type": "Concept",
+      "review1": true,
+      "area": "Career",
+      "words": "How surprising the result would be if nothing was really going on. It isn’t the chance that you’re right."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003009",
+      "name": "When should you use the median?",
+      "status": "Processed",
+      "created": "2026-12-01T10:00:00+08:00",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004003",
+          "table": "block"
+        }
+      ],
+      "type": "Concept",
+      "review1": true,
+      "review2": true,
+      "review3": true,
+      "area": "Career",
+      "words": "When a few extreme values would drag the average away from what’s typical, like with salaries."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003010",
+      "name": "What makes a headline clear?",
+      "status": "Processed",
+      "created": "2027-03-07T10:00:00+08:00",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004004",
+          "table": "block"
+        }
+      ],
+      "type": "Concept",
+      "courses": [
+        {
+          "id": "00000000-0000-4000-8000-000000005006",
+          "table": "block"
+        }
+      ],
+      "area": "Personal Learning",
+      "words": "It says what changed and who it’s for, in that order."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003011",
+      "name": "Join types on one page",
+      "status": "Processed",
+      "created": "2027-02-20T10:00:00+08:00",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004001",
+          "table": "block"
+        }
+      ],
+      "type": "Reference",
+      "area": "Career"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003012",
+      "name": "Week of 2027-03-01",
+      "status": "Processed",
+      "created": "2027-03-07T10:00:00+08:00",
+      "topics": [],
+      "type": "Weekly Log",
+      "words": "Learned\n• Lecture 3: How joins work\n\nStuck on\nWhen a join gets slow\n\nOne goal for next week\nRead one query plan without help"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003013",
+      "name": "Template: Concept",
+      "status": "Inbox",
+      "created": "2026-10-14T10:00:00+08:00",
+      "topics": [],
+      "type": "Concept",
+      "template": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000003014",
+      "name": "Old reading list",
+      "status": "Archived",
+      "created": "2026-11-02T10:00:00+08:00",
+      "topics": [],
+      "type": "Reference"
     }
   ]
 }

@@ -1,0 +1,47 @@
+{
+  "type": "worker",
+  "name": "Topics",
+  "icon": "🧩",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "career",
+          "name": "Career"
+        },
+        {
+          "id": "personal-learning",
+          "name": "Personal Learning"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000004001",
+      "name": "Databases",
+      "area": "Career"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000004002",
+      "name": "Design",
+      "area": "Career"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000004003",
+      "name": "Statistics",
+      "area": "Career"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000004004",
+      "name": "Writing",
+      "area": "Career"
+    }
+  ]
+}

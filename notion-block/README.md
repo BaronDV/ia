@@ -77,9 +77,32 @@ Today, and uses the same Resolutions and Log plus two databases you may already 
 | Database | Columns | What the block does |
 |---|---|---|
 | Tasks | Name (title), Status (select with To Do, Done and Archived), Due (date) | Reads two weeks of due tasks, adds and edits them. **Let go** sets Archived |
-| Notes | Name (title), Type (select with Concept), Status (select with Inbox), Source (text), Created (created time) | Adds one note a day with the source "My day", and only ever edits those |
+| Notes | Name (title), Type (select with Concept), Status (select with Inbox), Source (text), In my words (text), Created (created time) | Adds one note a day with the source "My day", and only ever edits those |
 
 A day ends at 4am, so a late night still counts as the day it began.
+
+## Second Brain
+
+A fifth block, `brain`, runs a whole note-taking habit from one page. **Home** has a box for what you
+learned and the one thing to do next. **Find** searches notes and shows everything about a topic.
+**Progress** shows your courses, and how well you know each topic.
+
+| Next | What happens |
+|---|---|
+| Remember | Shows a concept's question, then its answer. **Got it** ticks the next review. **Not yet** changes nothing, so it stays due |
+| Sort | Asks what a note in the inbox is and what it's about, and suggests the topics of its course. A sentence sorted as a concept gets a question, which becomes its title |
+| Explain | Turns a class note into one question and an answer in your own words. Offered until there is one that week |
+| Look back | On Sundays: all of the above, then what got you stuck, one mistake and one goal, saved as a weekly log |
+
+| Database | Columns | What the block does |
+|---|---|---|
+| Notes | Name (title), Type and Status (select), Area and Program (select), Topics and Learning Experience (relations), In my words, Open Questions and Source (text), Review 1, 2 and 3 and Template (checkboxes), Created (created time) | Adds and edits notes. **Archive** sets the status Archived |
+| Topics | Name (title), Area (select) | Reads them |
+| Learning Experiences | Name (title), Type, Status, Area and Program (select), Topics (relation), Template (checkbox) | Reads them, and changes Status when you start or finish one |
+
+Concepts come back 7, 30 and 90 days after they were written. A block can't read formulas, so if your
+database works these days out too, keep `WAITS` in `blocks/brain/src/rules.ts` the same. It can't read
+what's inside a page either, so answers are kept in **In my words**. It reads the newest 999 notes.
 
 ## Work on it
 

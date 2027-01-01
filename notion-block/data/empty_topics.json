@@ -1,0 +1,26 @@
+{
+  "type": "worker",
+  "name": "Topics",
+  "icon": "🧩",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "career",
+          "name": "Career"
+        },
+        {
+          "id": "personal-learning",
+          "name": "Personal Learning"
+        }
+      ]
+    }
+  },
+  "rows": []
+}

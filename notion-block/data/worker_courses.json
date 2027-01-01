@@ -1,0 +1,178 @@
+{
+  "type": "worker",
+  "name": "Learning Experiences",
+  "icon": "🗺️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "type": {
+      "name": "Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "module",
+          "name": "Module"
+        },
+        {
+          "id": "course",
+          "name": "Course"
+        },
+        {
+          "id": "rotation",
+          "name": "Rotation"
+        }
+      ]
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "planned",
+          "name": "Planned"
+        },
+        {
+          "id": "in-progress",
+          "name": "In Progress"
+        },
+        {
+          "id": "completed",
+          "name": "Completed"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "career",
+          "name": "Career"
+        },
+        {
+          "id": "personal-learning",
+          "name": "Personal Learning"
+        }
+      ]
+    },
+    "program": {
+      "name": "Program",
+      "type": "select",
+      "options": [
+        {
+          "id": "traineeship",
+          "name": "Traineeship"
+        },
+        {
+          "id": "independent",
+          "name": "Independent"
+        }
+      ]
+    },
+    "topics": {
+      "name": "Topics",
+      "type": "relation",
+      "targetFile": "worker_topics.json"
+    },
+    "template": {
+      "name": "Template",
+      "type": "checkbox"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000005001",
+      "name": "Module 1 · Spreadsheets",
+      "type": "Module",
+      "status": "Completed",
+      "area": "Career",
+      "program": "Traineeship",
+      "topics": []
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000005002",
+      "name": "Module 2 · Databases",
+      "type": "Module",
+      "status": "In Progress",
+      "area": "Career",
+      "program": "Traineeship",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004001",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000005003",
+      "name": "Module 3 · Statistics",
+      "type": "Module",
+      "status": "Planned",
+      "area": "Career",
+      "program": "Traineeship",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004003",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000005004",
+      "name": "Module 4 · Charts",
+      "type": "Module",
+      "status": "Planned",
+      "area": "Career",
+      "program": "Traineeship",
+      "topics": []
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000005005",
+      "name": "Module 5 · Writing it up",
+      "type": "Module",
+      "status": "Planned",
+      "area": "Career",
+      "program": "Traineeship",
+      "topics": []
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000005006",
+      "name": "Clear writing",
+      "type": "Course",
+      "status": "In Progress",
+      "area": "Personal Learning",
+      "program": "Independent",
+      "topics": [
+        {
+          "id": "00000000-0000-4000-8000-000000004004",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000005007",
+      "name": "Rotation with the data team",
+      "type": "Rotation",
+      "status": "Planned",
+      "area": "Career",
+      "program": "Traineeship",
+      "topics": []
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000005008",
+      "name": "Template",
+      "type": "Module",
+      "status": "Planned",
+      "area": "Career",
+      "program": "Traineeship",
+      "topics": [],
+      "template": true
+    }
+  ]
+}
