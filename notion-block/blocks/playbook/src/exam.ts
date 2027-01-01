@@ -206,7 +206,7 @@ export function examScreen(key: string) {
         'section',
         { class: 'block' },
         h('h2', null, 'Full exam'),
-        h('p', { class: 'soft' }, marks.open ? `You’re at ${answered} of ${marks.open.asked.length}, with ${many(Math.max(0, Math.ceil(exam.minutes - marks.open.used / 60)), 'minute')} left.` : `${exam.size} questions in ${exam.minutes} minutes, as in the real one. You see the answers at the end, and the clock stops when you close it.`),
+        h('p', { class: 'soft' }, marks.open ? `You’re at ${answered} of ${marks.open.asked.length}, with ${many(Math.max(0, Math.ceil(exam.minutes - marks.open.used / 60)), 'minute')} left.` : `${exam.size} questions in ${exam.minutes} minutes. You see the answers at the end, and the clock stops when you close it.`),
         h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => sit(exam) }, marks.open ? 'Go on' : 'Start the clock')),
         marks.sat.length > 0 && h('ul', null, [...marks.sat].reverse().slice(0, 5).map((s) => h('li', null, h('span', null, nice(s.on, { month: 'long', day: 'numeric' }), s === best && marks.sat.length > 1 && h('small', { class: 'soft' }, 'Your best')), h('span', null, `${s.right} of ${s.of}`)))),
       ),
