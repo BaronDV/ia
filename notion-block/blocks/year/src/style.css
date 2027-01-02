@@ -192,23 +192,27 @@ li .name > .of { display: flex; justify-content: space-between; align-items: bas
   #sheet::backdrop { background: #0006; }
   #sheet .body { padding-bottom: 40px; }
 }
-/* A menu that stays, and white cards on a deep ground in each person's colour. */
-.wide { --card: light-dark(#fff, #212120); }
-.wide.first { --deep: light-dark(#47704a, #203423); }
-.wide.second { --deep: light-dark(#a04a69, #452431); }
-/* What sits right on the colour is white, buttons and all. */
-.wide .menu, .wide .year > header, .wide .year > div:not([class]), .wide .year:not(.home) > .half:first-child, .wide .cutoff > header, .wide .trip > .bar, .wide .trip > header {
-  --ink: #fff; --soft: #ffffffdb; --line: #ffffff3d; --edge: #ffffffa3; --past: #ffffff80; --bg: var(--deep); --mine: #fff; --tone: #fff; --tint: #ffffff2e; --word: #fff;
-  color: #fff;
+/* A menu that stays, and white cards on a ground in each person's colour: one deep, one light. */
+.wide { --card: light-dark(#fff, #212120); --menu: #0000001f; }
+.wide.first { --deep: light-dark(#47704a, #203423); --mark: light-dark(#47704a, #fff); }
+.wide.second { --deep: light-dark(#fbe6ec, #452431); --mark: light-dark(#c4648a, #fff); --menu: light-dark(#c4648a1a, #0000001f); }
+/* What sits right on the colour: white on a deep one, dark on a light one. */
+.wide .menu, .wide .year > header, .wide .year > div:not([class]), .wide .year:not(.home) > .half:first-child, .wide .cutoff > header, .wide .trip > .bar, .wide .trip > header { --bg: var(--deep); color: var(--ink); }
+.first.wide :is(.menu, .year > header, .year > div:not([class]), .year:not(.home) > .half:first-child, .cutoff > header, .trip > .bar, .trip > header) {
+  --ink: #fff; --soft: #ffffffdb; --line: #ffffff3d; --edge: #ffffffa3; --past: #ffffff80; --mine: #fff; --tone: #fff; --tint: #ffffff2e; --word: #fff;
+}
+.second.wide :is(.menu, .year > header, .year > div:not([class]), .year:not(.home) > .half:first-child, .cutoff > header, .trip > .bar, .trip > header) {
+  --ink: light-dark(#2c2a27, #fff); --soft: light-dark(#6b5b61, #ffffffdb); --line: light-dark(#eccbd6, #ffffff3d); --edge: light-dark(#957a83, #ffffffa3); --past: light-dark(#d9b3c0, #ffffff80);
+  --mine: light-dark(#c4648a, #fff); --tone: light-dark(#d17a98, #fff); --tint: light-dark(#fff, #ffffff2e); --word: light-dark(#c4648a, #fff);
 }
 #root.wide { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; max-width: none; min-height: 100dvh; margin: 0; padding: 0; overflow-x: visible; background: var(--deep); }
 .wide > main { width: 100%; max-width: 1360px; padding: 44px clamp(28px, 3.6vw, 60px) 72px; }
-.menu { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; height: 100dvh; margin: 0; padding: 36px 16px; overflow-y: auto; background: #0000001f; }
+.menu { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; height: 100dvh; margin: 0; padding: 36px 16px; overflow-y: auto; background: var(--menu); }
 .menu .whose { padding: 0 14px 22px; font-size: 20px; font-weight: 300; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 16px; color: #ffffffe0; text-align: start; }
+.menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 16px; color: var(--soft); text-align: start; }
 .menu [aria-current] { background: light-dark(#fff, #ffffff26); border: 0; border-radius: 16px; color: light-dark(#2c2a27, #fff); font-weight: 500; }
 .menu svg, .again svg, .today .tick > svg { flex: none; width: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.menu [aria-current] svg { stroke: light-dark(var(--deep), #fff); }
+.menu [aria-current] svg { stroke: var(--mark); }
 
 .card { display: grid; gap: 14px; align-content: start; padding: 24px 26px 26px; border-radius: 24px; background: var(--card); overflow-wrap: anywhere; }
 .card h2, .card h2 button { font-size: 15px; line-height: 1.4; font-weight: 400; color: var(--soft); }
@@ -236,7 +240,7 @@ li .name > .of { display: flex; justify-content: space-between; align-items: bas
 .plus svg { width: 20px; fill: none; stroke: var(--soft); stroke-width: 1.6; stroke-linecap: round; }
 .next-step:empty { display: none; }
 @media (hover: hover) and (pointer: fine) {
-  .menu button:not([aria-current]):hover { background: #ffffff1f; color: #fff; }
+  .menu button:not([aria-current]):hover { background: var(--tint); color: var(--ink); }
   .again:hover, .plus:hover { background: color-mix(in srgb, var(--line) 60%, #0000); color: var(--ink); }
   .card h2 button:hover, button.figure:hover, .goal .name:hover b { text-decoration: underline; text-decoration-color: var(--past); text-underline-offset: 4px; }
 }
