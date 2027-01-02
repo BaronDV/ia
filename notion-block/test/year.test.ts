@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ahead, checklist, countdown, measure, milestoneName, nearest, reached, ready, suggest, tripWork, whenIs, type Item } from '../blocks/year/src/plans';
-import { countsOf, disagree, entriesOf, guess, ideas, nextStep, progress, readCounts, thisWeek, toClose, weekNumber, weekSays, without, writeCounts, type Goal, type Logged, type Saved, type Side, type Step, type Trip, type World } from '../blocks/year/src/goals';
+import { begun, countsOf, disagree, entriesOf, guess, ideas, nextStep, progress, readCounts, thisWeek, toClose, weekSays, writeCounts, type Goal, type Logged, type Saved, type Side, type Step, type Trip, type World } from '../blocks/year/src/goals';
 
 const goal = (name: string, values: Partial<Goal> = {}): Goal => ({ id: name, name, area: 'Fitness', type: 'Weekly habit', target: 3, unit: 'days', why: '', start: '2027-01-02', end: '2027-12-31', counts: '', ...values });
 const total = (name: string, target: number, values: Partial<Goal> = {}) => goal(name, { type: 'Yearly total', target, unit: '', area: 'Other', ...values });
@@ -74,14 +74,14 @@ describe('this week', () => {
     expect(thisWeek(goals, steps, '2027-01-13').map((one) => one.step.name)).toEqual(['bag']);
     expect(thisWeek(goals, steps, '2027-02-01').map((one) => one.step.name)).toEqual(['bag', 'far']);
     expect(thisWeek(goals, steps, '2027-01-31').map((one) => one.step.name)).toEqual(['bag', 'far']);
-    expect(without(goals, steps, '2027-01-13').map((g) => g.name)).toEqual(['Job']);
+    // A goal that never had a step waits, and so does one that is over.
+    expect(begun([...goals, goal('Waits')], steps, '2027-01-13').map((g) => g.name)).toEqual(['Gym', 'Read', 'Job']);
   });
   it('the check-in is on Sunday, or Monday when it was missed', () => {
     const open = () => false;
     expect(['2027-01-16', '2027-01-17', '2027-01-18', '2027-01-19'].map((day) => toClose(day, open))).toEqual(['', '2027-01-11', '2027-01-11', '']);
     expect(toClose('2027-01-18', (mon) => mon === '2027-01-11')).toBe('');
   });
-  it('numbers the weeks', () => expect(['2027-01-01', '2027-01-07', '2027-01-08', '2027-12-31'].map(weekNumber)).toEqual([1, 1, 2, 53]));
   it('offers ideas, and a smaller one when it is hard', () => {
     expect(ideas(goal('Gym'), [step('Pick my days for this week', 'Gym')], false)).toEqual(['Pack my bag the night before', 'Ask someone to come with me']);
     expect(ideas(goal('Gym'), [], true)[0]).toBe('Ten minutes, today');
@@ -104,9 +104,9 @@ describe('trips', () => {
   it('adds up what is booked and what the list costs', () => {
     expect(ready([item('Flights', 'Sea', { done: true, cost: 12000 }), item('Hotel', 'Sea', { cost: 8000.5 }), item('Pack', 'Sea'), item('x', 'City', { cost: 1 })], 'Sea')).toEqual({ done: 1, all: 3, booked: 12000, planned: 20000.5 });
   });
-  it('puts my part of this week on my page', () => {
-    const items = [item('mine', 'Sea', { who: 'A', due: '2027-01-17' }), item('theirs', 'Sea', { who: 'B', due: '2027-01-14' }), item('ours', 'Sea', { due: '2027-01-12' }), item('later', 'Sea', { due: '2027-01-18' }), item('done', 'Sea', { due: '2027-01-12', done: true }), item('no day', 'Sea'), item('gone', 'Past', { due: '2027-01-12' })];
-    expect(tripWork(items, [sea, trip('Past', { done: true })], 'A', '2027-01-13').map(({ item: i }) => i.name)).toEqual(['ours', 'mine']);
+  it('puts the next thing of each trip on my page, when it is mine and for this week', () => {
+    const items = [item('mine', 'Sea', { who: 'A', due: '2027-01-17' }), item('theirs', 'Sea', { who: 'B', due: '2027-01-14' }), item('ours', 'Sea', { due: '2027-01-12' }), item('later', 'Sea', { due: '2027-01-18' }), item('done', 'Sea', { due: '2027-01-12', done: true }), item('no day', 'Sea'), item('gone', 'Past', { due: '2027-01-12' }), item('tent', 'City', { who: 'A', due: '2027-01-15' })];
+    expect(tripWork(items, [sea, city, trip('Past', { done: true })], 'A', '2027-01-13').map(({ item: i }) => i.name)).toEqual(['ours', 'tent']);
   });
   it('a checklist knows its days, and starts now when it is late', () => {
     const list = checklist('Abroad', sea, '2027-01-02');

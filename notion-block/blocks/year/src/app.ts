@@ -1,16 +1,16 @@
-/** One person's year on one page: this week's steps, what to log, and how every goal is going. */
+/** One person's year, one thing at a time: this week, the goals, and the trips. */
 import { isHabit, isMoney, show } from '../../today/src/calc';
 import { add, monday, nice, today } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { close, openSheet, sheet, toast, valid } from '../../today/src/ui';
 import { amountBox } from '../../money/src/add';
 import { problem } from '../../money/src/rows';
-import { startCheckIn, startSetup } from './checkin';
-import { PAGES, closed, connected, findPages, focus, goals, items, logNow, logOf, opening, relog, steps, trips, unlog, visit, watch, who, word, world } from './data';
+import { changeSavings, startCheckIn, startSetup } from './checkin';
+import { closed, focus, goals, items, logNow, logOf, opening, relog, steps, trips, unlog, watch, who, word, world } from './data';
 import { onDraw, keepTyped, screen } from './flow';
-import { countsOf, entriesOf, nextStep, progress, running, stepsOf, thisWeek, toClose, weekNumber, without, type Goal, type Step, type World } from './goals';
+import { countsOf, entriesOf, nextStep, progress, running, stepsOf, thisWeek, toClose, type Goal, type Step, type World } from './goals';
 import { celebrate, milestoneList, nextMilestone } from './milestones';
-import { ahead, countdown, milestoneName, reached, starts, tripWork } from './plans';
+import { milestoneName, reached, tripWork } from './plans';
 import { quietly, stepSheet, tickMark, tickStep, whenDue } from './steps';
 import { itemRow, tripList, tripPage } from './trips';
 
@@ -20,40 +20,20 @@ let names: string[] = [];
 let greeted = false;
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/* ---------- The top ---------- */
-function top(w: World) {
-  const mine = word();
-  const now = thisWeek(goals(), steps(), w.today).length + tripWork(items(), trips(), who.me, w.today).length;
-  const trip = ahead(trips()).find((t) => starts(t));
-  return h(
-    'header',
-    null,
-    h('p', { class: 'soft' }, `${nice(w.today, { weekday: 'long', month: 'long', day: 'numeric' })} · Week ${weekNumber(w.today)}`),
-    h('h1', null, mine || `Your ${w.today.slice(0, 4)}`),
-    h('p', { class: 'needs', role: 'status' }, now ? `${many(now, 'small step')} this week.` : 'Nothing planned this week yet.'),
-    trip && countdown(trip, w.today) && h('button', { type: 'button', class: 'up', 'aria-label': `Next up: ${trip.name}`, onclick: () => visitTrip(trip.id) }, h('small', null, 'Next up'), h('b', null, trip.name), h('span', { class: 'soft' }, countdown(trip, w.today))),
-    focus() && h('div', { class: 'aim' }, h('p', { class: 'small soft' }, 'What matters most this week'), h('p', { class: 'why pre' }, focus())),
-  );
-}
-const card = (name: string, note: string, run: () => void, dark = false) => h('button', { type: 'button', class: `end${dark ? ' ready' : ''}`, onclick: run }, h('span', null, name), h('span', { class: 'soft' }, note));
-function cards(w: World) {
+/* ---------- The one thing that waits for you ---------- */
+const card = (name: string, note: string, run: () => void) => h('button', { type: 'button', class: 'end ready', onclick: run }, h('span', null, name), h('span', { class: 'soft' }, note));
+function waiting(w: World) {
   const mon = toClose(w.today, closed);
-  const bare = without(goals(), steps(), w.today).length;
   const [won] = reached(running(goals(), w.today), w);
-  return [
-    won && card(`You reached ${milestoneName(won.goal, won.mark.at)}!`, `${won.goal.name}. Time for your reward`, () => celebrate(won), true),
-    mon && card(mon === monday(w.today) ? 'Look back on your week' : 'Time for your Sunday check-in', 'About ten minutes, together', () => startCheckIn(mon), true),
-    !mon && bare > 0 && steps().length > 0 && card(`Give ${many(bare, 'goal')} a next step`, 'One small thing for each', () => openFirst(), !won),
-    !steps().length && card('Start with your goals', 'One small first step for each', startSetup, true),
-  ];
-}
-/** The goals without a step, one by one. */
-function openFirst() {
-  const [goal] = without(goals(), steps(), today());
-  if (goal) stepSheet(goal, null);
+  if (won) return card(`You reached ${milestoneName(won.goal, won.mark.at)}!`, `${won.goal.name}. Time for your reward`, () => celebrate(won));
+  if (!steps().length) return goals().length ? card('Pick a goal to start with', 'One small step is enough', startSetup) : null;
+  return mon ? card(mon === monday(w.today) ? 'Look back on your week' : 'Time for your Sunday check-in', 'A few minutes, together', () => startCheckIn(mon)) : null;
 }
 
 /* ---------- This week ---------- */
+/** More than this at once is too much. The others are one tap away. */
+const FIRST = 3;
+let everything = false;
 function stepRow(step: Step, goal: Goal | undefined, small: string) {
   const day = step.done ? (step.doneOn ? nice(step.doneOn) : '') : whenDue(step.due);
   return h(
@@ -64,16 +44,30 @@ function stepRow(step: Step, goal: Goal | undefined, small: string) {
   );
 }
 function week(w: World) {
-  const mine = thisWeek(goals(), steps(), w.today);
-  const travel = tripWork(items(), trips(), who.me, w.today);
+  const open = [
+    ...thisWeek(goals(), steps(), w.today).map(({ goal, step }) => stepRow(step, goal, goal.name)),
+    ...tripWork(items(), trips(), who.me, w.today).map(({ item, trip }) => itemRow(item, trip, [trip.name, whenDue(item.due)])),
+  ];
   // Ticked today stays in view, so it's easy to take back.
-  const done = steps().filter((s) => s.done && s.doneOn === w.today && s.kind !== 'Milestone');
-  return h(
-    'section',
-    { class: 'block' },
-    h('h2', null, 'This week'),
-    mine.length + travel.length + done.length ? h('ul', null, mine.map(({ goal, step }) => stepRow(step, goal, goal.name)), travel.map(({ item, trip }) => itemRow(item, trip, [trip.name, whenDue(item.due)])), done.map((s) => stepRow(s, goals().find((g) => g.id === s.goal), goals().find((g) => g.id === s.goal)?.name ?? ''))) : h('p', { class: 'soft' }, 'No steps yet. Tap a goal to add one.'),
-  );
+  const done = steps().filter((s) => s.done && s.doneOn === w.today && s.kind !== 'Milestone').map((s) => [s, goals().find((g) => g.id === s.goal)] as const);
+  const more = open.length - FIRST;
+  const says = !goals().length ? 'No goals yet. Add them in Today.' : open.length ? (more > 0 && !everything ? 'Here are the first three.' : `${many(open.length, 'small step')} this week.`) : steps().length ? 'Nothing left for this week.' : 'Nothing planned yet.';
+  return {
+    side: [
+      h('header', null, h('p', { class: 'soft' }, nice(w.today, { weekday: 'long', month: 'long', day: 'numeric' })), h('h1', null, word() || `Your ${w.today.slice(0, 4)}`), h('p', { class: 'needs', role: 'status' }, says), focus() && h('div', { class: 'aim' }, h('p', { class: 'small soft' }, 'What matters most this week'), h('p', { class: 'why pre' }, focus()))),
+      waiting(w),
+    ],
+    rest: [
+      open.length + done.length > 0 &&
+        h(
+          'section',
+          { class: 'block', 'aria-label': 'This week' },
+          h('ul', null, everything ? open : open.slice(0, FIRST), done.map(([s, g]) => stepRow(s, g, g?.name ?? ''))),
+          more > 0 && h('div', null, h('button', { type: 'button', class: 'quiet', onclick: () => ((everything = !everything), render()) }, everything ? 'Show less' : `Show ${more} more`)),
+        ),
+      logging(w),
+    ],
+  };
 }
 
 /* ---------- Logging ---------- */
@@ -109,7 +103,7 @@ function logging(w: World) {
   return h(
     'section',
     { class: 'block' },
-    h('h2', null, 'Log today'),
+    h('h2', { class: 'label' }, 'Log today'),
     h(
       'div',
       { class: 'chips logs' },
@@ -155,6 +149,7 @@ function goalSheet(goal: Goal) {
     h('div', { class: 'says' }, h('p', null, p.says), p.status && h('p', { class: 'soft' }, p.status), isHabit(goal) ? sevenDays(goal, w, true) : bar(p.share, p.says)),
     c.joint && h('p', { class: 'soft' }, `You and ${who.other || 'the other one'} fill this one together.`),
     goal.why && h('p', { class: 'why quote' }, goal.why),
+    isMoney(goal) && h('div', null, h('button', { type: 'button', class: 'quiet', onclick: again(() => changeSavings(goal)) }, 'Which savings count?')),
     h('section', { class: 'block' }, h('h3', null, 'Steps'), all.length > 0 && h('ul', null, all.map((s) => stepRow(s, goal, ''))), h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => stepSheet(goal, null) }, 'Add a step'))),
     milestoneList(goal),
     !isHabit(goal) && log.length > 0 &&
@@ -179,8 +174,7 @@ function goalList(w: World) {
   const all = running(goals(), w.today);
   return h(
     'section',
-    { class: 'block goals' },
-    h('h2', null, 'Your goals'),
+    { class: 'block goals', 'aria-label': 'Goals' },
     !all.length && h('p', { class: 'soft' }, 'No goals yet. Add them in Today.'),
     h(
       'ul',
@@ -196,8 +190,7 @@ function goalList(w: World) {
             { type: 'button', class: 'name', 'aria-label': `${g.name}, ${p.says}`, onclick: () => goalSheet(g) },
             h('span', { class: 'of' }, h('span', null, g.name), h('span', { class: 'soft' }, p.says)),
             isHabit(g) ? sevenDays(g, w, false) : bar(p.share, p.says),
-            p.behind && g.why ? h('span', { class: 'why' }, g.why) : null,
-            h('small', { class: 'soft' }, step ? `Next: ${step.name}` : 'Needs a next step'),
+            step && h('small', { class: 'soft' }, `Next: ${step.name}`),
           ),
         );
       }),
@@ -205,21 +198,19 @@ function goalList(w: World) {
   );
 }
 
-/* ---------- The rest of the planner ---------- */
-function elsewhere() {
-  const all = PAGES.filter(([key, , whose]) => connected.has(key) && (!whose || root.className === whose));
-  if (!all.length) return null;
-  return h('section', { class: 'block' }, h('h2', null, 'Open'), h('div', { class: 'chips' }, all.map(([key, name]) => h('button', { type: 'button', onclick: () => quietly(visit(key)) }, name))));
-}
-
 /* ---------- The page ---------- */
-/** The trip on screen, instead of the home page. */
+const TABS = ['Week', 'Goals', 'Trips'] as const;
+let tab: (typeof TABS)[number] = 'Week';
+/** The trip on screen, instead of a tab. */
 let trip = '';
-function visitTrip(id: string) {
+function go(to: typeof tab, id = '') {
+  tab = to;
   trip = id;
+  everything = false;
   render();
   window.scrollTo(0, 0);
 }
+const visitTrip = (id: string) => go('Trips', id);
 function page() {
   const wrong = problem();
   if (wrong) return h('main', null, h('p', { class: 'bad', role: 'alert' }, wrong));
@@ -233,7 +224,9 @@ function page() {
   const going = trips().find((t) => t.id === trip);
   if (going) return tripPage(going, () => visitTrip(''));
   const w = world();
-  return h('main', { class: 'year' }, top(w), h('div', { class: 'half' }, h('div', { class: 'cards' }, cards(w).filter((el): el is HTMLButtonElement => !!el)), week(w), logging(w), nextMilestone(), elsewhere()), h('div', { class: 'half' }, goalList(w), tripList(visitTrip)));
+  const heading = h('header', null, h('h1', null, tab));
+  const { side, rest } = tab === 'Week' ? week(w) : tab === 'Goals' ? { side: [heading, nextMilestone()], rest: [goalList(w)] } : { side: [heading], rest: [tripList(visitTrip)] };
+  return h('main', { class: 'year' }, h('nav', { 'aria-label': 'Screens' }, TABS.map((name) => h('button', { type: 'button', 'aria-current': name === tab && 'page', onclick: () => go(name) }, name))), h('div', { class: 'half' }, ...side), h('div', { class: 'half' }, ...rest));
 }
 export function render() {
   const asked = !opening() && screen();
@@ -253,7 +246,6 @@ export function start(el: HTMLElement, people: string[] = []) {
   onDraw(render);
   watch(render);
   render();
-  findPages().catch(console.warn);
   let day = today();
   const roll = () => {
     if (day === today()) return;

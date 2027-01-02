@@ -10,14 +10,16 @@ body:has(#root.second) dialog { --tone: var(--two); --tint: var(--two-tint); --m
 .pre { white-space: pre-line; overflow-wrap: anywhere; }
 
 /* The top */
-.year { display: grid; gap: 40px; }
+/* One thing at a time, with room around it. */
+.year { display: grid; gap: 44px; }
+.year > nav { margin: 0; }
+.year > nav button { min-height: 44px; }
+.half:empty { display: none; }
 .year header { display: grid; gap: 14px; }
 .year h1 { font-size: clamp(46px, 15vw, 84px); line-height: 1; letter-spacing: -0.04em; margin: -4px 0 4px -0.04em; overflow-wrap: anywhere; }
 .needs { font-size: 21px; line-height: 1.4; font-weight: 300; text-wrap: pretty; }
 .aim { display: grid; gap: 2px; margin-top: 10px; padding-left: 16px; border-left: 2px solid var(--mine); }
 .half { display: grid; gap: 40px; align-content: start; }
-.cards { display: grid; gap: 12px; }
-.cards:empty { display: none; }
 .end { display: grid; gap: 4px; width: 100%; padding: 22px 24px; border-radius: 24px; background: var(--tint); text-align: start; overflow-wrap: anywhere; }
 .end > :first-child { font-size: 19px; font-weight: 500; }
 .end .soft { color: color-mix(in srgb, var(--soft) 82%, var(--ink)); }
@@ -28,6 +30,7 @@ body:has(#root.second) dialog { --tone: var(--two); --tint: var(--two-tint); --m
 /* This week */
 .block { display: grid; gap: 10px; }
 .block h2 { font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; }
+.block h2.label { font-size: 16px; line-height: 1.4; font-weight: 400; letter-spacing: 0; color: var(--soft); }
 .block h3 { font-size: 14px; font-weight: 400; color: var(--soft); }
 .task { gap: 4px; min-height: 64px; }
 .task > :first-child { flex: none; }
@@ -53,7 +56,6 @@ li .name small.soft { padding: 0; }
 .goals li .name .soft { padding: 0; }
 .goals .line, .says .line { height: 6px; border-radius: 3px; }
 .goals .line b { background: var(--tone); animation: none; }
-.goals .why { font-size: 16px; padding-left: 14px; border-left: 2px solid var(--tone); }
 .says { display: grid; gap: 6px; }
 .says > p:first-child { font-size: 24px; font-weight: 300; letter-spacing: -0.01em; }
 .says .line { margin-top: 6px; }
@@ -71,10 +73,7 @@ li .name small.soft { padding: 0; }
 .tap > * { padding: 6px 0; }
 .tap i { width: 34px; height: 34px; }
 
-/* Next up, trips and milestones */
-.up { display: grid; gap: 2px; justify-self: start; min-width: 190px; padding: 16px 22px 18px; border-radius: 24px; background: color-mix(in srgb, var(--bg) 55%, #0000); border: 1px solid var(--line); text-align: start; overflow-wrap: anywhere; }
-.up small { color: var(--soft); }
-.up b { font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
+/* Trips and milestones */
 .head { margin: 0; }
 .head h2 { margin: 0; }
 li .name > .of { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; }
@@ -154,10 +153,9 @@ li .name > .of { display: flex; justify-content: space-between; align-items: bas
 @media (min-width: 720px) {
   #root:has(.year) { max-width: 1320px; padding: 44px clamp(40px, 5vw, 88px) 72px; }
   #root:has(.planning) { max-width: 760px; padding-top: 32px; }
-  .year { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px clamp(40px, 6vw, 104px); align-items: start; }
-  .year header { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; column-gap: 40px; }
-  .year header > * { grid-column: 1; }
-  .year header > .up { grid-area: 1 / 2 / span 3; align-self: center; min-width: 260px; }
+  .year { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 56px clamp(40px, 7vw, 120px); align-items: start; }
+  .year > nav { grid-column: 1 / -1; }
+  .year > .half:last-child { padding-top: 10px; }
   #root:has(.trip) { max-width: 1240px; padding: 32px clamp(40px, 5vw, 88px) 72px; }
   .trip h1 { font-size: clamp(64px, 7.6vw, 112px); }
   .sides { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 104px); }

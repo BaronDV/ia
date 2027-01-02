@@ -31,13 +31,14 @@ export function ready(items: Item[], trip: string) {
   const sum = (some: Item[]) => some.reduce((n, i) => n + i.cost, 0);
   return { done: all.filter((i) => i.done).length, all: all.length, booked: sum(all.filter((i) => i.done)), planned: sum(all) };
 }
-/** Trip things for this week that are mine, or for both. */
+/** The next thing for each trip, when it's for this week and mine, or for both. One at a time, like a goal. */
 export function tripWork(items: Item[], trips: Trip[], me: string, today: string) {
   const sunday = add(monday(add(today, 1)), 6);
   const open = new Map(ahead(trips).map((t) => [t.id, t]));
   return items
     .filter((i) => !i.done && i.due && i.due <= sunday && open.has(i.trip) && [me, BOTH, ''].includes(i.who))
     .sort((a, b) => a.due.localeCompare(b.due))
+    .filter((i, n, all) => all.findIndex((other) => other.trip === i.trip) === n)
     .map((item) => ({ item, trip: open.get(item.trip)! }));
 }
 /** Things to do before a trip, and how many days before it. */

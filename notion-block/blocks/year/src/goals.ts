@@ -113,8 +113,8 @@ export function thisWeek(goals: Goal[], steps: Step[], today: string) {
     .filter((one): one is { goal: Goal; step: Step } => !!one.step && (!one.step.due || one.step.due <= sunday))
     .sort((a, b) => (a.step.due || '9').localeCompare(b.step.due || '9'));
 }
-export const without = (goals: Goal[], steps: Step[], today: string) => running(goals, today).filter((g) => !nextStep(steps, g.id));
-export const weekNumber = (today: string) => Math.ceil((Date.parse(today) - Date.parse(`${today.slice(0, 4)}-01-01`)) / 864e5 / 7 + 1 / 7);
+/** Goals you have given a step before. The others wait until you pick them. */
+export const begun = (goals: Goal[], steps: Step[], today: string) => running(goals, today).filter((g) => stepsOf(steps, g.id).length);
 /** The week a check-in is about: this one on a Sunday, and last week's on a Monday when Sunday was missed. */
 export function toClose(today: string, closed: (mon: string) => boolean) {
   const mon = monday(today);

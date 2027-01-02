@@ -1,8 +1,7 @@
 /** One person's year, and the little they see of the other one's. */
 import { NotionDataSource } from '@notionhq/custom-blocks/data-sources';
 import type { DataSourceQueryItem } from '@notionhq/custom-blocks/data-sources';
-import { openPage } from '@notionhq/custom-blocks/navigation';
-import { NotionPage, type NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
+import type { NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
 import { date, idOf, onDay, text, title, words } from '../../today/src/data';
 import { add, dayOf, monday, nice, today } from '../../today/src/dates';
 import { made, state, table, ticked } from '../../money/src/rows';
@@ -180,22 +179,6 @@ export function addItem(values: Pick<Item, 'name' | 'trip' | 'who'> & Partial<It
 export const changeItem = (i: Item, values: Partial<Item>) => itemRows.change(i.id, values, itemWrites(values));
 export const removeItem = itemRows.remove;
 export const bringItemBack = itemRows.putBack;
-
-/* ---------- Other pages ---------- */
-/** The rest of the planner. Each opens when its page is connected. `first` and `second` belong to one of them. */
-export const PAGES: [key: string, name: string, whose?: 'first' | 'second'][] = [['first_expenses', 'Expenses', 'first'], ['second_expenses', 'Expenses', 'second'], ['our_money', 'Our money'], ['our_dates', 'Our dates'], ['first_brain', 'Second Brain', 'first'], ['first_study', 'Playbook', 'first']];
-export const connected = new Set<string>();
-export async function findPages() {
-  await Promise.all(PAGES.map(async ([key]) => ((await NotionPage.fromKey(key).get()).status === 'success' ? connected.add(key) : undefined)));
-  changed();
-}
-export async function visit(key: string) {
-  const result = await openPage(NotionPage.fromKey(key), { mode: 'center_peek' });
-  if (result.status === 'error') {
-    console.warn(`${result.error.code}: ${result.error.message}`);
-    throw new Error("Notion can't open it from here. Find it on your home page instead.");
-  }
-}
 
 /* ---------- Goals ---------- */
 export const setCounts = (g: Goal, counts: Counts) => goalRows.change(g.id, { counts: writeCounts(counts) }, { counts: words(writeCounts(counts)) });

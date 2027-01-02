@@ -42,11 +42,11 @@ function ideaChips(goal: Goal, into: HTMLTextAreaElement | HTMLInputElement, cha
 }
 
 /** Asks for the next step, as one of the questions. Going back changes the same step. */
-export function askStep(goal: Goal, above: string, always = false): Screen {
+export function askStep(goal: Goal, above: string, when?: () => boolean): Screen {
   let made: Promise<string> | null = null;
   let last = { name: '', due: '' };
   return {
-    when: () => always || !!made || !nextStep(steps(), goal.id),
+    when: () => (when ? when() : !!made || !nextStep(steps(), goal.id)),
     show() {
       const existing = made ? null : nextStep(steps(), goal.id);
       const what = h('textarea', { class: 'answer', rows: 2, maxlength: 200, 'aria-label': 'The next small step' });

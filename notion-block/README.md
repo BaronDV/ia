@@ -86,7 +86,11 @@ Resolutions, and `together` to the list they share. Names come from `blocks/guid
 reviews as Today, and a list of steps of its own. Each goal shows how it goes and what comes next. Ticking a step asks for
 the next one. On Sundays a check-in looks back on the week and plans the next, and shows what the other one has planned.
 
-What fills in a goal is written in its **Counts from** column. The page asks for it the first time, or guesses:
+It shows one thing at a time, because the first version felt like too much at once. There are three screens: the week, the
+goals and the trips. The week has at most three steps (the others open with a tap), the next thing for each trip, and one
+card. Someone starts with one or two goals, and the check-in only asks about goals they have begun.
+
+What fills in a goal is written in its **Counts from** column. The page asks for it when they start with that goal, or guesses:
 
 | Counts from | What counts |
 |---|---|
@@ -107,8 +111,7 @@ A milestone is a row in Steps with how far along it is and a reward. Trips are r
 one that is done counts for both people.
 
 Connect each page to its own lists, and to the other person's as `other_…`. From the other one it only shows joint savings,
-steps, and how they said you can help. The buttons under **Open** need their pages connected on the block's definition, which
-both pages share. `first_…` shows for the first name in `blocks/guide/personal.json`, and `second_…` for the second.
+steps, and how they said you can help.
 
 ## Expenses and Our money
 

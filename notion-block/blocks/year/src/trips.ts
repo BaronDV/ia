@@ -143,14 +143,12 @@ export function tripPage(trip: Trip, back: () => void) {
   );
 }
 
-/** The trips on the home page: the next one large, and the rest in a line. */
+/** Every trip, the next one first. */
 export function tripList(open: (id: string) => void) {
   const all = ahead(trips());
-  const been = trips().filter((t) => t.kind === 'Trip' && t.done).length;
   return h(
     'section',
-    { class: 'block' },
-    h('div', { class: 'head' }, h('h2', null, 'Trips'), been > 0 && h('p', { class: 'soft' }, `${been} done`)),
+    { class: 'block', 'aria-label': 'Trips' },
     all.length > 0 &&
       h(
         'ul',

@@ -9,23 +9,12 @@ import { MILESTONE, running, type Goal, type Step } from './goals';
 import { REWARDS, milestoneName, milestonesOf, nearest, suggest, type Mark } from './plans';
 import { quietly } from './steps';
 
-export function milestoneSheet(given: Goal | null, mark: Step | null = null) {
-  const all = running(goals(), today()).filter((g) => given?.id === g.id || (!given && suggest(g, world()).length));
-  const which = choice('For which goal?', 'which', all.map((g) => [g.id, g.name]), given?.id ?? all[0]?.id ?? '');
-  const goal = () => all.find((g) => g.id === which.value)!;
-  const far = h('div', null);
-  let at: ReturnType<typeof choice>;
-  const own = h('input', { id: 'at', type: 'number', inputmode: 'decimal', min: 1, step: 'any', placeholder: 'Or another number' });
-  const draw = () => {
-    const choices = mark ? [...new Set([mark.at, ...suggest(goal(), world())])].sort((a, b) => a - b) : suggest(goal(), world());
-    at = choice('How far?', 'far', choices.map((n) => [String(n), milestoneName(goal(), n)]), String(mark?.at ?? choices[0] ?? ''));
-    at.onchange(() => (own.value = ''));
-    own.setAttribute('aria-label', isMoney(goal()) ? 'Another amount' : 'Another number');
-    far.replaceChildren(at.el);
-  };
+export function milestoneSheet(goal: Goal, mark: Step | null = null) {
+  const own = h('input', { id: 'at', type: 'number', inputmode: 'decimal', min: 1, step: 'any', placeholder: 'Or another number', 'aria-label': isMoney(goal) ? 'Another amount' : 'Another number' });
+  const choices = [...new Set([...(mark ? [mark.at] : []), ...suggest(goal, world())])].sort((a, b) => a - b);
+  const at = choice('How far?', 'far', choices.map((n) => [String(n), milestoneName(goal, n)]), String(mark?.at ?? choices[0] ?? ''));
+  at.onchange(() => (own.value = ''));
   own.addEventListener('input', () => own.value && (at.value = ''));
-  which.onchange(draw);
-  draw();
   const reward = h('input', { id: 'reward', maxlength: 120, required: true, autocomplete: 'off', value: mark?.reward });
   const act = openSheet(
     mark ? 'Change this milestone' : 'A milestone and a reward',
@@ -37,13 +26,12 @@ export function milestoneSheet(given: Goal | null, mark: Step | null = null) {
         own.required = !at.value;
         if (!valid(own, reward) || !number) return;
         close();
-        const values = { name: milestoneName(goal(), number), at: number, reward: reward.value };
-        quietly(mark ? changeStep(mark, values) : addStep({ ...values, kind: MILESTONE, goal: goal().id }));
+        const values = { name: milestoneName(goal, number), at: number, reward: reward.value };
+        quietly(mark ? changeStep(mark, values) : addStep({ ...values, kind: MILESTONE, goal: goal.id }));
       },
     },
-    !given && all.length > 1 && which.el,
-    given && h('p', { class: 'soft' }, given.name),
-    h('div', { class: 'field' }, far, own),
+    h('p', { class: 'soft' }, goal.name),
+    h('div', { class: 'field' }, at.el, own),
     field('What do you get for it?', reward),
     h('div', { class: 'chips ideas', role: 'group', 'aria-label': 'Ideas' }, REWARDS.map((idea) => h('button', { type: 'button', onclick: () => ((reward.value = idea), reward.focus({ preventScroll: true })) }, idea))),
     mark &&
@@ -68,15 +56,13 @@ export function milestoneList(goal: Goal) {
 }
 export function nextMilestone() {
   const w = world();
-  const all = running(goals(), w.today);
-  const one = nearest(all, w);
-  if (!all.length) return null;
-  if (!one) return h('section', { class: 'block' }, h('h2', null, 'Next milestone'), h('p', { class: 'soft' }, 'Pick a point worth celebrating, and what you’ll get for it.'), h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => milestoneSheet(null) }, 'Add a milestone')));
+  const one = nearest(running(goals(), w.today), w);
+  if (!one) return null;
   const { goal, mark, now } = one;
   return h(
     'section',
     { class: 'block' },
-    h('h2', null, 'Next milestone'),
+    h('h2', { class: 'label' }, 'Next milestone'),
     h(
       'button',
       { type: 'button', class: 'next-mark', onclick: () => milestoneSheet(goal, mark) },

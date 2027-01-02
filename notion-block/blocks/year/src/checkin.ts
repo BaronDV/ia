@@ -7,15 +7,16 @@ import { money } from '../../money/src/sums';
 import { choice, toast, valid } from '../../today/src/ui';
 import { goals, help, reviewOf, savingNames, saveReview, setCounts, setTarget, steps, theirGoal, theirSteps, who, world } from './data';
 import { begin, main, next, type Screen } from './flow';
-import { countsOf, disagree, running, weekSays, type Goal } from './goals';
+import { begun, countsOf, disagree, running, stepsOf, weekSays, type Goal } from './goals';
 import { askStep, quietly, whenDue } from './steps';
 
 const hint = (words: string) => h('p', { class: 'soft' }, words);
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** Which savings in the expenses app fill in this goal, and whose goal it is. */
-function askSavings(goal: Goal, above: string): Screen {
+function askSavings(goal: Goal, when?: () => boolean): Screen {
   return {
+    ...(when && { when }),
     show() {
       const now = countsOf(goal, savingNames());
       const BY_HAND = 'I’ll add it here myself';
@@ -26,7 +27,6 @@ function askSavings(goal: Goal, above: string): Screen {
       whose.onchange(suit);
       suit();
       return {
-        above,
         heading: goal.name,
         body: [hint(savingNames().length ? 'When you tick these savings in your expenses, they count here too.' : 'Add savings to your plan in your expenses, and they can count here too.'), from.el, whose.el, says],
         buttons: [main('Next', next)],
@@ -39,22 +39,37 @@ function askSavings(goal: Goal, above: string): Screen {
   };
 }
 
-/** The first time: each goal gets a small step. */
+/** Later on, from the goal itself. */
+export const changeSavings = (goal: Goal) => begin([askSavings(goal)]);
+
+/** The first time: one or two goals get a small step. The others can wait. */
 export function startSetup() {
-  const all = running(goals(), today());
+  const all = running(goals(), today()).filter((g) => !stepsOf(steps(), g.id).length);
+  const picked = new Set<string>();
+  const chosen = (goal: Goal) => () => picked.has(goal.id);
   begin([
     {
-      show: () => ({
-        heading: 'Let’s make it happen',
-        body: [h('p', { class: 'lead' }, `You have ${many(all.length, 'goal')}. Give each one a first step so small that it’s hard to say no.`), hint('It saves as you go. Skip any you like.')],
-        buttons: [main('Start', next)],
-      }),
+      show() {
+        const go = main('', next);
+        const label = () => {
+          go.textContent = picked.size ? 'Next' : 'Not now';
+          go.classList.toggle('strong', picked.size > 0);
+        };
+        label();
+        const chip = (goal: Goal) => {
+          const el = h('button', { type: 'button', 'aria-pressed': String(picked.has(goal.id)) }, goal.name);
+          el.addEventListener('click', () => {
+            if (!picked.delete(goal.id)) picked.add(goal.id);
+            el.setAttribute('aria-pressed', String(picked.has(goal.id)));
+            label();
+          });
+          return el;
+        };
+        return { heading: 'Start small', body: [h('p', { class: 'lead' }, 'Pick one or two goals to begin with. The others can wait.'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Your goals' }, all.map(chip))], buttons: [go] };
+      },
     },
-    ...all.flatMap((goal, i) => {
-      const above = `Goal ${i + 1} of ${all.length}`;
-      return [...(isMoney(goal) ? [askSavings(goal, above)] : []), askStep(goal, above, true)];
-    }),
-    { show: () => ({ heading: 'You’re ready.', body: [h('p', { class: 'lead' }, `${many(steps().filter((s) => !s.done).length, 'small step')} to start with. Tick one, and the page asks for the next.`), hint('Every Sunday there’s a short check-in to look back and plan the week.')], buttons: [main('Done', next)] }) },
+    ...all.flatMap((goal) => [...(isMoney(goal) ? [askSavings(goal, chosen(goal))] : []), askStep(goal, '', chosen(goal))]),
+    { when: () => picked.size > 0, show: () => ({ heading: 'That’s enough for now.', body: [h('p', { class: 'lead' }, 'When you’ve done a step, tick it. Your other goals are under Goals, whenever you’re ready.')], buttons: [main('Done', next)] }) },
   ]);
 }
 
@@ -79,7 +94,8 @@ export function startCheckIn(mon: string) {
       };
     },
   });
-  const all = running(goals(), today());
+  // Only the goals you've begun. A goal that waits isn't behind.
+  const all = begun(goals(), steps(), today());
   begin(
     [
       {
@@ -89,7 +105,7 @@ export function startCheckIn(mon: string) {
           return {
             above: `Week of ${nice(mon)}`,
             heading: done ? `You finished ${many(done, 'step')}.` : 'How was your week?',
-            body: [h('ul', { class: 'weekly' }, all.map((g) => h('li', null, h('span', null, g.name), h('span', { class: 'soft' }, weekSays(g, w, mon)))))],
+            body: [all.length ? h('ul', { class: 'weekly' }, all.map((g) => h('li', null, h('span', null, g.name), h('span', { class: 'soft' }, weekSays(g, w, mon))))) : hint('Nothing to look back on yet. This is where it starts.')],
             buttons: [main('Next', next)],
           };
         },

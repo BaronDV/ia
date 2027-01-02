@@ -530,10 +530,7 @@ worker.customBlock('year', {
       },
     },
   },
-  // Only for the buttons that open them. The first two belong to one person each, and so do the last two.
-  pages: { first_expenses: { name: 'Expenses, green' }, second_expenses: { name: 'Expenses, pink' }, our_money: { name: 'Our money' }, our_dates: { name: 'Our dates' }, first_brain: { name: 'Second Brain' }, first_study: { name: 'Playbook' } },
   grants: [
-    { action: 'page.read', resource: 'pages' },
     { action: 'page.read', resource: 'data_sources' },
     { action: 'page.insert', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:trips', 'data_source:trip_items'] },
     // On goals, only what fills them in, and one number for a goal they share.
