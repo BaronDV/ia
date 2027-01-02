@@ -73,6 +73,11 @@ async function phone({ now = '2027-03-10T13:00:00+08:00', dark = false, size, ur
     window.addEventListener('message', (e) => {
       if (e.data?.type === 'openPage') window.opened++;
       if (e.data?.type === 'openExternalUrl') window.outside = e.data.url;
+      // Notion never gets to save it, and says so.
+      if (window.unsaved && ['createPage', 'updatePage'].includes(e.data?.type)) {
+        e.stopImmediatePropagation();
+        return void e.source.postMessage({ type: `${e.data.type}Result`, requestId: e.data.requestId, status: 'error', error: { code: 'rate_limited', message: 'Too many at once', isRetryable: true } }, '*');
+      }
       const site = e.data?.type === 'openExternalUrlResult';
       if (!window.refuse || !e.isTrusted || !(site || (e.data?.type === 'openPageResult' && e.data.status !== 'error'))) return;
       e.stopImmediatePropagation();
@@ -1739,6 +1744,47 @@ const visits = [
       await p.button('Our dates').tap();
       await p.page.waitForFunction(() => window.opened === 1);
       assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'year' }, async (p) => {
+    const saves = (on) => p.page.evaluate((off) => (window.unsaved = off), !on);
+    const sorry = async () => {
+      await p.app.getByText("That didn't save. Try again.").waitFor();
+      await p.page.clock.runFor(8000);
+      await p.app.getByText("That didn't save. Try again.").waitFor({ state: 'hidden' });
+    };
+    await step('year: when Notion does not save, everything goes back and can be tried again', async () => {
+      await saves(false);
+      await p.button('Pack my bag the night before: done').tap();
+      await sorry();
+      await p.button('Cancel').tap(); // it had asked for the next step already
+      assert.equal(await p.button('Pack my bag the night before: done').getAttribute('aria-pressed'), 'false');
+      await p.button('Plan a trip').tap();
+      await p.app.getByLabel('Where to?').fill('The old town');
+      await p.button('Save').tap();
+      await sorry();
+      assert.equal(await p.app.locator('main').getByText('The old town').count(), 0);
+      await p.button('Next up: Island week').tap();
+      await p.button('Book where to stay: done').tap();
+      await sorry();
+      await p.app.getByText('1 of 4 ready').waitFor();
+      await p.app.getByText('₱8,000 of ₱20,000').waitFor();
+      await p.button('We went!').tap();
+      await sorry();
+      await p.app.getByText('0 of 3 trips').waitFor();
+      await p.app.getByRole('button', { name: /^Work out, 2 of 3/ }).tap();
+      await p.button('Add a milestone').tap();
+      await p.app.getByLabel('What do you get for it?').fill('A movie night');
+      await p.button('Save').tap();
+      await sorry();
+      await p.app.getByRole('button', { name: /^Work out, 2 of 3/ }).tap();
+      assert.deepEqual(await p.app.locator('#sheet section', { hasText: 'Milestones' }).locator('li .name').allInnerTexts(), ['10 days\nNew shoes']);
+      await p.button('Close').tap();
+      await saves(true);
+      await p.button('Next up: Island week').tap();
+      await p.button('Book where to stay: done').tap();
+      await p.app.getByText('2 of 4 ready').waitFor();
+      await p.app.getByText('₱14,000 of ₱20,000').waitFor();
     });
   }),
   visit({ block: 'year', now: '2027-03-14T19:00:00+08:00' }, async (p) => {
