@@ -1,0 +1,22 @@
+{
+  "type": "worker",
+  "name": "Alex's resolutions",
+  "icon": "🎯",
+  "schema": {
+    "name": {
+      "name": "Resolution",
+      "type": "title"
+    },
+    "why": {
+      "name": "Why",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000000081",
+      "name": "Practise the piano",
+      "why": "My grandmother taught me, and I miss it."
+    }
+  ]
+}

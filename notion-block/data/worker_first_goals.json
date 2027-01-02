@@ -1,0 +1,26 @@
+{
+  "type": "worker",
+  "name": "Sam's resolutions",
+  "icon": "🎯",
+  "schema": {
+    "name": {
+      "name": "Resolution",
+      "type": "title"
+    },
+    "why": {
+      "name": "Why",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000000071",
+      "name": "Work out",
+      "why": "I want to keep up with my kids without getting winded."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000072",
+      "name": "Read books"
+    }
+  ]
+}

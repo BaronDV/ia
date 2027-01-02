@@ -72,6 +72,13 @@ they were taken. **Add photos** also opens the HEIC photos iPhones take, with
 Apple's own browsers. Videos and other files stay in Notion and aren't shown. With `blocks/guide/personal.json`, dates that
 fall on the day of the month you got together say how long it has been.
 
+## Our answers
+
+A fourth block, `answers`, shows what two people wrote in the planning form, side by side. It waits until both have
+tapped **Start the year**, then asks each question again and keeps both answers covered until you tap a name. It only
+reads. Connect `first_plan` and `second_plan` to each person's Year plan, `first_goals` and `second_goals` to their
+Resolutions, and `together` to the list they share. Names come from `blocks/guide/personal.json`.
+
 ## My day
 
 A fourth block, `day`, is one page to open every morning: up to three things for today, your habits,

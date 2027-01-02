@@ -1,0 +1,51 @@
+{
+  "type": "worker",
+  "name": "Alex's year plan",
+  "icon": "🗓️",
+  "schema": {
+    "year": {
+      "name": "Year",
+      "type": "title"
+    },
+    "proud": {
+      "name": "Proud of from last year",
+      "type": "rich_text"
+    },
+    "leave": {
+      "name": "Leaving behind",
+      "type": "rich_text"
+    },
+    "us": {
+      "name": "Favourite moment together",
+      "type": "rich_text"
+    },
+    "good": {
+      "name": "A good year",
+      "type": "rich_text"
+    },
+    "word": {
+      "name": "Word for the year",
+      "type": "rich_text"
+    },
+    "help": {
+      "name": "How you can help me",
+      "type": "rich_text"
+    },
+    "done": {
+      "name": "Finished",
+      "type": "checkbox"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000f2",
+      "year": "2027",
+      "proud": "Changing jobs, and telling people I was scared.",
+      "leave": "Checking my phone first thing in the morning.",
+      "us": "The night the lights went out and we played cards.",
+      "good": "I finished the course. We saw the sea at least twice.",
+      "word": "Lighter",
+      "done": true
+    }
+  ]
+}

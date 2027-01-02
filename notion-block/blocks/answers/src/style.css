@@ -1,0 +1,62 @@
+/* On top of the app's own styles. */
+#root { padding-top: 12px; }
+/* The colour behind the page. With the page's own colour on top of it, it wouldn't show. */
+html { background: var(--bg); }
+body { background: none; }
+body::before { content: ''; position: fixed; z-index: -1; inset: 0; background: radial-gradient(circle at 8% 24%, var(--one-tint), #0000 60%), radial-gradient(circle at 96% 78%, var(--two-tint), #0000 60%); }
+h1:focus, .card:focus:not(:focus-visible) { outline: none; }
+.line b { background: var(--both); }
+.plan .bar { max-width: none; margin: 0; background: none; position: static; }
+
+/* The cover: one circle, and each of them is half of it */
+.cover { justify-items: center; align-content: center; min-height: calc(100dvh - 124px); text-align: center; }
+.cover h1 { font-size: 52px; }
+.cover ul { width: min(100%, 340px); text-align: start; }
+.cover li { background: radial-gradient(circle at 5px 50%, var(--mine) 4.5px, #0000 5px); padding-left: 24px; }
+.cover .pill, .cover .quiet { justify-self: center; }
+.cover .quiet { text-align: center; margin-top: -16px; }
+.lead { font-size: 19px; line-height: 1.45; font-weight: 300; max-width: 400px; text-wrap: balance; }
+.whole { display: grid; grid-template-columns: 1fr 1fr; width: 148px; height: 148px; border-radius: 50%; overflow: clip; }
+.whole i { background: linear-gradient(to top, var(--mine) calc(var(--full) * 100%), color-mix(in srgb, var(--mine) 26%, var(--bg)) 0); }
+
+/* Two answers, covered until you tap a name */
+.pair { display: grid; gap: 14px; }
+.card { display: grid; gap: 12px; align-content: start; min-height: 156px; padding: 22px 22px 26px; border-radius: 24px; background: var(--mine-tint); border: 1px solid color-mix(in srgb, var(--mine) 32%, #0000); text-align: start; overflow-wrap: anywhere; }
+.card .name { font-size: 14px; font-weight: 500; }
+.card .name::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--mine); vertical-align: 1px; }
+.card .said { font-size: 22px; line-height: 1.36; font-weight: 300; white-space: pre-wrap; text-wrap: pretty; }
+.card .soft { color: var(--ink); opacity: 0.78; }
+.card.short .said { font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; }
+.hidden { width: 100%; align-content: center; justify-items: center; gap: 4px; }
+.hidden span { font-size: 30px; line-height: 1.2; font-weight: 300; letter-spacing: -0.015em; }
+.hidden:active { scale: 0.985; }
+.both { display: grid; gap: 14px; }
+section.both h2, .plan section.both h2 { font-size: 24px; color: var(--ink); font-weight: 300; letter-spacing: -0.01em; text-wrap: balance; }
+.both .card { min-height: 0; }
+.both .card.short .said { font-size: 32px; }
+.at-end .stack { gap: 44px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .whole i { transition: --full 1s; }
+  .hidden { transition: scale 0.2s; }
+  .opening { animation: fill 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .opening > * { animation: rise 0.7s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .at-question h1 { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  @keyframes fill { from { background: var(--mine); } }
+  @keyframes rise { from { opacity: 0; translate: 0 18px; } }
+}
+
+/* ---------- iPad and Mac ---------- */
+@media (min-width: 720px) {
+  #root.at-question, #root.at-end { max-width: 1120px; padding-inline: 48px; }
+  .pair { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .at-question h1 { font-size: clamp(44px, 4.6vw, 64px); max-width: 18em; text-wrap: balance; margin-top: 12px; }
+  .at-question .card { min-height: clamp(260px, 42vh, 420px); padding: 30px 32px 36px; border-radius: 28px; }
+  .at-question .said { font-size: 27px; }
+  .at-question .short .said { font-size: 68px; }
+  .hidden span { font-size: 42px; }
+  .cover h1 { font-size: 72px; }
+  .whole { width: 200px; height: 200px; }
+  .both .card { padding: 24px 26px 28px; }
+}
+@media (hover: hover) and (pointer: fine) { .hidden:hover { background: color-mix(in srgb, var(--mine) 24%, var(--mine-tint)); } }

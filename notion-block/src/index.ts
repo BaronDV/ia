@@ -327,6 +327,45 @@ worker.customBlock('playbook', {
   ],
 });
 
+/** What two people wrote in their plans, side by side. It only reads, and stays covered until they've both finished. */
+const planOf = (whose: string) => ({
+  name: `${whose} year plan`,
+  description: 'The same one their Today uses',
+  properties: {
+    year: { name: 'Year', type: 'title' },
+    proud: { name: 'Proud of from last year', type: 'rich_text' },
+    leave: { name: 'Leaving behind', type: 'rich_text' },
+    us: { name: 'Favourite moment together', type: 'rich_text' },
+    good: { name: 'A good year', type: 'rich_text' },
+    word: { name: 'Word for the year', type: 'rich_text' },
+    help: { name: 'How you can help me', type: 'rich_text' },
+    done: { name: 'Finished', type: 'checkbox' },
+  },
+}) as const;
+const goalsOf = (whose: string) => ({
+  name: `${whose} resolutions`,
+  description: 'The same ones their Today uses',
+  properties: { name: { name: 'Resolution', type: 'title' }, why: { name: 'Why', type: 'rich_text' } },
+}) as const;
+worker.customBlock('answers', {
+  version: 1,
+  name: 'Our answers',
+  description: 'Read what you each wrote when you planned the year.',
+  icon: { type: 'emoji', emoji: '💬' },
+  slashCommand: 'answers',
+  path: './blocks/answers',
+  command: 'npx vite build',
+  output: 'dist',
+  dataSources: {
+    first_plan: planOf('First'),
+    second_plan: planOf('Second'),
+    first_goals: goalsOf('First'),
+    second_goals: goalsOf('Second'),
+    together: { name: 'Together', description: 'The list you share', properties: { name: { name: 'What', type: 'title' }, month: { name: 'Month', type: 'date' }, done: { name: 'Done', type: 'checkbox' } } },
+  },
+  grants: [{ action: 'page.read', resource: 'data_sources' }],
+});
+
 /** Saves photos picked in the journal. It needs a connection that can only open the dates, in NOTION_API_TOKEN. */
 worker.webhook('photo', {
   title: 'Photos from the journal',

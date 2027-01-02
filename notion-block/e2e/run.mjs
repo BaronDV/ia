@@ -33,13 +33,13 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell('--bind-page', 'guide.home=00000000-0000-4000-8000-0000000000e1');
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.helper', 'playbook.progress'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1]}.json`]));
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.helper', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
 /** And Second Brain with its own helper. That one runs for real, in brain.mjs, with made-up notes behind it. */
 const BRAIN = 'https://helper.example/brain';
-const helped = await startShell({ VITE_PHOTO_HELPER: HELPER, VITE_BRAIN_HELPER: BRAIN });
-const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain', playbook: 'Playbook' };
+const helped = await startShell('--bind-data-source', 'answers.second_plan=unfinished_plan.json', { VITE_PHOTO_HELPER: HELPER, VITE_BRAIN_HELPER: BRAIN });
+const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain', playbook: 'Playbook', answers: 'Our answers' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
@@ -1197,6 +1197,86 @@ const visits = [
       await p.app.locator('.photos .missing').getByText('This is a HEIC photo. Add it here instead of in Notion.').waitFor({ timeout: 15000 });
       await p.axe();
       await p.shot('dates-heic');
+    });
+  }),
+  /* ---------- Our answers ---------- */
+  ...[{ size: { width: 375, height: 667 }, dark: true }, { motion: true }, { size: { width: 834, height: 1100 } }, { size: { width: 1440, height: 820 }, mouse: true }].map((screen) =>
+    visit({ block: 'answers', ...screen }, async (p) => {
+      const size = screen.size?.width ?? 390;
+      const press = (name) => (screen.mouse ? p.button(name).click() : p.button(name).tap());
+      const fits = async () => assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      const NAME = await p.app.locator('.cover li > span:first-child').allInnerTexts().catch(() => []);
+      await step(`answers: reads them one question at a time, ${size} wide`, async () => {
+        await p.button('Read them together').waitFor();
+        assert.deepEqual(await p.app.locator('.cover li .soft').allInnerTexts(), ['Finished', 'Finished']);
+        const [one, two] = NAME.length ? NAME : await p.app.locator('.cover li > span:first-child').allInnerTexts();
+        await fits();
+        await p.axe();
+        await p.shot(`answers-cover-${size}`);
+        await press('Read them together');
+        await p.app.getByRole('heading', { name: 'What are you proud of from 2026?' }).waitFor();
+        assert.equal(await p.app.getByText('Learning to cook', { exact: false }).count(), 0); // nothing shows before you tap
+        if (screen.motion) await p.page.waitForTimeout(900);
+        await fits();
+        await p.axe();
+        await p.shot(`answers-hidden-${size}`);
+        await press(`Show ${one}’s answer`);
+        await p.app.getByText('Learning to cook for more than one person.').waitFor();
+        assert.equal(await p.app.getByText('Changing jobs', { exact: false }).count(), 0);
+        await press(`Show ${two}’s answer`);
+        await p.app.getByText('Changing jobs, and telling people I was scared.').waitFor();
+        if (screen.motion) await p.page.waitForTimeout(900);
+        await p.axe();
+        await p.shot(`answers-open-${size}`);
+        await press('Next');
+        await press('Back');
+        assert.equal(await p.app.locator('.card.hidden').count(), 0); // and stays open
+        for (let i = 0; i < 4; i++) await press('Next');
+        await press(`Show ${one}’s answer`);
+        await press(`Show ${two}’s answer`);
+        await p.app.getByText('Lighter', { exact: true }).waitFor();
+        await fits();
+        await p.shot(`answers-word-${size}`);
+        await press('Next');
+        await press(`Show ${two}’s answer`);
+        await p.app.getByText('Skipped this one').waitFor();
+        await press('Next');
+        await press(`Show ${one}’s answer`);
+        assert.deepEqual(await p.app.locator('.card.first p').allInnerTexts(), [one, 'Work out', 'I want to keep up with my kids without getting winded.', 'Read books']);
+        await fits();
+        await press('Next');
+        await p.app.getByText('Beach weekend').waitFor();
+        if (screen.motion) await p.page.waitForTimeout(900);
+        await p.axe();
+        await press('Next');
+        await p.app.getByRole('heading', { name: 'Your 2027, together' }).waitFor();
+        assert.equal(await p.app.locator('.both').count(), 8);
+        assert.equal(await p.button('Next').count(), 0);
+        await fits();
+        await p.axe();
+        await p.shot(`answers-all-${size}`);
+        await press('Close');
+        await press('See everything on one page');
+        await p.app.getByRole('heading', { name: 'Your 2027, together' }).waitFor();
+        assert.deepEqual(p.errors, []);
+      });
+    }),
+  ),
+  visit({ block: 'answers', url: helped.shellUrl }, async (p) => {
+    await step('answers: wait until both have finished', async () => {
+      await p.app.getByText('This opens when you’ve both tapped Start the year on your last question.').waitFor();
+      assert.deepEqual(await p.app.locator('.cover li .soft').allInnerTexts(), ['Finished', '3 of 6 answered']);
+      assert.equal(await p.button('Read them together').count(), 0);
+      await p.axe();
+      await p.shot('answers-waiting');
+      await p.button('Open it now anyway').tap();
+      await p.app.getByRole('heading', { name: 'What are you proud of from 2026?' }).waitFor();
+    });
+  }),
+  visit({ block: 'answers', url: fresh.shellUrl }, async (p) => {
+    await step('answers: nobody has started yet', async () => {
+      await p.app.getByText('Not started').nth(1).waitFor();
+      assert.deepEqual(p.errors, []);
     });
   }),
   /* ---------- My day ---------- */
