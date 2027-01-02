@@ -1,0 +1,54 @@
+{
+  "type": "worker",
+  "name": "Plan",
+  "icon": "🗓️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "pay",
+          "name": "Pay"
+        },
+        {
+          "id": "bill",
+          "name": "Bill"
+        },
+        {
+          "id": "saving",
+          "name": "Saving"
+        },
+        {
+          "id": "limit",
+          "name": "Limit"
+        },
+        {
+          "id": "payday",
+          "name": "Payday"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-00000000901e",
+      "name": "Savings",
+      "kind": "Saving"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000901f",
+      "name": "For us",
+      "kind": "Saving"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009020",
+      "name": "Phone",
+      "kind": "Bill"
+    }
+  ]
+}

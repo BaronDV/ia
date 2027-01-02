@@ -1,0 +1,79 @@
+{
+  "type": "worker",
+  "name": "Alex’s steps",
+  "icon": "👣",
+  "schema": {
+    "name": {
+      "name": "Alex’s steps",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "step",
+          "name": "Step"
+        },
+        {
+          "id": "milestone",
+          "name": "Milestone"
+        }
+      ]
+    },
+    "goal": {
+      "name": "Goal",
+      "type": "relation",
+      "targetFile": "worker_other_goals.json"
+    },
+    "due": {
+      "name": "Due",
+      "type": "date"
+    },
+    "done": {
+      "name": "Done",
+      "type": "checkbox"
+    },
+    "doneOn": {
+      "name": "Done on",
+      "type": "date"
+    },
+    "at": {
+      "name": "At",
+      "type": "number"
+    },
+    "reward": {
+      "name": "Reward",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000009016",
+      "name": "Play the first page slowly",
+      "kind": "Step",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009007",
+          "table": "block"
+        }
+      ],
+      "due": {
+        "start": "2027-03-13"
+      },
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009017",
+      "name": "List three places",
+      "kind": "Step",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009009",
+          "table": "block"
+        }
+      ],
+      "done": false
+    }
+  ]
+}

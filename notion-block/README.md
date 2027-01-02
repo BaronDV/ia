@@ -80,6 +80,30 @@ tapped **Start the year**, then asks each question again and keeps both answers 
 reads. Connect `first_plan` and `second_plan` to each person's Year plan, `first_goals` and `second_goals` to their
 Resolutions, and `together` to the list they share. Names come from `blocks/guide/personal.json`.
 
+## My year
+
+`year` is one page per person that turns their resolutions into small steps. It uses the same resolutions, log and weekly
+reviews as Today, and a list of steps of its own. Each goal shows how it goes and what comes next. Ticking a step asks for
+the next one. On Sundays a check-in looks back on the week and plans the next, and shows what the other one has planned.
+
+What fills in a goal is written in its **Counts from** column. The page asks for it the first time, or guesses:
+
+| Counts from | What counts |
+|---|---|
+| Empty | The log |
+| `steps` | The steps that are done |
+| `trips` | Trips that are done |
+| `saving: Name` | Savings with that name, ticked in the expenses |
+| `joint` in front | What both people put in, as one total |
+
+| List | Columns |
+|---|---|
+| Steps, one each | A title named after its owner, such as "A's steps", Kind (select with Step and Milestone), Goal (relation to their resolutions), Due and Done on (dates), Done (checkbox), At (number), Reward (text) |
+| Resolutions | The ones of Today, and Counts from (text) |
+
+Connect each page to its own lists, and to the other person's as `other_…`. From the other one it only shows joint savings,
+steps, and how they said you can help.
+
 ## Expenses and Our money
 
 `money` is one person's expenses, cutoff by cutoff. It opens with a form: pay, monthly bills, savings and limits. After

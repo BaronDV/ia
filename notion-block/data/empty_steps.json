@@ -1,0 +1,51 @@
+{
+  "type": "worker",
+  "name": "Sam’s steps",
+  "icon": "👣",
+  "schema": {
+    "name": {
+      "name": "Sam’s steps",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "step",
+          "name": "Step"
+        },
+        {
+          "id": "milestone",
+          "name": "Milestone"
+        }
+      ]
+    },
+    "goal": {
+      "name": "Goal",
+      "type": "relation",
+      "targetFile": "worker_goals.json"
+    },
+    "due": {
+      "name": "Due",
+      "type": "date"
+    },
+    "done": {
+      "name": "Done",
+      "type": "checkbox"
+    },
+    "doneOn": {
+      "name": "Done on",
+      "type": "date"
+    },
+    "at": {
+      "name": "At",
+      "type": "number"
+    },
+    "reward": {
+      "name": "Reward",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

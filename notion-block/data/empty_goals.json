@@ -1,0 +1,80 @@
+{
+  "type": "worker",
+  "name": "Resolutions",
+  "icon": "🎯",
+  "schema": {
+    "name": {
+      "name": "Resolution",
+      "type": "title"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "f",
+          "name": "Fitness"
+        },
+        {
+          "id": "m",
+          "name": "Money"
+        },
+        {
+          "id": "l",
+          "name": "Learning"
+        },
+        {
+          "id": "w",
+          "name": "Work"
+        },
+        {
+          "id": "p",
+          "name": "People"
+        },
+        {
+          "id": "o",
+          "name": "Other"
+        }
+      ]
+    },
+    "type": {
+      "name": "Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "h",
+          "name": "Weekly habit"
+        },
+        {
+          "id": "t",
+          "name": "Yearly total"
+        }
+      ]
+    },
+    "target": {
+      "name": "Target",
+      "type": "number"
+    },
+    "unit": {
+      "name": "Unit",
+      "type": "rich_text"
+    },
+    "why": {
+      "name": "Why",
+      "type": "rich_text"
+    },
+    "start": {
+      "name": "Start",
+      "type": "date"
+    },
+    "end": {
+      "name": "End",
+      "type": "date"
+    },
+    "counts": {
+      "name": "Counts from",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

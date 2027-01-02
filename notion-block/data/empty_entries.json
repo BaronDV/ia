@@ -1,0 +1,25 @@
+{
+  "type": "worker",
+  "name": "Log",
+  "icon": "✅",
+  "schema": {
+    "entry": {
+      "name": "Entry",
+      "type": "title"
+    },
+    "resolution": {
+      "name": "Resolution",
+      "type": "relation",
+      "targetFile": "worker_goals.json"
+    },
+    "amount": {
+      "name": "Amount",
+      "type": "number"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    }
+  },
+  "rows": []
+}

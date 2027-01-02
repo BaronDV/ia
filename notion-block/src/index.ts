@@ -441,6 +441,79 @@ worker.customBlock('overview', {
   grants: [{ action: 'page.read', resource: 'data_sources' }],
 });
 
+/** One person's year: a next step for every goal, progress that fills itself in, and a check-in on Sundays. */
+const goalsFor = (name: string) => ({
+  name,
+  description: 'The same ones Today uses, with a column for what fills them in',
+  properties: {
+    name: { name: 'Resolution', type: 'title' },
+    area: { name: 'Area', type: 'select' },
+    type: { name: 'Type', type: 'select' },
+    target: { name: 'Target', type: 'number' },
+    unit: { name: 'Unit', type: 'rich_text' },
+    why: { name: 'Why', type: 'rich_text' },
+    start: { name: 'Start', type: 'date' },
+    end: { name: 'End', type: 'date' },
+    counts: { name: 'Counts from', type: 'rich_text' },
+  },
+}) as const;
+const logFor = (name: string) => ({
+  name,
+  description: 'The same one Today uses',
+  properties: { entry: { name: 'Entry', type: 'title' }, resolution: { name: 'Resolution', type: 'relation' }, amount: { name: 'Amount', type: 'number' }, date: { name: 'Date', type: 'date' } },
+}) as const;
+const stepsFor = (name: string) => ({
+  name,
+  description: 'Name the first column after whoever it belongs to, such as “A’s steps”. Kind needs Step and Milestone.',
+  properties: {
+    name: { name: 'Steps', type: 'title' },
+    kind: { name: 'Kind', type: 'select' },
+    goal: { name: 'Goal', type: 'relation' },
+    due: { name: 'Due', type: 'date' },
+    done: { name: 'Done', type: 'checkbox' },
+    doneOn: { name: 'Done on', type: 'date' },
+    at: { name: 'At', type: 'number' },
+    reward: { name: 'Reward', type: 'rich_text' },
+  },
+}) as const;
+const wordsOf = (name: string) => ({ name, description: 'The same one Today uses', properties: { year: { name: 'Year', type: 'title' }, word: { name: 'Word for the year', type: 'rich_text' }, help: { name: 'How you can help me', type: 'rich_text' } } }) as const;
+const savingsOf = (name: string) => ({ name, description: 'The list behind the expenses. Only the savings are read.', properties: { name: { name: 'What', type: 'title' }, amount: { name: 'Amount', type: 'number' }, day: { name: 'Day', type: 'date' }, category: { name: 'Category', type: 'select' } } }) as const;
+worker.customBlock('year', {
+  version: 1,
+  name: 'My year',
+  description: 'A next step for every goal, and a check-in on Sundays.',
+  icon: { type: 'emoji', emoji: '🌱' },
+  slashCommand: 'year',
+  path: './blocks/year',
+  command: 'npx vite build',
+  output: 'dist',
+  dataSources: {
+    goals: goalsFor('Resolutions'),
+    entries: logFor('Log'),
+    steps: stepsFor('Steps'),
+    reviews: {
+      name: 'Weekly reviews',
+      description: 'The same one Today uses',
+      properties: { week: { name: 'Week', type: 'title' }, date: { name: 'Date', type: 'date' }, focus: { name: 'Focus for next week', type: 'rich_text' }, well: { name: 'What went well', type: 'rich_text' }, blocked: { name: 'What got in the way', type: 'rich_text' } },
+    },
+    year_plan: wordsOf('Year plan'),
+    savings: savingsOf('Spending'),
+    saving_lines: { name: 'Cutoff plan', description: 'Only the names of the savings are read.', properties: { name: { name: 'Name', type: 'title' }, kind: { name: 'Kind', type: 'select' } } },
+    other_goals: goalsFor('Their resolutions'),
+    other_entries: logFor('Their log'),
+    other_steps: stepsFor('Their steps'),
+    other_plan: wordsOf('Their year plan'),
+    other_savings: savingsOf('Their spending'),
+  },
+  grants: [
+    { action: 'page.read', resource: 'data_sources' },
+    { action: 'page.insert', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews'] },
+    // On goals, only what fills them in, and one number for a goal they share.
+    { action: 'page.update', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:goals', 'data_source:other_goals'] },
+    { action: 'page.archive', resource: ['data_source:entries', 'data_source:steps'] },
+  ],
+});
+
 /** Saves photos picked in the journal. It needs a connection that can only open the dates, in NOTION_API_TOKEN. */
 worker.webhook('photo', {
   title: 'Photos from the journal',

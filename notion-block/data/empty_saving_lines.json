@@ -1,0 +1,38 @@
+{
+  "type": "worker",
+  "name": "Plan",
+  "icon": "🗓️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "pay",
+          "name": "Pay"
+        },
+        {
+          "id": "bill",
+          "name": "Bill"
+        },
+        {
+          "id": "saving",
+          "name": "Saving"
+        },
+        {
+          "id": "limit",
+          "name": "Limit"
+        },
+        {
+          "id": "payday",
+          "name": "Payday"
+        }
+      ]
+    }
+  },
+  "rows": []
+}

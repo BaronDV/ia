@@ -12,7 +12,7 @@ export const state = { waiting: new Set<string>(), wrong: new Map<string, string
 export const problem = () => [...state.wrong.values()][0] ?? '';
 
 type Query = Parameters<NotionDataSource['createQuery']>[0];
-function table<T extends { id: string }>(source: string, read: (item: DataSourceQueryItem) => T, changed: () => void) {
+export function table<T extends { id: string }>(source: string, read: (item: DataSourceQueryItem) => T, changed: () => void) {
   const all = list<T>(source, changed);
   const parts = new Map<string, T[]>();
   const stops = new Map<string, () => void>();
@@ -81,11 +81,11 @@ const centavos = (item: DataSourceQueryItem, key: string) => {
   const p = item.data.getPropertyByKey(key);
   return Math.round(((p?.type === 'number' && p.number) || 0) * 100);
 };
-const ticked = (item: DataSourceQueryItem, key: string) => {
+export const ticked = (item: DataSourceQueryItem, key: string) => {
   const p = item.data.getPropertyByKey(key);
   return p?.type === 'checkbox' && p.checkbox === true;
 };
-const made = (item: DataSourceQueryItem) => item.data.createdTime ?? new Date().toISOString();
+export const made = (item: DataSourceQueryItem) => item.data.createdTime ?? new Date().toISOString();
 /** A row someone typed in Notion may have no day. Then it counts on the day it was made. */
 const dayIn = (item: DataSourceQueryItem) => date(item, 'day') || dayOf(made(item));
 

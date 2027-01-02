@@ -1,0 +1,84 @@
+{
+  "type": "worker",
+  "name": "Alex's spending",
+  "icon": "💸",
+  "schema": {
+    "name": {
+      "name": "What",
+      "type": "title"
+    },
+    "amount": {
+      "name": "Amount",
+      "type": "number"
+    },
+    "day": {
+      "name": "Day",
+      "type": "date"
+    },
+    "category": {
+      "name": "Category",
+      "type": "select",
+      "options": [
+        {
+          "id": "food",
+          "name": "Food"
+        },
+        {
+          "id": "groceries",
+          "name": "Groceries"
+        },
+        {
+          "id": "transport",
+          "name": "Transport"
+        },
+        {
+          "id": "dates",
+          "name": "Dates"
+        },
+        {
+          "id": "shopping",
+          "name": "Shopping"
+        },
+        {
+          "id": "health",
+          "name": "Health"
+        },
+        {
+          "id": "fun",
+          "name": "Fun"
+        },
+        {
+          "id": "family",
+          "name": "Family"
+        },
+        {
+          "id": "home",
+          "name": "Home"
+        },
+        {
+          "id": "other",
+          "name": "Other"
+        },
+        {
+          "id": "bills",
+          "name": "Bills"
+        },
+        {
+          "id": "savings",
+          "name": "Savings"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-00000000901d",
+      "name": "Savings",
+      "amount": 3000,
+      "day": {
+        "start": "2027-02-25"
+      },
+      "category": "Savings"
+    }
+  ]
+}

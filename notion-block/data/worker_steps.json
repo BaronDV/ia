@@ -1,0 +1,130 @@
+{
+  "type": "worker",
+  "name": "Sam’s steps",
+  "icon": "👣",
+  "schema": {
+    "name": {
+      "name": "Sam’s steps",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "step",
+          "name": "Step"
+        },
+        {
+          "id": "milestone",
+          "name": "Milestone"
+        }
+      ]
+    },
+    "goal": {
+      "name": "Goal",
+      "type": "relation",
+      "targetFile": "worker_goals.json"
+    },
+    "due": {
+      "name": "Due",
+      "type": "date"
+    },
+    "done": {
+      "name": "Done",
+      "type": "checkbox"
+    },
+    "doneOn": {
+      "name": "Done on",
+      "type": "date"
+    },
+    "at": {
+      "name": "At",
+      "type": "number"
+    },
+    "reward": {
+      "name": "Reward",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000009011",
+      "name": "Pack my bag the night before",
+      "kind": "Step",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009001",
+          "table": "block"
+        }
+      ],
+      "due": {
+        "start": "2027-03-12"
+      },
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009012",
+      "name": "Write down the role I want",
+      "kind": "Step",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009005",
+          "table": "block"
+        }
+      ],
+      "due": {
+        "start": "2027-02-20"
+      },
+      "done": true,
+      "doneOn": {
+        "start": "2027-02-19"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009013",
+      "name": "Finish one lesson",
+      "kind": "Step",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009005",
+          "table": "block"
+        }
+      ],
+      "due": {
+        "start": "2027-03-09"
+      },
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009014",
+      "name": "Ask two people what they do all day",
+      "kind": "Step",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009005",
+          "table": "block"
+        }
+      ],
+      "due": {
+        "start": "2027-03-30"
+      },
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009015",
+      "name": "Choose the next book",
+      "kind": "Step",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009002",
+          "table": "block"
+        }
+      ],
+      "due": {
+        "start": "2027-03-20"
+      },
+      "done": false
+    }
+  ]
+}

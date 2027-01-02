@@ -1,0 +1,128 @@
+/* On top of Today's styles and the two colours. */
+#root { --tone: var(--mine); --tint: var(--mine-tint); padding-top: 20px; overflow-x: clip; }
+html { background: var(--bg); }
+body { background: none; }
+body::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 680px; background: radial-gradient(circle at 12% 6%, var(--one-tint), #0000 62%); mask: linear-gradient(#000 40%, #0000); -webkit-mask: linear-gradient(#000 40%, #0000); pointer-events: none; }
+body:has(#root.second)::before { background: radial-gradient(circle at 12% 6%, var(--two-tint), #0000 62%); }
+dialog { --tone: var(--one); --tint: var(--one-tint); --mine: var(--one); }
+body:has(#root.second) dialog { --tone: var(--two); --tint: var(--two-tint); --mine: var(--two); }
+#root.first, #root.second { background: none; }
+.pre { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* The top */
+.year { display: grid; gap: 40px; }
+.year header { display: grid; gap: 14px; }
+.year h1 { font-size: clamp(46px, 15vw, 84px); line-height: 1; letter-spacing: -0.04em; margin: -4px 0 4px -0.04em; overflow-wrap: anywhere; }
+.needs { font-size: 21px; line-height: 1.4; font-weight: 300; text-wrap: pretty; }
+.aim { display: grid; gap: 2px; margin-top: 10px; padding-left: 16px; border-left: 2px solid var(--mine); }
+.half { display: grid; gap: 40px; align-content: start; }
+.cards { display: grid; gap: 12px; }
+.cards:empty { display: none; }
+.end { display: grid; gap: 4px; width: 100%; padding: 22px 24px; border-radius: 24px; background: var(--tint); text-align: start; overflow-wrap: anywhere; }
+.end > :first-child { font-size: 19px; font-weight: 500; }
+.end .soft { color: color-mix(in srgb, var(--soft) 82%, var(--ink)); }
+.end.ready { padding: 26px 24px; background: var(--ink); color: var(--bg); }
+.end.ready > :first-child { font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
+.end.ready .soft { color: inherit; opacity: 0.8; }
+
+/* This week */
+.block { display: grid; gap: 10px; }
+.block h2 { font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; }
+.block h3 { font-size: 14px; font-weight: 400; color: var(--soft); }
+.task { gap: 4px; min-height: 64px; }
+.task > :first-child { flex: none; }
+.tick { display: grid; place-items: center start; width: 44px; height: 52px; }
+.tick i { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--edge); border-radius: 50%; }
+.tick svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tick.done i { border-color: transparent; background: var(--tint); }
+li .name { display: grid; gap: 3px; padding: 12px 0; line-height: 1.35; }
+li .name small.soft { padding: 0; }
+.task .name > span { font-size: 18px; }
+.over .name > span { color: var(--soft); text-decoration: line-through; text-decoration-color: var(--past); }
+
+/* Logging */
+.logs button { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; max-width: 100%; padding: 6px 18px 6px 12px; border-radius: 24px; text-align: start; line-height: 1.25; overflow-wrap: anywhere; }
+.logs svg { flex: none; width: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.logs [aria-pressed='true'] { background: var(--tint); border-color: transparent; }
+
+/* Goals */
+.goals li { min-height: 0; }
+.goals .name { gap: 8px; padding: 18px 0 20px; }
+.goals li .name > .of { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; }
+.of > :first-child { font-size: 19px; }
+.goals li .name .soft { padding: 0; }
+.goals .line, .says .line { height: 6px; border-radius: 3px; }
+.goals .line b { background: var(--tone); animation: none; }
+.goals .why { font-size: 16px; padding-left: 14px; border-left: 2px solid var(--tone); }
+.says { display: grid; gap: 6px; }
+.says > p:first-child { font-size: 24px; font-weight: 300; letter-spacing: -0.01em; }
+.says .line { margin-top: 6px; }
+.says .line b { animation: none; background: var(--mine); }
+.quote { display: grid; gap: 4px; padding-left: 16px; border-left: 2px solid var(--mine); overflow-wrap: anywhere; }
+
+/* Questions */
+.plan .bar { position: static; max-width: none; margin: 0; background: none; }
+.planning .stack { gap: 28px; }
+.asked { display: grid; gap: 10px; }
+.plan h1 { font-size: clamp(36px, 10.4vw, 52px); line-height: 1.08; letter-spacing: -0.03em; }
+.plan h1.long { font-size: clamp(28px, 7.6vw, 36px); line-height: 1.2; letter-spacing: -0.015em; }
+.plan label textarea { color: var(--ink); }
+.field { display: grid; gap: 10px; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.weekly li { align-items: baseline; padding: 14px 0; }
+.weekly li > span { overflow-wrap: anywhere; }
+.weekly li > span:last-child { flex: none; max-width: 55%; text-align: end; }
+.weekly small { display: block; }
+.chips button { min-height: 44px; max-width: 100%; padding-block: 8px; line-height: 1.3; overflow-wrap: anywhere; text-align: start; }
+.chips [aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.logs.chips [aria-pressed='true'] { background: var(--tint); border-color: transparent; color: var(--ink); }
+.chips:empty { display: none; }
+.ideas button { border-style: dashed; }
+.another { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 22px; font-size: 16px; color: var(--ink); overflow: clip; }
+.another.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.another:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* The whole chip opens the calendar. A block can't open it from code. */
+.another input { position: absolute; inset: 0; width: 100%; min-height: 0; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.another input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0; cursor: pointer; }
+.amount > span { display: flex; align-items: baseline; gap: 6px; border-bottom: 1px solid var(--edge); color: var(--ink); }
+.amount > span:focus-within { border-color: var(--ink); box-shadow: 0 1px var(--ink); }
+.amount i { font-style: normal; font-size: 30px; font-weight: 300; color: var(--soft); }
+.amount input { min-width: 0; border: 0; box-shadow: none !important; font-variant-numeric: tabular-nums; }
+.body { gap: 28px; }
+.body h2 { overflow-wrap: anywhere; }
+.body li > span { overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fresh svg { animation: pop 0.35s ease-out; }
+  @keyframes pop { from { scale: 0.3; opacity: 0; } 60% { scale: 1.15; } }
+  .plan .stack > * { animation: come 0.5s ease-out backwards; }
+  .plan .stack > :nth-child(2) { animation-delay: 0.06s; }
+  .plan .stack > :nth-child(n + 3) { animation-delay: 0.12s; }
+  @keyframes come { from { opacity: 0; translate: 0 14px; } }
+  .end { transition: scale 0.25s ease-out; }
+  .end:active { scale: 0.98; }
+}
+
+/* ---------- iPad and Mac ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .tick:hover i { background: var(--tint); border-color: var(--mine); }
+  li .name:hover > span:first-child, .of:hover > :first-child { text-decoration: underline; text-decoration-color: var(--past); text-underline-offset: 4px; }
+  .goals .name:hover > span:first-child { text-decoration: none; }
+  .over .name:hover > span:first-child { text-decoration: line-through; }
+}
+@media (min-width: 720px) {
+  #root:has(.year) { max-width: 1320px; padding: 44px clamp(40px, 5vw, 88px) 72px; }
+  #root:has(.planning) { max-width: 760px; padding-top: 32px; }
+  .year { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px clamp(40px, 6vw, 104px); align-items: start; }
+  .year header { grid-column: 1 / -1; }
+  .year h1 { font-size: clamp(72px, 8.4vw, 124px); }
+  .needs { font-size: 24px; }
+  /* A small window over the page, instead of a page of its own. */
+  #sheet { width: 640px; height: fit-content; max-height: calc(100dvh - 64px); margin: auto; border-radius: 28px; }
+  #sheet::backdrop { background: #0006; }
+  #sheet .body { padding-bottom: 40px; }
+}
+@media (min-width: 1800px) {
+  #root { zoom: 1.25; }
+  #root:has(.year) { max-width: 1680px; }
+}

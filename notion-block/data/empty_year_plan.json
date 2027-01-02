@@ -1,0 +1,20 @@
+{
+  "type": "worker",
+  "name": "Year plan",
+  "icon": "🗓️",
+  "schema": {
+    "year": {
+      "name": "Year",
+      "type": "title"
+    },
+    "word": {
+      "name": "Word for the year",
+      "type": "rich_text"
+    },
+    "help": {
+      "name": "How you can help me",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

@@ -32,12 +32,12 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell(...['guide.home', 'brain.playbook'].flatMap((key) => ['--bind-page', `${key}=00000000-0000-4000-8000-0000000000e1`]));
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.tasks', 'brain.projects', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals', 'money.spending', 'money.budget', 'money.shared', 'overview.shared', 'overview.first_spending', 'overview.second_spending', 'overview.first_budget', 'overview.second_budget'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.tasks', 'brain.projects', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals', 'money.spending', 'money.budget', 'money.shared', 'overview.shared', 'overview.first_spending', 'overview.second_spending', 'overview.first_budget', 'overview.second_budget', 'year.goals', 'year.entries', 'year.steps', 'year.year_plan', 'year.savings', 'year.saving_lines'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
 /** And the second person's expenses, where the two columns of what they share are swapped. */
-const helped = await startShell(...['answers.second_plan=unfinished_plan.json', 'money.spending=worker_second_spending.json', 'money.budget=worker_second_budget.json', 'money.shared=swapped_shared.json'].flatMap((one) => ['--bind-data-source', one]), { VITE_PHOTO_HELPER: HELPER });
-const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain', playbook: 'Playbook', answers: 'Our answers', money: 'Expenses', overview: 'Our money' };
+const helped = await startShell(...['answers.second_plan=unfinished_plan.json', 'money.spending=worker_second_spending.json', 'money.budget=worker_second_budget.json', 'money.shared=swapped_shared.json', 'year.steps=empty_steps.json'].flatMap((one) => ['--bind-data-source', one]), { VITE_PHOTO_HELPER: HELPER });
+const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain', playbook: 'Playbook', answers: 'Our answers', money: 'Expenses', overview: 'Our money', year: 'My year' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
@@ -1570,6 +1570,204 @@ const visits = [
       await p.axe();
       assert.deepEqual(p.errors, []);
     }),
+  ),
+  /* ---------- My year ---------- */
+  visit({ block: 'year' }, async (p) => {
+    const lines = (at) => p.frame().evaluate((at) => [...document.querySelectorAll(at)].map((el) => el.innerText.replace(/\n+/g, ' | ')), at);
+    const until = (at, want) => p.frame().waitForFunction(({ at, want }) => JSON.stringify([...document.querySelectorAll(at)].map((el) => el.innerText.replace(/\n+/g, ' | '))) === JSON.stringify(want), { at, want }).catch(async () => assert.deepEqual(await lines(at), want));
+    const goal = (name) => p.app.getByRole('button', { name: new RegExp(`^${name},`) });
+    await step('year: every goal says how it goes and what comes next', async () => {
+      await p.app.getByRole('heading', { name: 'Steady' }).waitFor();
+      await p.app.getByText('2 small steps this week.').waitFor();
+      await p.app.getByText('Pack the gym bag the night before').waitFor(); // from Today's review
+      await until('.task', ['Finish one lesson | A new direction at work · From yesterday', 'Pack my bag the night before | Work out · Friday']);
+      await until('.goals li', [
+        'Work out | 2 of 3 days this week | Next: Pack my bag the night before',
+        'Read more | 2 of 24 books | Evenings feel better with a book than a phone. | Next: Choose the next book',
+        'Rainy day savings | ₱5,000 of ₱30,000 | Needs a next step',
+        'Joint savings | ₱9,000 of ₱60,000 | For the trips we keep talking about. | Needs a next step',
+        'A new direction at work | 1 of 3 steps | To build things again. | Next: Finish one lesson',
+        'Travel more together | 0 of 3 trips | We always come back closer. | Needs a next step',
+      ]);
+      await p.shot('year');
+      await p.axe();
+    });
+    await step('year: a ticked step makes room for the next one', async () => {
+      await p.button('Finish one lesson: done').tap();
+      await until('.task', ['Pack my bag the night before | Work out · Friday', 'Finish one lesson | A new direction at work · Mar 10']);
+      await goal('A new direction at work').getByText('2 of 3 steps').waitFor();
+      await p.button('Finish one lesson: done').tap();
+      await goal('A new direction at work').getByText('1 of 3 steps').waitFor();
+      await p.button('Pack my bag the night before: done').tap();
+      await p.app.getByRole('heading', { name: 'Done! What’s next?' }).waitFor();
+      assert.equal(await p.button('By Sunday').getAttribute('aria-pressed'), 'true');
+      await p.button('Ask someone to come with me').tap();
+      assert.equal(await p.app.getByLabel('What is it?').inputValue(), 'Ask someone to come with me');
+      await p.button('Tomorrow').tap();
+      await p.shot('year-next');
+      await p.axe();
+      await p.button('Save').tap();
+      await p.app.getByText('Work out · Tomorrow').waitFor();
+    });
+    await step('year: log a workout, a book and money, and take one back', async () => {
+      await p.button('Work out: done today').tap();
+      await goal('Work out').getByText('3 of 3 days this week').waitFor();
+      await p.button('Work out: done today').tap();
+      await goal('Work out').getByText('2 of 3 days this week').waitFor();
+      await p.button('Read more: add 1').tap();
+      await goal('Read more').getByText('3 of 24 books').waitFor();
+      await p.button('Undo').tap();
+      await goal('Read more').getByText('2 of 24 books').waitFor();
+      await p.button('Joint savings: add an amount').tap();
+      await p.app.getByLabel('How much?').fill('1500');
+      await p.button('Save').tap();
+      await goal('Joint savings').getByText('₱10,500 of ₱60,000').waitFor();
+      assert.equal(await p.app.getByRole('button', { name: /^Rainy day savings: / }).count(), 0); // it fills itself in
+    });
+    await step('year: one goal, with its reason, steps and log', async () => {
+      await goal('Joint savings').tap();
+      await p.app.getByText('You and Alex fill this one together.').waitFor();
+      await p.button('Add a step').tap();
+      await p.app.getByLabel('What is it?').fill('Open an account for it');
+      await p.button('Save').tap();
+      await goal('Joint savings').getByText('Next: Open an account for it').waitFor();
+      await goal('Joint savings').tap();
+      await p.shot('year-goal');
+      await p.axe();
+      await p.button('Remove Mar 10').tap();
+      await goal('Joint savings').getByText('₱9,000 of ₱60,000').waitFor();
+      await p.button('Undo').tap();
+      await goal('Joint savings').getByText('₱10,500 of ₱60,000').waitFor();
+      await p.app.getByRole('button', { name: /^Give 2 goals a next step/ }).tap();
+      await p.app.getByLabel('What is it?').fill('Move it on payday');
+      await p.button('Save').tap();
+      await p.app.getByRole('button', { name: /^Give 1 goal a next step/ }).waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'year', now: '2027-03-14T19:00:00+08:00' }, async (p) => {
+    const title = (name) => p.app.getByRole('heading', { name, exact: true }).waitFor();
+    await step('year: the check-in on Sunday', async () => {
+      await p.app.getByRole('button', { name: /^Look back on your week/ }).tap();
+      await title('How was your week?');
+      assert.deepEqual(await p.app.locator('.weekly li').evaluateAll((all) => all.map((el) => el.innerText.replace(/\n+/g, ' | '))), ['Work out | 2 of 3 days', 'Read more | Nothing added', 'Rainy day savings | Nothing added', 'Joint savings | Nothing added', 'A new direction at work | No steps done', 'Travel more together | Nothing added']);
+      await p.shot('year-week');
+      await p.axe();
+      await p.button('Next').tap();
+      await p.app.getByLabel('What went well?').fill('Two mornings');
+      await p.button('Next').tap();
+      await p.app.getByLabel('What got in the way?').fill('Late nights');
+      await p.button('Next').tap();
+      await title('Rainy day savings');
+      await p.button('Skip').tap();
+      await title('Joint savings');
+      await p.button('Decide how much from each payday').tap();
+      await p.shot('year-ask');
+      await p.axe();
+      await p.button('Next').tap();
+      await p.button('Back').tap();
+      await p.app.getByLabel('The next small step').fill('Agree on an amount');
+      await p.button('Next').tap();
+      await title('Travel more together');
+      await p.button('Pick a month').tap();
+      await p.button('Next').tap();
+      await title('Agree on one number');
+      await p.app.getByText('₱50,000').waitFor();
+      await p.app.getByLabel('Your goal together').fill('55000');
+      await p.shot('year-agree');
+      await p.axe();
+      await p.button('Next').tap();
+      await title('Alex’s week ahead');
+      await p.app.getByText('Sit next to me while I practise.').waitFor();
+      await p.app.getByText('Play the first page slowly').waitFor();
+      await p.shot('year-other');
+      await p.axe();
+      await p.button('Next').tap();
+      await p.app.getByLabel('What matters most next week?').fill('Sleep first');
+      await p.button('Next').tap();
+      await title('That’s your week.');
+      await p.button('Done').tap();
+      await p.app.getByText('Sleep first').waitFor();
+      assert.equal(await p.app.getByText('Look back on your week').count(), 0);
+      await p.app.getByText('Agree on an amount', { exact: true }).waitFor();
+      assert.equal(await p.app.getByText('Decide how much from each payday').count(), 0); // going back changed the same step
+      await p.app.getByText('₱9,000 of ₱55,000').waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'year', url: helped.shellUrl, motion: true }, async (p) => {
+    const title = (name) => p.app.getByRole('heading', { name, exact: true }).waitFor();
+    const still = () => p.page.waitForTimeout(700);
+    await step('year: starts with a small step for each goal', async () => {
+      await title('Let’s make it happen');
+      await still();
+      await p.shot('year-start');
+      await p.axe();
+      await p.button('Start').tap();
+      await title('Work out');
+      await p.app.getByText('I want to keep up with my kids without getting winded.').waitFor();
+      await p.button('Pick my days for this week').tap();
+      await still();
+      await p.shot('year-first');
+      await p.axe();
+      await p.button('Next').tap();
+      await title('Read more');
+      await p.button('Skip').tap();
+      await title('Rainy day savings');
+      assert.ok(await p.app.getByRole('radio', { name: 'Savings', exact: true }).isChecked());
+      await still();
+      await p.shot('year-savings');
+      await p.axe();
+      await p.button('Next').tap();
+      await p.app.getByLabel('The next small step').waitFor();
+      await p.button('Skip').tap();
+      await title('Joint savings');
+      assert.ok(await p.app.getByRole('radio', { name: 'Ours together' }).isChecked());
+      await p.app.getByRole('radio', { name: 'For us' }).check();
+      await p.button('Next').tap();
+      await p.button('Skip').tap();
+      await p.button('Skip').tap();
+      await p.button('Skip').tap();
+      await title('You’re ready.');
+      await p.app.getByText('1 small step to start with.', { exact: false }).waitFor();
+      await p.button('Done').tap();
+      await p.app.getByText('Work out · Sunday').waitFor();
+      assert.equal(await p.app.getByRole('button', { name: /^Joint savings: / }).count(), 0); // it comes from the expenses now
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'year', url: fresh.shellUrl }, async (p) =>
+    step('year: nothing in it yet', async () => {
+      await p.app.getByText('No goals yet. Add them in Today.').waitFor();
+      await p.shot('year-empty');
+      await p.axe();
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
+  ...[{ size: { width: 320, height: 568 }, dark: true }, { size: { width: 834, height: 1100 } }, { size: { width: 1194, height: 720 }, dark: true }, { size: { width: 1440, height: 820 }, mouse: true }, { size: { width: 2328, height: 1130 }, mouse: true }].map((screen) =>
+    visit({ block: 'year', ...screen }, async (p) =>
+      step(`year: fits a screen of ${screen.size.width} by ${screen.size.height}`, async () => {
+        const press = (at) => (screen.mouse ? at.click() : at.tap());
+        const fits = async () => assert.equal(await p.frame().evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map((d) => d.scrollWidth - d.clientWidth))), 0);
+        await p.app.getByText('2 small steps this week.').waitFor();
+        await fits();
+        await p.axe();
+        await p.shot(`year-${screen.size.width}`);
+        await press(p.app.getByRole('button', { name: /^Travel more together,/ }));
+        await press(p.button('Add a step'));
+        await p.app.getByLabel('What is it?').fill(`${'Extraordinarilylongword'.repeat(4)} and more`);
+        await fits();
+        await p.axe();
+        await press(p.button('Save'));
+        await p.app.locator('.task').getByText('Extraordinarily', { exact: false }).first().waitFor();
+        await fits();
+        await p.axe();
+        await press(p.app.getByRole('button', { name: /^Travel more together,/ }));
+        await fits();
+        await p.axe();
+        assert.deepEqual(p.errors, []);
+      }),
+    ),
   ),
   /* ---------- My day ---------- */
   visit({ block: 'day' }, async (p) => {

@@ -1,0 +1,53 @@
+{
+  "type": "worker",
+  "name": "Log",
+  "icon": "✅",
+  "schema": {
+    "entry": {
+      "name": "Entry",
+      "type": "title"
+    },
+    "resolution": {
+      "name": "Resolution",
+      "type": "relation",
+      "targetFile": "worker_other_goals.json"
+    },
+    "amount": {
+      "name": "Amount",
+      "type": "number"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-00000000900f",
+      "entry": "Practise the piano",
+      "resolution": [
+        {
+          "id": "00000000-0000-4000-8000-000000009007",
+          "table": "block"
+        }
+      ],
+      "date": {
+        "start": "2027-03-09"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009010",
+      "entry": "joint savings",
+      "resolution": [
+        {
+          "id": "00000000-0000-4000-8000-000000009008",
+          "table": "block"
+        }
+      ],
+      "date": {
+        "start": "2027-02-10"
+      },
+      "amount": 4000
+    }
+  ]
+}

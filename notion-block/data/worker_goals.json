@@ -1,0 +1,173 @@
+{
+  "type": "worker",
+  "name": "Resolutions",
+  "icon": "🎯",
+  "schema": {
+    "name": {
+      "name": "Resolution",
+      "type": "title"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "f",
+          "name": "Fitness"
+        },
+        {
+          "id": "m",
+          "name": "Money"
+        },
+        {
+          "id": "l",
+          "name": "Learning"
+        },
+        {
+          "id": "w",
+          "name": "Work"
+        },
+        {
+          "id": "p",
+          "name": "People"
+        },
+        {
+          "id": "o",
+          "name": "Other"
+        }
+      ]
+    },
+    "type": {
+      "name": "Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "h",
+          "name": "Weekly habit"
+        },
+        {
+          "id": "t",
+          "name": "Yearly total"
+        }
+      ]
+    },
+    "target": {
+      "name": "Target",
+      "type": "number"
+    },
+    "unit": {
+      "name": "Unit",
+      "type": "rich_text"
+    },
+    "why": {
+      "name": "Why",
+      "type": "rich_text"
+    },
+    "start": {
+      "name": "Start",
+      "type": "date"
+    },
+    "end": {
+      "name": "End",
+      "type": "date"
+    },
+    "counts": {
+      "name": "Counts from",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000009001",
+      "name": "Work out",
+      "area": "Fitness",
+      "type": "Weekly habit",
+      "target": 3,
+      "unit": "days",
+      "why": "I want to keep up with my kids without getting winded.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009002",
+      "name": "Read more",
+      "area": "Learning",
+      "type": "Yearly total",
+      "target": 24,
+      "unit": "books",
+      "why": "Evenings feel better with a book than a phone.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009003",
+      "name": "Rainy day savings",
+      "area": "Money",
+      "type": "Yearly total",
+      "target": 30000,
+      "unit": "₱",
+      "why": "So a surprise is only a surprise.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      },
+      "counts": "saving: Savings"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009004",
+      "name": "Joint savings",
+      "area": "Money",
+      "type": "Yearly total",
+      "target": 60000,
+      "unit": "₱",
+      "why": "For the trips we keep talking about.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      },
+      "counts": "joint"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009005",
+      "name": "A new direction at work",
+      "area": "Work",
+      "type": "Yearly total",
+      "target": 1,
+      "unit": "",
+      "why": "To build things again.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009006",
+      "name": "Travel more together",
+      "area": "Other",
+      "type": "Yearly total",
+      "target": 3,
+      "unit": "trips",
+      "why": "We always come back closer.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    }
+  ]
+}

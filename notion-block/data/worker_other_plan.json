@@ -1,0 +1,27 @@
+{
+  "type": "worker",
+  "name": "Alex's year plan",
+  "icon": "🗓️",
+  "schema": {
+    "year": {
+      "name": "Year",
+      "type": "title"
+    },
+    "word": {
+      "name": "Word for the year",
+      "type": "rich_text"
+    },
+    "help": {
+      "name": "How you can help me",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000009019",
+      "year": "2027",
+      "word": "Lighter",
+      "help": "Sit next to me while I practise."
+    }
+  ]
+}

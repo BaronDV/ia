@@ -1,0 +1,127 @@
+{
+  "type": "worker",
+  "name": "Alex's resolutions",
+  "icon": "🎯",
+  "schema": {
+    "name": {
+      "name": "Resolution",
+      "type": "title"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "f",
+          "name": "Fitness"
+        },
+        {
+          "id": "m",
+          "name": "Money"
+        },
+        {
+          "id": "l",
+          "name": "Learning"
+        },
+        {
+          "id": "w",
+          "name": "Work"
+        },
+        {
+          "id": "p",
+          "name": "People"
+        },
+        {
+          "id": "o",
+          "name": "Other"
+        }
+      ]
+    },
+    "type": {
+      "name": "Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "h",
+          "name": "Weekly habit"
+        },
+        {
+          "id": "t",
+          "name": "Yearly total"
+        }
+      ]
+    },
+    "target": {
+      "name": "Target",
+      "type": "number"
+    },
+    "unit": {
+      "name": "Unit",
+      "type": "rich_text"
+    },
+    "why": {
+      "name": "Why",
+      "type": "rich_text"
+    },
+    "start": {
+      "name": "Start",
+      "type": "date"
+    },
+    "end": {
+      "name": "End",
+      "type": "date"
+    },
+    "counts": {
+      "name": "Counts from",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000009007",
+      "name": "Practise the piano",
+      "area": "Learning",
+      "type": "Weekly habit",
+      "target": 2,
+      "unit": "days",
+      "why": "My grandmother taught me.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009008",
+      "name": "joint savings",
+      "area": "Money",
+      "type": "Yearly total",
+      "target": 50000,
+      "unit": "₱",
+      "why": "For us.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      },
+      "counts": "joint"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000009009",
+      "name": "Travel",
+      "area": "Other",
+      "type": "Yearly total",
+      "target": 3,
+      "unit": "trips",
+      "why": "Us.",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    }
+  ]
+}
