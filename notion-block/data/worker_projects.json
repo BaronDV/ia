@@ -1,0 +1,76 @@
+{
+  "type": "worker",
+  "name": "Projects",
+  "icon": "🎯",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "planned",
+          "name": "Planned"
+        },
+        {
+          "id": "in-progress",
+          "name": "In Progress"
+        },
+        {
+          "id": "on-hold",
+          "name": "On Hold"
+        },
+        {
+          "id": "completed",
+          "name": "Completed"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "due": {
+      "name": "Due",
+      "type": "date"
+    },
+    "template": {
+      "name": "Template",
+      "type": "checkbox"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-000000006001",
+      "name": "Group presentation",
+      "status": "In Progress",
+      "due": {
+        "start": "2027-03-19"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000006002",
+      "name": "Portfolio page",
+      "status": "Planned",
+      "due": {
+        "start": "2027-04-30"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000006003",
+      "name": "Reading club",
+      "status": "In Progress"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000006004",
+      "name": "First essay",
+      "status": "Completed",
+      "due": {
+        "start": "2027-02-12"
+      }
+    }
+  ]
+}

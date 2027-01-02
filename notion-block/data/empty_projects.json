@@ -1,0 +1,46 @@
+{
+  "type": "worker",
+  "name": "Projects",
+  "icon": "🎯",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "planned",
+          "name": "Planned"
+        },
+        {
+          "id": "in-progress",
+          "name": "In Progress"
+        },
+        {
+          "id": "on-hold",
+          "name": "On Hold"
+        },
+        {
+          "id": "completed",
+          "name": "Completed"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "due": {
+      "name": "Due",
+      "type": "date"
+    },
+    "template": {
+      "name": "Template",
+      "type": "checkbox"
+    }
+  },
+  "rows": []
+}

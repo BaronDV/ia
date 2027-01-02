@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { concepts, due, dueOn, goal, guess, passed, readLog, search, thisWeek, toExplain, todo, unsorted, writeLog, type Note } from '../blocks/brain/src/rules';
+import { deadlines, due, dueOn, goal, goalSet, grouped, guess, passed, readLog, thisWeek, toClose, unsorted, whenDue, writeLog, type Note, type Task } from '../blocks/brain/src/rules';
+import { pieces } from '../src/pieces';
 
 process.env.TZ = 'Asia/Manila';
 
@@ -19,6 +20,7 @@ vi.mock('@notionhq/custom-blocks/data-sources', () => ({
   },
 }));
 vi.mock('@notionhq/custom-blocks/pages', () => ({
+  NotionPage: {},
   createPage: ({ properties }: any) => new Promise((answer) => notion.created.push({ properties, answer })),
 }));
 
@@ -73,42 +75,56 @@ describe('sorting', () => {
   });
 });
 
-describe('explaining', () => {
-  it('offers class notes no idea came from yet, before references', () => {
-    const all = [note('Used'), note('Fresh'), note('Sheet', { type: 'Reference', made: '2027-03-09T02:00:00Z' }), note('Inbox', { status: 'Inbox' }), idea('q', { source: 'Used' })];
-    expect(names(toExplain(all))).toEqual(['Fresh', 'Sheet']);
-  });
-});
-
-describe('what comes next', () => {
+describe('looking back', () => {
   const wednesday = '2027-03-10';
   const sunday = '2027-03-14';
-  const steps = (notes: Note[], day = wednesday, later?: Set<string>) => todo(notes, day, later).map((t) => `${t.step} ${t.count}`);
-  it('remembers first, then sorts, then explains', () => {
-    const all = [idea('q'), note('new', { status: 'Inbox' }), note('Lecture')];
-    expect(steps(all)).toEqual(['remember 1', 'sort 1', 'explain 1']);
-    expect(steps(all, wednesday, new Set(['q']))).toEqual(['sort 1', 'explain 1']);
-    expect(steps([])).toEqual([]);
+  const log = (g: string, made = '2027-03-14T02:00:00Z') => note('Week of 2027-03-08', { type: 'Weekly Log', words: writeLog({ learned: '', stuck: 'x', mistake: '', goal: g }), made });
+  it('comes up on Sunday, until the week has a goal', () => {
+    expect(toClose([], sunday)).toBe(sunday);
+    expect(toClose([log('')], sunday)).toBe(sunday);
+    expect(toClose([log('Rest')], sunday)).toBe('');
+    expect(toClose([], sunday, new Set(['Week of 2027-03-08']))).toBe('');
+    expect(toClose([], wednesday)).toBe('');
   });
-  it('asks for one idea a week', () => {
-    const now = { made: '2027-03-09T02:00:00Z' };
-    expect(steps([note('Lecture'), idea('q', now)])).toEqual([]);
-    // Without an answer it isn't explained yet.
-    expect(steps([note('Lecture'), idea('q', { ...now, words: '' })])).toEqual(['explain 1']);
+  it('waits one more day when Sunday was missed', () => {
+    expect(toClose([], '2027-03-15')).toBe(sunday);
+    expect(toClose([log('Rest')], '2027-03-15')).toBe('');
+    expect(toClose([], '2027-03-16')).toBe('');
   });
-  it('starts with the week on Sundays, until it has a goal', () => {
-    const log = (words: string) => note('Week of 2027-03-08', { type: 'Weekly Log', words, made: '2027-03-14T02:00:00Z' });
-    const words = (g: string) => writeLog({ learned: '', stuck: 'x', mistake: '', goal: g });
-    expect(steps([], sunday)).toEqual(['sunday 1']);
-    expect(steps([log(words(''))], sunday)).toEqual(['sunday 1']);
-    expect(steps([log(words('Rest'))], sunday)).toEqual([]);
-    expect(steps([], sunday, new Set(['Week of 2027-03-08']))).toEqual([]);
-    expect(goal([log(words('Rest'))], '2027-03-15')).toBe('Rest');
-    expect(goal([log(words('Rest'))], '2027-03-22')).toBe('');
+  it('keeps the goal in view for one week', () => {
+    expect(goalSet([log('Rest')], sunday)).toBe('Rest');
+    expect(goal([log('Rest')], '2027-03-15')).toBe('Rest');
+    expect(goal([log('Rest')], '2027-03-22')).toBe('');
   });
   it('a week is Monday to today, without its log', () => {
     const all = [note('Sunday', { made: '2027-03-07T12:00:00Z' }), note('Monday', { made: '2027-03-08T01:00:00Z' }), note('log', { type: 'Weekly Log', made: '2027-03-09T01:00:00Z' })];
     expect(names(thisWeek(all, wednesday))).toEqual(['Monday']);
+  });
+});
+
+describe('tasks', () => {
+  const wednesday = '2027-03-10';
+  const task = (name: string, due = '', values: Partial<Task> = {}): Task => ({ id: name, name, status: 'To Do', due, made: '2027-03-01T02:00:00Z', ...values });
+  const groups = (...all: Task[]) => Object.fromEntries(Object.entries(grouped(all, wednesday)).map(([group, list]) => [group, list.map((t) => t.name)]));
+  it('go under today when they slipped, and a week ahead', () => {
+    expect(groups(task('now', '2027-03-10'), task('slipped', '2027-02-01'), task('week', '2027-03-17'), task('far', '2027-03-18'), task('whenever'))).toEqual({ today: ['slipped', 'now'], soon: ['week'], waiting: [], later: ['far', 'whenever'] });
+  });
+  it('wait in their own group, whatever their day is', () => {
+    expect(groups(task('late', '2027-03-01', { status: 'Waiting' }), task('going', '', { status: 'In Progress' }))).toMatchObject({ today: [], waiting: ['late'], later: ['going'] });
+  });
+  it('stay where they were once ticked, and leave when removed', () => {
+    expect(groups(task('a', '', { status: 'Done', was: 'Waiting' }), task('b', '2027-03-10', { status: 'Done', was: 'To Do' }), task('c', '', { status: 'Archived' }), task(''))).toEqual({ today: ['b'], soon: [], waiting: ['a'], later: [] });
+  });
+  it('the first one written comes first on the same day', () => {
+    expect(groups(task('second', '2027-03-10', { made: '2027-03-02T02:00:00Z' }), task('first', '2027-03-10')).today).toEqual(['first', 'second']);
+  });
+  it('say their day in words', () => {
+    const days = ['2027-03-10', '', '2027-03-09', '2027-03-08', '2027-03-04', '2027-03-03', '2027-03-11', '2027-03-16', '2027-03-17'];
+    expect(days.map((day) => whenDue(day, wednesday))).toEqual(['', '', 'From yesterday', 'From Monday', 'From Thursday', 'From Mar 3', 'Tomorrow', 'Tuesday', 'Mar 17']);
+  });
+  it('projects with a day are deadlines, until they are done', () => {
+    const project = (name: string, due: string, status = 'Planned') => ({ id: name, name, due, status });
+    expect(deadlines([project('b', '2027-04-01'), project('a', '2027-03-01', 'In Progress'), project('none', ''), project('done', '2027-03-02', 'Completed')]).map((p) => p.name)).toEqual(['a', 'b']);
   });
 });
 
@@ -117,12 +133,9 @@ it('reads a log back as it was written, even after changes in Notion', () => {
   expect(readLog(writeLog(log))).toEqual(log);
   expect(readLog('Something I typed myself')).toEqual({ learned: '', stuck: '', mistake: '', goal: '' });
 });
-it('finds notes by title, answer, question and topic, titles first', () => {
-  const topics = [{ id: 't', name: 'Databases', area: '' }];
-  const all = [note('Lecture', { questions: 'When is a join slow?' }), idea('Why index?', { words: 'So a join is quick', topics: [] }), note('Join types', { made: '2027-01-01T02:00:00Z' }), note('Join', { status: 'Archived' })];
-  expect(names(search(all, topics, ' JOIN '))).toEqual(['Join types', 'Lecture', 'Why index?']);
-  expect(names(search(all, topics, 'databases slow'))).toEqual(['Lecture']);
-  expect(search(all, topics, ' ?! ')).toEqual([]);
+it('cuts a long text into pieces, and never an emoji in two', () => {
+  expect(pieces('ab😀c', 3)).toEqual(['ab', '😀c']);
+  expect(pieces('')).toEqual([]);
 });
 
 /* ---------- Saving ---------- */
@@ -157,10 +170,10 @@ describe('saving', () => {
   it('gives a new note everything its course has', async () => {
     const [course, ...others] = data.courses();
     expect(others).toEqual([]);
-    void data.capture('One thing', course);
+    void data.newNote(course);
     await tick();
     const sent = notion.created[0]!.properties;
-    expect(sent.name.title).toEqual([{ plainText: 'One thing' }]);
+    expect(sent.name).toBeUndefined();
     expect([sent.status, sent.area, sent.program].map((p) => p.select.name)).toEqual(['Inbox', 'Career', 'Independent']);
     expect([ids(sent.topics), ids(sent.courses)]).toEqual([['t1'], ['c1']]);
     expect(sent.type).toBeUndefined();
@@ -181,12 +194,6 @@ describe('saving', () => {
     await data.change(data.findNote('cut')!, { name: 'cut' });
     expect(notion.updated.length).toBe(1);
   });
-  it('turns a sentence into a question and its answer', async () => {
-    void data.makeCard(a(), 'Why?', 'a');
-    expect(a()).toMatchObject({ name: 'Why?', words: 'a' });
-    await tick();
-    expect(notion.updated[0]!.args.properties).toEqual({ name: { type: 'title', title: [{ plainText: 'Why?' }] }, words: { type: 'rich_text', richText: [{ plainText: 'a' }] } });
-  });
   it('changing your mind about a card passes one review at most', async () => {
     const shown = a();
     void data.answer(shown, true);
@@ -201,8 +208,8 @@ describe('saving', () => {
   });
   it('keeps one log a week, however fast it is written', async () => {
     const log = { learned: '', stuck: 'x', mistake: '', goal: '' };
-    void data.saveLog(log);
-    void data.saveLog({ ...log, goal: 'Rest' });
+    void data.saveLog(log, '2027-03-14');
+    void data.saveLog({ ...log, goal: 'Rest' }, '2027-03-14');
     await tick();
     notion.created[0]!.answer(made('log'));
     await tick();
@@ -219,12 +226,12 @@ describe('saving', () => {
     expect(notion.updated[0]!.args.properties.words.richText.map((t: any) => t.plainText.length)).toEqual([2000, 2000, 500]);
   });
   it('goes back to how it was when a save is refused', async () => {
-    const change = data.explainNote(a(), 'Why?', 'Because.');
-    expect(concepts(data.notes()).map((n) => n.name)).toEqual(['Why?']);
+    const change = data.newNote();
+    expect(data.notes().length).toBe(3);
     await tick();
     notion.created[0]!.answer(refused);
     await expect(change).rejects.toThrow('edit access');
-    expect(concepts(data.notes())).toEqual([]);
+    expect(data.notes().length).toBe(2);
     const sorting = data.sortNote(a(), 'Session', ['t2']);
     await tick();
     notion.updated[0]!.answer(refused);
@@ -237,5 +244,69 @@ describe('saving', () => {
     expect(data.courses()[0]!.status).toBe('Completed');
     await tick();
     expect(notion.updated[0]!.args.properties).toEqual({ status: pick('Completed') });
+  });
+
+  const due = (day: string) => ({ type: 'date', date: { start: day } });
+  const send = (...rows: unknown[]) => notion.push.tasks!(ok(rows));
+  const shown = () => data.tasks().map((t) => `${t.name} ${t.status}${t.was ? ` (${t.was})` : ''}`);
+  it('a ticked task stays in view after Notion stops sending it, and can be unticked', async () => {
+    send(row('call', { status: pick('Waiting'), due: due('2027-03-10') }), row('pay', { status: pick('To Do') }));
+    void data.changeTask(data.tasks()[0]!, { status: 'Done' });
+    expect(shown()).toEqual(['call Done (Waiting)', 'pay To Do']);
+    await tick();
+    expect(notion.updated[0]!.args.properties).toEqual({ status: pick('Done') });
+    notion.updated[0]!.answer(saved);
+    await tick();
+    send(row('pay', { status: pick('To Do') }));
+    expect(shown()).toEqual(['pay To Do', 'call Done (Waiting)']);
+    void data.changeTask(data.tasks()[1]!, { status: 'Waiting' });
+    expect(shown()).toEqual(['pay To Do', 'call Waiting']);
+    await tick();
+    notion.updated[1]!.answer(saved);
+    await tick();
+    send(row('call', { status: pick('Waiting') }), row('pay', { status: pick('To Do') }));
+    expect(shown()).toEqual(['call Waiting', 'pay To Do']);
+  });
+  it('a tick that is refused goes back, also for a task Notion no longer sends', async () => {
+    send(row('call', { status: pick('To Do') }));
+    const first = data.changeTask(data.tasks()[0]!, { status: 'Done' });
+    await tick();
+    notion.updated[0]!.answer(refused);
+    await expect(first).rejects.toThrow('edit access');
+    expect(shown()).toEqual(['call To Do']);
+    void data.changeTask(data.tasks()[0]!, { status: 'Done' });
+    await tick();
+    notion.updated[1]!.answer(saved);
+    await tick();
+    send();
+    const back = data.changeTask(data.tasks()[0]!, { status: 'To Do' });
+    await tick();
+    notion.updated[2]!.answer(refused);
+    await expect(back).rejects.toThrow();
+    expect(shown()).toEqual(['call Done (To Do)']);
+  });
+  it('a new task can be ticked before it is saved, and is never there twice', async () => {
+    send();
+    void data.addTask('Buy milk', '2027-03-10');
+    void data.changeTask(data.tasks()[0]!, { status: 'Done' });
+    expect(shown()).toEqual(['Buy milk Done (To Do)']);
+    await tick();
+    expect(notion.created[0]!.properties).toEqual({ name: { type: 'title', title: [{ plainText: 'Buy milk' }] }, status: pick('To Do'), due: due('2027-03-10') });
+    notion.created[0]!.answer(made('milk'));
+    await tick();
+    expect(notion.updated.map((u) => u.id)).toEqual(['milk']);
+    expect(shown().length).toBe(1);
+    notion.updated[0]!.answer(saved);
+    await tick();
+    send();
+    expect(shown()).toEqual(['Buy milk Done (To Do)']);
+  });
+  it('sends only what changed in a task, and can take its day away', async () => {
+    send(row('call', { status: pick('To Do'), due: due('2027-03-10') }));
+    await data.changeTask(data.tasks()[0]!, { name: 'call', due: '2027-03-10', status: 'To Do' });
+    expect(notion.updated.length).toBe(0);
+    void data.changeTask(data.tasks()[0]!, { name: 'call', due: '', status: 'Waiting' });
+    await tick();
+    expect(notion.updated[0]!.args.properties).toEqual({ due: { type: 'date', date: null }, status: pick('Waiting') });
   });
 });

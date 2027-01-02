@@ -62,7 +62,8 @@ To pick photos without leaving the app, turn on the helper (`src/photo.ts`), whi
 1. Publish once, then copy the helper's address from `ntn workers webhooks list`.
 2. In Notion's developer settings, make an internal connection that can read and update content. Under
    its content access, add only the dates database.
-3. Put its key in the Worker's environment variables as `NOTION_API_TOKEN`.
+3. Put its key in the Worker's environment variables as `NOTION_API_TOKEN`, and the data source ID of your
+   dates as `PHOTO_LIST`, so the helper stays in that list.
 4. In the copy you publish from, set `HELPER` in `src/helper.ts` to the address, and publish again.
 
 Never commit the address: anyone who has it can add photos to dates the connection can open. Photos
@@ -94,65 +95,31 @@ A day ends at 4am, so a late night still counts as the day it began.
 
 ## Second Brain
 
-A fifth block, `brain`, is a whole note-taking app on one page. **Home** shows the week and five parts,
-with the next one to do standing out.
+A fifth block, `brain`, is a dashboard for notes you write in Notion as usual. One page says what needs you:
 
 | Part | What it does |
 |---|---|
-| Write | One line, or a whole note with headings, lists and to-dos. A draft stays on the phone until Notion has it |
-| Notes | Searches notes, or shows them by topic or course. Opens the whole note: tap a line to change it, tick a to-do, or add to the end |
-| Review | The list below, one thing at a time |
-| Ask | Answers a question from your notes and links the ones it used, or makes a quiz on a topic |
-| Progress | Bars for the week, for each course and for each topic |
-
-From a note, the AI can also make a quiz, suggest review cards, and write a summary. Nothing it writes
-is saved until you tap Save.
-
-| Next | What happens |
-|---|---|
-| Remember | Shows a concept's question, then its answer. **Got it** ticks the next review. **Not yet** changes nothing, so it stays due |
-| Sort | Asks what a note in the inbox is and what it's about, and suggests the topics of its course. A sentence sorted as a concept gets a question, which becomes its title |
-| Explain | Turns a class note into one question and an answer in your own words. Offered until there is one that week |
-| Look back | On Sundays: all of the above, then what got you stuck, one mistake and one goal, saved as a weekly log |
+| New note | Adds a note to the inbox and opens it in Notion. From a course, it's linked to that course already |
+| Tasks | Type one and press Enter. It's for today unless you pick another day, no day, or **Waiting on someone**. A ticked task stays in view until the page is opened again |
+| Review | Shows a concept, and you check its note. **Got it** ticks the next review. **Not yet** changes nothing, so it stays due |
+| Sort | Asks what a note in the inbox is and what it's about, and suggests the topics of its course |
+| Studying | The courses in progress. **Mark as complete** changes their status |
+| Deadlines | Projects with a date that aren't finished |
+| Look back | On Sundays, or on Monday if you missed it: what got you stuck, one mistake and one goal, saved as a weekly log |
 
 | Database | Columns | What the block does |
 |---|---|---|
-| Notes | Name (title), Type and Status (select), Area and Program (select), Topics and Learning Experience (relations), In my words, Open Questions and Source (text), Review 1, 2 and 3 and Template (checkboxes), Created (created time) | Adds and edits notes. **Archive** sets the status Archived |
+| Notes | Name (title), Type and Status (select), Area and Program (select), Topics and Learning Experience (relations), In my words, Open Questions and Source (text), Review 1, 2 and 3 and Template (checkboxes), Created (created time) | Adds and sorts notes. **Archive** sets the status Archived |
+| Tasks | Name (title), Status (select with To Do, Waiting, Done and Archived), Due (date) | Adds and changes tasks. **Remove** sets the status Archived |
 | Topics | Name (title), Area (select) | Reads them |
-| Learning Experiences | Name (title), Type, Status, Area and Program (select), Topics (relation), Template (checkbox) | Reads them, and changes Status when you start or finish one |
+| Learning Experiences | Name (title), Type, Status, Area and Program (select), Topics (relation), Template (checkbox) | Reads them, and changes Status when you finish one |
+| Projects | Name (title), Status (select), Due (date), Template (checkbox) | Reads them |
 
 Concepts come back 7, 30 and 90 days after they were written. A block can't read formulas, so if your
-database works these days out too, keep `WAITS` in `blocks/brain/src/rules.ts` the same. Answers are kept
-in **In my words**, so cards work without opening the note. It reads the newest 999 notes.
+database works these days out too, keep `WAITS` in `blocks/brain/src/rules.ts` the same. When a note has
+text in **In my words**, the review shows it as the answer. It reads the newest 999 notes.
 
-### The helper
-
-A block can't read what's inside a page, or talk to an agent. A webhook in the same Worker does both, in
-`src/brain.ts`. The block adds a row to a **Helper** list and sends the webhook that row's ID, and nothing
-else. The Worker checks that the row is in the list and still waiting, does the job, and writes the
-result in the row. The block shows it and empties the row. The address alone can't read or change a note.
-
-1. Make a list for it: Job (title), Note, Input, Result and Session (text), Status (select with Waiting,
-   Working, Done and Failed), Credits (number), Created (created time).
-2. Give the Worker's connection access to that list and to your notes.
-3. For the AI, make an agent in Notion that can only read your notes, without web search. Set a monthly
-   credit limit on it, because that is the one that counts. The bar in the app is `LIMIT` in
-   `blocks/brain/src/helper.ts`. Give the connection access to the agent.
-4. Set these on the Worker:
-
-   | Name | What it is |
-   |---|---|
-   | `NOTION_API_TOKEN` | The connection's token |
-   | `HELPER_LIST` | The data source ID of the Helper list |
-   | `NOTES_LIST` | The data source ID of your notes. The helper refuses every other page |
-   | `BRAIN_AGENT` | The agent's ID. Without it, everything but the AI works |
-   | `PHOTO_LIST` | The data source ID of your dates, so the photo helper stays in that list |
-
-5. Put the webhook's address in `NOTES_HELPER` in `src/helper.ts`, in a copy that stays private. Without it,
-   the app still writes titles, sorts and reviews, and notes open in Notion.
-
-A line is only changed when its text is still what you saw, and appears once. The app never replaces a
-whole note, and never deletes one.
+To get a button to the Playbook, connect its page as `playbook`, the same way as the guide's home page.
 
 ## Playbook
 

@@ -2,7 +2,7 @@ import '@fontsource-variable/hanken-grotesk';
 import '../../today/src/style.css';
 import '../../guide/src/pair.css';
 import '../../day/src/style.css';
-import '../../brain/src/style.css';
+import './base.css';
 import './style.css';
 import { initCustomBlock } from '@notionhq/custom-blocks';
 import { getTheme, subscribeToTheme } from '@notionhq/custom-blocks/preferences';

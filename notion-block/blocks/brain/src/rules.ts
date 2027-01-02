@@ -1,5 +1,5 @@
-/** What each note needs next. No screens and no saving here. */
-import { add, lateDay, monday, nice } from '../../today/src/dates';
+/** What needs you: tasks by day, notes to sort and ideas to review. No screens and no saving here. */
+import { add, diff, lateDay, monday, nice } from '../../today/src/dates';
 
 export type Note = {
   id: string;
@@ -71,18 +71,8 @@ export const due = (notes: Note[], today: string) =>
     .filter((n) => n.name && dueOn(n) && dueOn(n) <= today)
     .sort((a, b) => dueOn(a).localeCompare(dueOn(b)));
 
-/* ---------- Explain ---------- */
-/** Written as a question with an answer, so it works as a card. */
-export const explained = (n: Note) => n.type === CONCEPT && !!n.words;
+/* ---------- Look back ---------- */
 export const thisWeek = (notes: Note[], today: string) => live(notes).filter((n) => n.type !== LOG && n.name && madeOn(n) >= monday(today) && madeOn(n) <= today).sort(newest);
-/** Sorted notes no concept came from yet. Class notes first. */
-export function toExplain(notes: Note[]) {
-  const used = new Set(concepts(notes).map((n) => n.source));
-  const open = (type: string) => live(notes).filter((n) => n.type === type && n.status === SORTED && n.name && !used.has(n.name)).sort(newest);
-  return [...open('Session'), ...open('Reference')];
-}
-
-/* ---------- The weekly log ---------- */
 export const logName = (today: string) => `Week of ${monday(today)}`;
 export const logOf = (notes: Note[], today: string) => live(notes).find((n) => n.type === LOG && n.name === logName(today));
 
@@ -109,67 +99,37 @@ export const goalSet = (notes: Note[], today: string) => readLog(logOf(notes, to
 /** The goal for this week, in last week's log. */
 export const goal = (notes: Note[], today: string) => goalSet(notes, add(monday(today), -7));
 
-/* ---------- What to do next ---------- */
-export type Step = 'remember' | 'sort' | 'explain' | 'sunday';
-export type Todo = { step: Step; count: number };
-/**
- * In the order that helps most. One concept a week is enough, so Explain goes away after that.
- * `later` holds what was put off just now. It stays due, and comes back the next time this opens.
- */
-export function todo(notes: Note[], today: string, later = new Set<string>()): Todo[] {
-  const all: Todo[] = [
-    { step: 'remember', count: due(notes, today).filter((n) => !later.has(n.id)).length },
-    { step: 'sort', count: unsorted(notes).length },
-    { step: 'explain', count: thisWeek(notes, today).some(explained) ? 0 : toExplain(notes).length },
-  ];
-  const left = all.filter((t) => t.count);
-  const sunday = monday(add(today, 1)) !== monday(today) && !later.has(logName(today)) && !goalSet(notes, today);
-  return sunday ? [{ step: 'sunday', count: 1 }, ...left] : left;
+/** The day whose week is ready to look back on: today on a Sunday, or yesterday on a Monday if it was missed. */
+export function toClose(notes: Note[], today: string, later = new Set<string>()) {
+  const sunday = monday(add(today, 1)) !== monday(today) ? today : monday(today) === today ? add(today, -1) : '';
+  return sunday && !later.has(logName(sunday)) && !goalSet(notes, sunday) ? sunday : '';
 }
 
-/* ---------- Progress ---------- */
-/** The four things that make a week. */
-export const week = (notes: Note[], today: string) => [
-  { name: 'Sort', done: !unsorted(notes).length },
-  { name: 'Remember', done: !due(notes, today).length },
-  { name: 'Explain', done: thisWeek(notes, today).some(explained) },
-  { name: 'Look back', done: !!goalSet(notes, today) },
-];
-/** How many of a course's class notes have an idea in your own words. */
-export function courseDone(notes: Note[], course: string) {
-  const mine = live(notes).filter((n) => n.courses.includes(course) && n.type === 'Session' && n.name);
-  const used = new Set(concepts(notes).map((n) => n.source));
-  return { done: mine.filter((n) => used.has(n.name)).length, all: mine.length };
+/* ---------- Tasks ---------- */
+export type Task = { id: string; name: string; status: string; due: string; made: string; /** Its status before it was ticked. */ was?: string };
+export const OPEN = 'To Do';
+export const WAITING = 'Waiting';
+export const TICKED = 'Done';
+export type Group = 'today' | 'soon' | 'waiting' | 'later';
+/** A task you ticked stays where it was. The oldest day comes first, and then the one you wrote first. */
+export function grouped(tasks: Task[], today: string) {
+  const all: Record<Group, Task[]> = { today: [], soon: [], waiting: [], later: [] };
+  const order = (t: Task) => `${t.due || '9'} ${t.made}`;
+  for (const t of [...tasks].sort((a, b) => order(a).localeCompare(order(b)))) {
+    if (!t.name || t.status === GONE) continue;
+    const waits = (t.status === TICKED ? t.was : t.status) === WAITING;
+    all[waits ? 'waiting' : t.due && t.due <= today ? 'today' : t.due && t.due <= add(today, 7) ? 'soon' : 'later'].push(t);
+  }
+  return all;
 }
-/** Reviews passed, out of three for each idea. */
-export const topicDone = (notes: Note[], topic: string) => {
-  const ideas = concepts(notes).filter((n) => n.topics.includes(topic));
-  return { ideas: ideas.length, done: ideas.reduce((sum, n) => sum + n.reviews.filter(Boolean).length, 0), all: ideas.length * 3 };
-};
-/** Kinds of courses you go through one by one, like modules. */
-export const series = (courses: Course[]) =>
-  [...new Set(courses.map((c) => c.type))]
-    .filter(Boolean)
-    .map((type) => {
-      const all = courses.filter((c) => c.type === type && [PLANNED, NOW, DONE].includes(c.status));
-      return { type, all, begun: all.filter((c) => c.status !== PLANNED).length, done: all.filter((c) => c.status === DONE).length };
-    })
-    .filter((s) => s.all.length >= 4 && s.begun > 0 && s.begun < s.all.length);
-
-/* ---------- Find ---------- */
-/** Notes with every word somewhere in them. Ones with it in the title come first. */
-export function search(notes: Note[], topics: Topic[], query: string) {
-  const wanted = plain(query).split(' ').filter(Boolean);
-  if (!wanted.length) return [];
-  const names = new Map(topics.map((t) => [t.id, t.name]));
-  const has = (text: string) => wanted.every((w) => plain(text).includes(w));
-  const hits = live(notes).filter((n) => n.name && has([n.name, n.words, n.questions, ...n.topics.map((t) => names.get(t) ?? '')].join(' ')));
-  return hits.sort((a, b) => Number(has(b.name)) - Number(has(a.name)) || newest(a, b));
+/** "From Monday" when it slipped, then "Tomorrow", a weekday, and a date. Today needs no words. */
+export function whenDue(due: string, today: string) {
+  if (!due || due === today) return '';
+  const days = diff(due, today);
+  if (days < 0) return `From ${days === -1 ? 'yesterday' : nice(due, days > -7 ? { weekday: 'long' } : undefined)}`;
+  return days === 1 ? 'Tomorrow' : nice(due, days < 7 ? { weekday: 'long' } : undefined);
 }
-export const about = (notes: Note[], topic: string) =>
-  live(notes).filter((n) => n.name && n.type !== LOG && (topic ? n.topics.includes(topic) : !n.topics.length)).sort(newest);
-export const inCourse = (notes: Note[], course: string) => live(notes).filter((n) => n.name && n.type !== LOG && n.courses.includes(course)).sort(newest);
-export const recent = (notes: Note[]) => live(notes).filter((n) => n.name).sort(newest);
 
-/** "today", "tomorrow", or the date. */
-export const when = (day: string, today: string) => (day <= today ? 'today' : day === add(today, 1) ? 'tomorrow' : `on ${nice(day)}`);
+/* ---------- Deadlines ---------- */
+export type Project = { id: string; name: string; status: string; due: string };
+export const deadlines = (projects: Project[]) => projects.filter((p) => p.due && ![DONE, GONE].includes(p.status)).sort((a, b) => a.due.localeCompare(b.due));

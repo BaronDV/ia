@@ -1,11 +1,10 @@
-/** The steps behind Next: sort, remember, explain and Sunday. One question at a time. */
+/** What opens from the dashboard: sort, review and the look back. One question at a time. */
 import { lateDay, nice } from '../../today/src/dates';
 import { h } from '../../today/src/dom';
 import { byId, choice, message, toast } from '../../today/src/ui';
 import { quietly, render } from './app';
-import { answer, courses, explainNote, findNote, letGo, makeCard, notes, openNote, putBack, saveLog, sortNote, state } from './data';
-import { kept } from './kept';
-import { CONCEPT, GONE, TYPES, WAITS, due, dueOn, explained, guess, logName, logOf, madeOn, readLog, thisWeek, toExplain, unsorted, when, type Log, type Note } from './rules';
+import { answer, courses, findNote, letGo, notes, openNote, putBack, saveLog, sortNote, state } from './data';
+import { GONE, TYPES, due, guess, logName, logOf, madeOn, readLog, thisWeek, unsorted, type Log, type Note } from './rules';
 
 type Kid = Parameters<typeof h>[2];
 type Ask = { heading: string; above?: string; body: Kid[]; buttons: Kid[]; /** Saves what was typed, whenever you leave. */ keep?: () => void };
@@ -40,7 +39,7 @@ export function leave() {
   flow = view = null;
   render();
   window.scrollTo(0, 0);
-  document.querySelector<HTMLElement>('.end')?.focus({ preventScroll: true });
+  document.querySelector<HTMLElement>('.end, #next-task')?.focus({ preventScroll: true });
 }
 function step(by: 1 | -1) {
   keepTyped();
@@ -91,14 +90,9 @@ export const box = (label: string, value: string, attributes = {}) => {
 export const end = (heading: () => string, ...body: (() => Kid)[]): Step => ({ show: () => ({ heading: heading(), body: body.map((part) => part()), buttons: [main('Done', leave)] }) });
 export const from = (n: Note) => [courses().find((c) => n.courses.includes(c.id))?.name ?? n.source, nice(madeOn(n), { month: 'short', day: 'numeric' })].filter(Boolean).join(', ');
 export const many = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
-/** "3 notes, 1 idea". An idea isn't counted as a note too. */
-export function counted(all: Note[]) {
-  const ideas = all.filter((n) => n.type === CONCEPT).length;
-  return [all.length > ideas && many(all.length - ideas, 'note'), ideas && many(ideas, 'idea')].filter(Boolean).join(', ');
-}
 /* ---------- Sort ---------- */
 const MEANS: Record<string, string> = {
-  Concept: 'One idea worth remembering. It comes back as a card.',
+  Concept: 'One idea worth remembering. It comes back for review.',
   Session: 'Notes from a class.',
   'How-to': 'Steps to follow again.',
   Reference: 'Something to look up.',
@@ -157,43 +151,14 @@ function sortStep(id: string): Step {
     },
   };
 }
-/** A question and its answer. Notes sorted as a concept get one, and Find can change them. */
-function cardStep(id: string, changing = false): Step {
-  return {
-    when: () => changing || (findNote(id)?.type === CONCEPT && findNote(id)?.status !== GONE && !findNote(id)!.words && !!findNote(id)!.name),
-    show() {
-      const n = findNote(id)!;
-      // A title that asks something is the question already.
-      const asks = !!n.words || n.name.endsWith('?');
-      const question = box('Question', asks ? n.name : '', { placeholder: 'What, why or how…' });
-      const words = box('Your answer', asks ? n.words : n.name);
-      const go = main('', () => {
-        const [q, a] = [question.value.trim(), words.value.trim()];
-        if (q && a) quietly(makeCard(n, q, a));
-        next();
-      });
-      const label = () => (go.textContent = question.value.trim() && words.value.trim() ? 'Save' : 'Skip');
-      for (const el of [question, words]) el.addEventListener('input', label);
-      label();
-      return {
-        heading: changing ? 'Change this card' : asks ? 'What’s the answer?' : 'What question does this answer?',
-        body: [hint('You’ll see the question first, and the answer after.'), h('label', null, 'Question', question), h('label', null, 'Your answer', words)],
-        buttons: [go],
-      };
-    },
-  };
-}
-const sortSteps = (ids: string[]) => ids.slice(0, MOST).flatMap((id) => [sortStep(id), cardStep(id)]);
 export const startSort = (ids = unsorted(notes()).map((n) => n.id)) =>
   begin(
-    ...sortSteps(ids),
+    ...ids.slice(0, MOST).map(sortStep),
     end(
       () => (unsorted(notes()).length ? 'That’s enough for now.' : 'All sorted.'),
       () => hint(unsorted(notes()).length ? `${many(unsorted(notes()).length, 'note')} left for another time.` : 'Everything you wrote has a place.'),
     ),
   );
-export const changeSort = (n: Note) => begin(sortStep(n.id), cardStep(n.id));
-export const changeCard = (n: Note) => begin(cardStep(n.id, true));
 
 /* ---------- Remember ---------- */
 const known = new Map<string, boolean>();
@@ -207,18 +172,20 @@ function rememberStep(card: Note): Step {
         quietly(answer(card, knew));
         next();
       };
-      const part = h('div', { class: 'stack' });
-      const reveal = h('button', { type: 'button', class: 'pill strong' }, 'Show answer');
       const yes = main('Got it', () => reply(true));
       const no = other('Not yet', () => reply(false));
-      yes.hidden = no.hidden = true;
-      reveal.addEventListener('click', () => {
-        part.append(card.words ? h('p', { class: 'answer shown' }, card.words) : h('p', { class: 'soft shown' }, 'The answer is inside the note.'), h('div', null, quiet('Open note', () => open(card))));
+      const above = 'Say it in your head first';
+      // Most answers are in the note itself. Some are short enough to show here.
+      if (!card.words) return { above, heading: card.name, body: [h('div', null, other('Check the note', () => open(card)))], buttons: [yes, no] };
+      const part = h('div', { class: 'stack' });
+      const reveal = main('Show answer', () => {
+        part.append(h('p', { class: 'answer shown' }, card.words), h('div', null, quiet('Open note', () => open(card))));
         reveal.hidden = true;
         yes.hidden = no.hidden = false;
         yes.focus({ preventScroll: true });
       });
-      return { above: 'Say it in your head first', heading: card.name, body: [part], buttons: [reveal, yes, no] };
+      yes.hidden = no.hidden = true;
+      return { above, heading: card.name, body: [part], buttons: [reveal, yes, no] };
     },
   };
 }
@@ -236,98 +203,11 @@ export function startRemember() {
   );
 }
 
-/* ---------- Explain ---------- */
-const draft = (n?: Note) => ({ question: '', words: '', ...kept.get<Partial<Record<'question' | 'words', string>>>(n?.id ?? '') });
-function explainSteps(given?: Note, optional = false): Step[] {
-  let source = given ?? null;
-  let typed = draft(given);
-  /** The question it was saved with. Coming back to change it changes the same card. */
-  let made = '';
-  const keep = (values: Partial<typeof typed>) => {
-    typed = { ...typed, ...values };
-    if (!made) kept.set(source!.id, typed);
-  };
-  const pick: Step = {
-    show() {
-      const all = toExplain(notes());
-      const list = h('ul', null);
-      const fill = (most: number) =>
-        list.replaceChildren(
-          ...all.slice(0, most).map((n) =>
-            h('li', null, h('button', { type: 'button', class: 'name', onclick: () => ((source = n), (typed = draft(n)), (made = ''), next()) }, n.name, h('small', { class: 'soft' }, from(n)))),
-          ),
-          ...(all.length > most ? [h('li', null, h('button', { type: 'button', class: 'name soft', onclick: () => fill(all.length) }, `Show all ${all.length}`))] : []),
-        );
-      fill(5);
-      return { heading: 'Pick something to explain.', body: [hint('One idea from it is enough.'), list], buttons: optional ? [quiet('Skip this week', () => ((source = null), next()))] : [] };
-    },
-  };
-  const question: Step = {
-    when: () => !!source,
-    show() {
-      const el = box('Question', typed.question, { placeholder: 'What, why or how…' });
-      const go = main('Next', next) as HTMLButtonElement;
-      const follow = () => (go.disabled = !el.value.trim());
-      el.addEventListener('input', follow);
-      follow();
-      return {
-        above: source!.name,
-        heading: 'What’s one question you can now answer?',
-        body: [el],
-        buttons: [go, other('Open note', () => open(source!))],
-        keep: () => keep({ question: el.value.trim() }),
-      };
-    },
-  };
-  const words: Step = {
-    when: () => !!source,
-    show() {
-      const n = source!;
-      const el = box('Your answer', typed.words, { rows: 4 });
-      const go = main('Save', () => {
-        typed = { ...typed, words: el.value.trim() };
-        const { question: q, words: a } = typed;
-        const card = made ? notes().find((c) => c.type === CONCEPT && c.source === n.name && c.name === made) : undefined;
-        made = q;
-        kept.set(n.id, null);
-        quietly(
-          (card ? makeCard(card, q, a) : explainNote(n, q, a)).catch((error) => {
-            // The words stay on this phone for the next try.
-            kept.set(n.id, { question: q, words: a });
-            throw error;
-          }),
-        );
-        next();
-      }) as HTMLButtonElement;
-      const follow = () => (go.disabled = !el.value.trim());
-      el.addEventListener('input', follow);
-      follow();
-      return {
-        above: 'In your own words, without looking',
-        heading: typed.question,
-        body: [el],
-        buttons: [go, other('Open note', () => open(n))],
-        keep: () => keep({ words: el.value.trim() }),
-      };
-    },
-  };
-  return [...(given ? [] : [pick]), question, words];
-}
-export const startExplain = (n?: Note) =>
-  begin(
-    ...explainSteps(n),
-    end(
-      () => 'That one is yours now.',
-      () => hint(`It comes back in ${WAITS[0]} days, then after a month, then after three.`),
-    ),
-  );
-
 /* ---------- Sunday ---------- */
-export function startSunday() {
-  const today = lateDay();
+/** Looks back on the week this day is in. */
+export function startLookBack(today: string) {
   const log: Log = readLog(logOf(notes(), today)?.words ?? '');
-  const cards = dueNow();
-  known.clear();
+  const [that, following] = today === lateDay() ? ['this', 'next'] : ['last', 'this'];
   const week = () => thisWeek(notes(), today);
   const question = (key: 'stuck' | 'mistake' | 'goal', heading: string, note: string): Step => ({
     show() {
@@ -345,38 +225,28 @@ export function startSunday() {
           if (value === log[key]) return;
           log[key] = value;
           log.learned = week().slice(0, 20).map((n) => `• ${n.name}`).join('\n');
-          quietly(saveLog(log));
+          quietly(saveLog(log, today));
         },
       };
     },
   });
   begin(
-    ...sortSteps(unsorted(notes()).map((n) => n.id)),
-    ...cards.map(rememberStep),
-    ...(week().some(explained) || !toExplain(notes()).length ? [] : explainSteps(undefined, true)),
     {
       show() {
         const all = week();
         return {
-          heading: all.length ? `You wrote down ${many(all.length, 'thing')} this week.` : 'A quiet week.',
+          heading: all.length ? `You wrote down ${many(all.length, 'thing')} ${that} week.` : 'A quiet week.',
           body: [all.length ? h('ul', { class: 'wrote' }, all.slice(0, 20).map((n) => h('li', null, n.name))) : hint('That happens. One goal is enough to start again.')],
           buttons: [main('Next', next)],
         };
       },
     },
-    question('stuck', 'What got you stuck?', 'It also joins the questions to bring in your hub.'),
+    question('stuck', 'What got you stuck?', 'It joins the questions to bring in your hub.'),
     question('mistake', 'What mistake taught you something?', 'Write the rule you take from it.'),
-    question('goal', 'What’s your one goal for next week?', 'You’ll see it here every day.'),
+    question('goal', `What’s your one goal for ${following} week?`, 'You’ll see it here every day.'),
     end(
       () => 'Your week is closed.',
-      () => (later.add(logName(today)), log.goal ? h('section', null, h('h2', null, 'Next week'), h('p', { class: 'answer' }, log.goal)) : hint('See you next week.')),
+      () => (later.add(logName(today)), log.goal ? h('section', null, h('h2', null, `${following === 'next' ? 'Next' : 'This'} week`), h('p', { class: 'answer' }, log.goal)) : hint('See you next week.')),
     ),
   );
-}
-
-/** When a card comes back, in words. */
-export function comesBack(n: Note) {
-  const day = dueOn(n);
-  if (!day) return 'You passed all three reviews';
-  return day <= lateDay() ? 'Ready to review' : `Comes back ${when(day, lateDay())}`;
 }

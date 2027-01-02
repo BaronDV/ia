@@ -1,23 +1,38 @@
-/** Live notes, topics and courses, and the saves that go back to them. */
+/** Live notes, tasks, courses and projects, and the saves that go back to them. */
 import { NotionDataSource } from '@notionhq/custom-blocks/data-sources';
 import type { DataSourceQueryItem } from '@notionhq/custom-blocks/data-sources';
 import { openPage } from '@notionhq/custom-blocks/navigation';
-import type { NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
+import { NotionPage, type NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
 import { list } from '../../day/src/list';
-import { explain, idOf, text, title } from '../../today/src/data';
-import { lateDay } from '../../today/src/dates';
+import { date, explain, idOf, onDay, text, title } from '../../today/src/data';
 import { pieces } from '../../../src/pieces';
-import { CONCEPT, GONE, INBOX, LOG, SORTED, logName, logOf, passed, writeLog, type Course, type Log, type Note, type Topic } from './rules';
+import { GONE, INBOX, LOG, OPEN, SORTED, TICKED, logName, logOf, passed, writeLog, type Course, type Log, type Note, type Project, type Task, type Topic } from './rules';
 
 let changed = () => {};
 const tell = () => changed();
 const noteList = list<Note>('notes', tell);
 const courseList = list<Course>('courses', tell);
+const taskList = list<Task>('tasks', tell);
+const SOURCES = 5;
 
-export const state = { topics: [] as Topic[], ready: new Set<string>(), problem: '' };
+export const state = { topics: [] as Topic[], projects: [] as Project[], ready: new Set<string>(), problem: '' };
+export const opening = () => state.ready.size < SOURCES && !state.problem;
 export const notes = noteList.rows;
 export const findNote = noteList.find;
 export const courses = courseList.rows;
+/** Tasks changed since this opened. Notion only sends open ones, and a tick should stay in view and be easy to undo. */
+const held = new Map<string, Task>();
+/** The ones Notion sends right now. What it says about those is newer. */
+let sent = new Set<string>();
+export function tasks() {
+  const kept = new Map<string, Task>();
+  for (const t of held.values()) {
+    const row = taskList.find(t.id);
+    // One that never got saved is gone, and that has already been said.
+    if (!sent.has(row?.id ?? t.id) && (row || !t.id.startsWith('new-'))) kept.set(row?.id ?? t.id, t);
+  }
+  return [...taskList.rows().filter((t) => !kept.has(t.id)).map((t) => (t.status === TICKED ? { ...t, was: held.get(t.id)?.was } : t)), ...kept.values()];
+}
 
 /* ---------- Reading ---------- */
 const ticked = (item: DataSourceQueryItem, key: string) => {
@@ -69,7 +84,7 @@ export function watch(onChange: () => void) {
           if (snapshot.status === 'error') state.problem = explain(snapshot.error);
           if (snapshot.status === 'success') {
             state.ready.add(source);
-            if (state.ready.size === 3) state.problem = '';
+            if (state.ready.size === SOURCES) state.problem = '';
             receive(snapshot.items);
           }
           changed();
@@ -88,6 +103,19 @@ export function watch(onChange: () => void) {
         .sort(byName),
     ),
   );
+  follow(
+    'tasks',
+    (items) => {
+      const rows = items.map((item) => ({ id: idOf(item), name: text(item, 'name').trim(), status: text(item, 'status'), due: date(item, 'due'), made: item.data.createdTime ?? '' }));
+      for (const t of rows) if (held.get(t.id) && held.get(t.id)!.status !== TICKED) held.delete(t.id);
+      sent = new Set(rows.map((t) => t.id));
+      taskList.receive(rows);
+    },
+    { filter: { and: [TICKED, GONE].map((name) => ({ key: 'status', select: { doesNotEqual: name } })) } },
+  );
+  follow('projects', (items) => {
+    state.projects = items.filter((item) => text(item, 'name').trim() && !ticked(item, 'template')).map((item) => ({ id: idOf(item), name: text(item, 'name').trim(), status: text(item, 'status'), due: date(item, 'due') }));
+  });
 }
 
 /* ---------- Saving ---------- */
@@ -119,9 +147,8 @@ export function change(n: Note, values: Values) {
   return Object.keys(sent).length ? noteList.change(n.id, values, sent) : Promise.resolve();
 }
 
-/** What a note gets from its course. */
-const fromCourse = (c?: Course) => (c ? { courses: [c.id], topics: c.topics, ...(c.area && { area: c.area }), ...(c.program && { program: c.program }) } : {});
-export const capture = (name: string, course?: Course) => create({ name, ...fromCourse(course) });
+/** A new note in the inbox, with no title yet. From a course, it's linked to it already. */
+export const newNote = (c?: Course) => create({ name: '', ...(c && { courses: [c.id], topics: c.topics, ...(c.area && { area: c.area }), ...(c.program && { program: c.program }) }) });
 export const letGo = (n: Note) => change(n, { status: GONE });
 export const putBack = (n: Note) => noteList.change(n.id, { status: n.status }, { status: pick(n.status || INBOX) });
 
@@ -129,26 +156,50 @@ export function sortNote(n: Note, type: string, topics: string[]) {
   const first = state.topics.find((t) => topics.includes(t.id));
   return change(n, { type, topics, status: SORTED, ...(!n.area && first?.area && { area: first.area }) });
 }
-/** Turns a sentence into a card: the question becomes its title, and the sentence the answer. */
-export const makeCard = (n: Note, question: string, answer: string) => change(n, { name: question, words: answer });
-export const explainNote = (n: Note, question: string, answer: string) =>
-  create({ name: question, words: answer, type: CONCEPT, status: SORTED, source: n.name, topics: n.topics, courses: n.courses, ...(n.area && { area: n.area }), ...(n.program && { program: n.program }) });
-
 /** Counted from how the card was when it was shown, so changing your mind never skips a review. */
 export const answer = (shown: Note, knew: boolean) => change(findNote(shown.id) ?? shown, { reviews: knew ? passed(shown) : shown.reviews });
 
 /** One log a week. Saving again changes the same one. */
-export function saveLog(log: Log) {
-  const before = logOf(notes(), lateDay());
+export function saveLog(log: Log, day: string) {
+  const before = logOf(notes(), day);
   const values = { words: writeLog(log), questions: log.stuck.trim() };
-  return before ? change(before, values) : create({ name: logName(lateDay()), type: LOG, status: SORTED, ...values });
+  return before ? change(before, values) : create({ name: logName(day), type: LOG, status: SORTED, ...values });
 }
 export const setCourse = (c: Course, status: string) => courseList.change(c.id, { status }, { status: pick(status) });
 
-export async function openNote(n: Note) {
-  const result = await openPage(NotionDataSource.fromKey('notes').page(n.id), { mode: 'center_peek' });
-  if (result.status === 'error') {
-    console.error(`${result.error.code}: ${result.error.message}`);
-    throw new Error("Notion can't open it from here. Find this note in Notion instead.");
+/* ---------- Tasks ---------- */
+const day = (due: string) => (due ? onDay(due) : { type: 'date' as const, date: null });
+export const addTask = (name: string, due: string, status = OPEN) => taskList.add({ name, due, status, made: new Date().toISOString() }, { name: title(name), status: pick(status), ...(due && { due: onDay(due) }) });
+/** Only what differs is sent. */
+export async function changeTask(t: Task, values: Partial<Pick<Task, 'name' | 'due' | 'status'>>) {
+  const sent: NotionPagePropertyWrites = {};
+  if (values.name !== undefined && values.name !== t.name) sent.name = title(values.name);
+  if (values.due !== undefined && values.due !== t.due) sent.due = day(values.due);
+  if (values.status !== undefined && values.status !== t.status) sent.status = pick(values.status);
+  if (!Object.keys(sent).length) return;
+  const before = held.get(t.id);
+  const next = { ...t, ...values };
+  if (values.status || before) held.set(t.id, { ...next, was: next.status === TICKED ? (t.status === TICKED ? t.was : t.status || OPEN) : undefined });
+  try {
+    await taskList.change(t.id, values, sent);
+  } catch (error) {
+    if (before) held.set(t.id, before);
+    else held.delete(t.id);
+    changed();
+    throw error;
   }
 }
+
+/* ---------- Opening in Notion ---------- */
+async function show(page: Parameters<typeof openPage>[0]) {
+  const result = await openPage(page, { mode: 'center_peek' });
+  if (result.status === 'error') {
+    console.warn(`${result.error.code}: ${result.error.message}`);
+    throw new Error("Notion can't open it from here. Find it in Notion instead.");
+  }
+}
+export const openRow = (source: 'notes' | 'tasks' | 'courses' | 'projects', id: string) => show(NotionDataSource.fromKey(source).page(id));
+export const openNote = (n: Pick<Note, 'id'>) => openRow('notes', n.id);
+/** The Playbook, when its page is connected. */
+export const playbook = async () => (await NotionPage.fromKey('playbook').get()).status === 'success';
+export const openPlaybook = () => show(NotionPage.fromKey('playbook'));
