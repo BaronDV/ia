@@ -1,0 +1,47 @@
+{
+  "type": "worker",
+  "name": "Trip checklist",
+  "icon": "🧳",
+  "schema": {
+    "name": {
+      "name": "To do",
+      "type": "title"
+    },
+    "trip": {
+      "name": "Trip",
+      "type": "relation",
+      "targetFile": "worker_trips.json"
+    },
+    "who": {
+      "name": "Who",
+      "type": "select",
+      "options": [
+        {
+          "id": "sam",
+          "name": "Sam"
+        },
+        {
+          "id": "alex",
+          "name": "Alex"
+        },
+        {
+          "id": "both",
+          "name": "Both"
+        }
+      ]
+    },
+    "due": {
+      "name": "Due",
+      "type": "date"
+    },
+    "cost": {
+      "name": "Cost",
+      "type": "number"
+    },
+    "done": {
+      "name": "Done",
+      "type": "checkbox"
+    }
+  },
+  "rows": []
+}

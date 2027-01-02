@@ -125,6 +125,34 @@
         "start": "2027-03-20"
       },
       "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000a009",
+      "name": "10 days",
+      "kind": "Milestone",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009001",
+          "table": "block"
+        }
+      ],
+      "done": false,
+      "at": 10,
+      "reward": "New shoes"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000a00a",
+      "name": "6 books",
+      "kind": "Milestone",
+      "goal": [
+        {
+          "id": "00000000-0000-4000-8000-000000009002",
+          "table": "block"
+        }
+      ],
+      "done": false,
+      "at": 6,
+      "reward": "A morning in the bookshop"
     }
   ]
 }

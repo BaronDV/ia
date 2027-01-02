@@ -30,9 +30,9 @@ async function startShell(...options) {
   });
 }
 // One after the other, because each one builds the block into the same folder.
-const ready = await startShell(...['guide.home', 'brain.playbook'].flatMap((key) => ['--bind-page', `${key}=00000000-0000-4000-8000-0000000000e1`]));
+const ready = await startShell(...['guide.home', 'brain.playbook', 'year.first_expenses', 'year.second_expenses', 'year.our_dates'].flatMap((key) => ['--bind-page', `${key}=00000000-0000-4000-8000-0000000000e1`]));
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.tasks', 'brain.projects', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals', 'money.spending', 'money.budget', 'money.shared', 'overview.shared', 'overview.first_spending', 'overview.second_spending', 'overview.first_budget', 'overview.second_budget', 'year.goals', 'year.entries', 'year.steps', 'year.year_plan', 'year.savings', 'year.saving_lines'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.tasks', 'brain.projects', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals', 'money.spending', 'money.budget', 'money.shared', 'overview.shared', 'overview.first_spending', 'overview.second_spending', 'overview.first_budget', 'overview.second_budget', 'year.goals', 'year.entries', 'year.steps', 'year.year_plan', 'year.savings', 'year.saving_lines', 'year.trips', 'year.trip_items'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
 /** And the second person's expenses, where the two columns of what they share are swapped. */
@@ -1578,11 +1578,12 @@ const visits = [
     const goal = (name) => p.app.getByRole('button', { name: new RegExp(`^${name},`) });
     await step('year: every goal says how it goes and what comes next', async () => {
       await p.app.getByRole('heading', { name: 'Steady' }).waitFor();
-      await p.app.getByText('2 small steps this week.').waitFor();
+      await p.app.getByText('3 small steps this week.').waitFor();
+      await p.button('Next up: Island week').getByText('2 weeks to go').waitFor();
       await p.app.getByText('Pack the gym bag the night before').waitFor(); // from Today's review
-      await until('.task', ['Finish one lesson | A new direction at work · From yesterday', 'Pack my bag the night before | Work out · Friday']);
+      await until('.task', ['Finish one lesson | A new direction at work · From yesterday', 'Pack my bag the night before | Work out · Friday', 'Book where to stay | Island week · Friday']);
       await until('.goals li', [
-        'Work out | 2 of 3 days this week | Next: Pack my bag the night before',
+        'Work out | 2 of 3 days this week | M | T | W | T | F | S | S | Next: Pack my bag the night before',
         'Read more | 2 of 24 books | Evenings feel better with a book than a phone. | Next: Choose the next book',
         'Rainy day savings | ₱5,000 of ₱30,000 | Needs a next step',
         'Joint savings | ₱9,000 of ₱60,000 | For the trips we keep talking about. | Needs a next step',
@@ -1594,7 +1595,7 @@ const visits = [
     });
     await step('year: a ticked step makes room for the next one', async () => {
       await p.button('Finish one lesson: done').tap();
-      await until('.task', ['Pack my bag the night before | Work out · Friday', 'Finish one lesson | A new direction at work · Mar 10']);
+      await until('.task', ['Pack my bag the night before | Work out · Friday', 'Book where to stay | Island week · Friday', 'Finish one lesson | A new direction at work · Mar 10']);
       await goal('A new direction at work').getByText('2 of 3 steps').waitFor();
       await p.button('Finish one lesson: done').tap();
       await goal('A new direction at work').getByText('1 of 3 steps').waitFor();
@@ -1642,6 +1643,101 @@ const visits = [
       await p.app.getByLabel('What is it?').fill('Move it on payday');
       await p.button('Save').tap();
       await p.app.getByRole('button', { name: /^Give 1 goal a next step/ }).waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'year' }, async (p) => {
+    const title = (name) => p.app.getByRole('heading', { name, exact: true }).waitFor();
+    const trip = (name) => p.app.getByRole('button', { name: new RegExp(`^${name},`) });
+    await step('year: a trip has a date, a checklist and a budget', async () => {
+      await p.button('Next up: Island week').tap();
+      await title('Island week');
+      await p.app.getByText('Mar 27 to Mar 30 · 2 weeks to go').waitFor();
+      await p.app.getByText('1 of 4 ready').waitFor();
+      await p.app.getByText('₱8,000 of ₱20,000').waitFor();
+      await p.app.getByText('₱14,000 with everything on the list').waitFor();
+      await p.app.getByText('₱9,000', { exact: true }).waitFor(); // joint savings
+      await p.shot('year-trip');
+      await p.axe();
+      await p.button('Book where to stay: done').tap();
+      await p.app.getByText('₱14,000 of ₱20,000').waitFor();
+      await p.button('Add something').tap();
+      await p.app.getByLabel('What needs to happen?').fill('Rent a scooter');
+      await p.app.getByRole('radio', { name: 'Alex' }).check();
+      await p.app.getByLabel('What does it cost? (optional)').fill('1,500');
+      await p.shot('year-item');
+      await p.axe();
+      await p.button('Save').tap();
+      await p.app.getByText('Alex · Sunday · ₱1,500').waitFor();
+      await p.button('Change Rent a scooter').tap();
+      await p.button('Remove this').tap();
+      await p.button('Tap again to remove it').tap();
+      await p.app.getByText('2 of 4 ready').waitFor();
+      await p.button('Undo').tap();
+      await p.app.getByText('2 of 5 ready').waitFor();
+    });
+    await step('year: a trip you took counts for the goal', async () => {
+      await p.button('We went!').tap();
+      await p.app.getByText('1 of 3 trips').waitFor();
+      assert.equal(await trip('Island week').count(), 0);
+      await p.button('Undo').tap();
+      await trip('Island week').waitFor();
+      await p.app.getByText('0 of 3 trips').waitFor();
+    });
+    await step('year: an idea becomes a trip, with a list that knows its days', async () => {
+      await trip('The mountains').tap();
+      await p.app.getByText('No month yet').waitFor();
+      await p.button('Change').tap();
+      await p.app.getByLabel('Which month?').selectOption('2027-05-01');
+      await p.app.getByLabel('Budget for both of you (optional)').fill('12000');
+      await p.shot('year-trip-change');
+      await p.axe();
+      await p.button('Save').tap();
+      await p.app.getByText('May · 7 weeks to go').waitFor();
+      await p.button('A hike').tap();
+      await p.app.getByText('0 of 6 ready').waitFor();
+      await p.app.getByText('Both · Mar 27').first().waitFor();
+      await p.button('Back').tap();
+      await p.button('Plan a trip').tap();
+      await p.app.getByLabel('Where to?').fill('The old town');
+      await p.button('Save').tap();
+      await title('The old town');
+      await p.button('Back').tap();
+      await trip('The old town').waitFor();
+    });
+    await step('year: a milestone, a reward, and a small party', async () => {
+      await p.app.getByText('6 books').waitFor();
+      await p.app.getByText('A morning in the bookshop').waitFor();
+      await p.app.getByRole('button', { name: /^Work out, 2 of 3/ }).tap();
+      await p.button('Add a milestone').tap();
+      assert.deepEqual(await p.app.locator('.choice label').allInnerTexts(), ['25 days', '50 days', '100 days']);
+      await p.app.getByLabel('Another number').fill('4');
+      assert.equal(await p.app.locator('.choice input:checked').count(), 0);
+      await p.button('A movie night').tap();
+      await p.shot('year-milestone');
+      await p.axe();
+      await p.button('Save').tap();
+      await p.button('Work out: done today').tap();
+      await p.app.getByRole('button', { name: /^You reached 4 days!/ }).tap();
+      await title('4 days!');
+      await p.app.locator('.prize').getByText('A movie night').waitFor();
+      await p.shot('year-party');
+      await p.axe();
+      await p.button('We celebrated').tap();
+      assert.equal(await p.app.getByText('You reached', { exact: false }).count(), 0);
+    });
+    await step('year: fill in a day you forgot, and open the other pages', async () => {
+      await p.app.getByRole('button', { name: /^Work out, 3 of 3/ }).tap();
+      await p.button('Tuesday').tap();
+      await p.app.getByRole('button', { name: /^Work out, 2 of 3/ }).waitFor();
+      assert.ok(await p.button('Thursday').isDisabled());
+      await p.shot('year-seven');
+      await p.axe();
+      await p.button('Tuesday').tap();
+      await p.button('Close').tap();
+      assert.deepEqual(await p.app.locator('section', { has: p.app.getByRole('heading', { name: 'Open', exact: true }) }).locator('button').allInnerTexts(), ['Expenses', 'Our dates']);
+      await p.button('Our dates').tap();
+      await p.page.waitForFunction(() => window.opened === 1);
       assert.deepEqual(p.errors, []);
     });
   }),
@@ -1749,7 +1845,7 @@ const visits = [
       step(`year: fits a screen of ${screen.size.width} by ${screen.size.height}`, async () => {
         const press = (at) => (screen.mouse ? at.click() : at.tap());
         const fits = async () => assert.equal(await p.frame().evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map((d) => d.scrollWidth - d.clientWidth))), 0);
-        await p.app.getByText('2 small steps this week.').waitFor();
+        await p.app.getByText('3 small steps this week.').waitFor();
         await fits();
         await p.axe();
         await p.shot(`year-${screen.size.width}`);

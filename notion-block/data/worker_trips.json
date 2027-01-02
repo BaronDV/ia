@@ -1,0 +1,83 @@
+{
+  "type": "worker",
+  "name": "Together",
+  "icon": "🤍",
+  "schema": {
+    "name": {
+      "name": "What",
+      "type": "title"
+    },
+    "month": {
+      "name": "Month",
+      "type": "date"
+    },
+    "done": {
+      "name": "Done",
+      "type": "checkbox"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "trip",
+          "name": "Trip"
+        },
+        {
+          "id": "plan",
+          "name": "Plan"
+        }
+      ]
+    },
+    "from": {
+      "name": "From",
+      "type": "date"
+    },
+    "until": {
+      "name": "Until",
+      "type": "date"
+    },
+    "budget": {
+      "name": "Budget",
+      "type": "number"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-00000000a001",
+      "name": "Island week",
+      "kind": "Trip",
+      "done": false,
+      "month": {
+        "start": "2027-03-01"
+      },
+      "from": {
+        "start": "2027-03-27"
+      },
+      "until": {
+        "start": "2027-03-30"
+      },
+      "budget": 20000
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000a002",
+      "name": "The mountains",
+      "kind": "Trip",
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000a003",
+      "name": "Cook one new dish a month",
+      "kind": "Plan",
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000a004",
+      "name": "Birthday dinner",
+      "done": false,
+      "month": {
+        "start": "2027-07-01"
+      }
+    }
+  ]
+}

@@ -1,13 +1,14 @@
 /** One person's year, and the little they see of the other one's. */
 import { NotionDataSource } from '@notionhq/custom-blocks/data-sources';
 import type { DataSourceQueryItem } from '@notionhq/custom-blocks/data-sources';
+import { openPage } from '@notionhq/custom-blocks/navigation';
 import { NotionPage, type NotionPagePropertyWrites } from '@notionhq/custom-blocks/pages';
 import { date, idOf, onDay, text, title, words } from '../../today/src/data';
 import { add, dayOf, monday, nice, today } from '../../today/src/dates';
 import { made, state, table, ticked } from '../../money/src/rows';
-import { MILESTONE, STEP, writeCounts, type Counts, type Goal, type Logged, type Saved, type Step, type Trip, type World } from './goals';
+import { MILESTONE, STEP, TRIP, writeCounts, type Counts, type Goal, type Logged, type Saved, type Step, type Trip, type World } from './goals';
+import type { Item } from './plans';
 
-export { NotionPage };
 let changed = () => {};
 const tell = () => changed();
 
@@ -51,10 +52,17 @@ const theirs = {
   words: table<Words>('other_plan', toWords, tell),
   savings: table<Saved>('other_savings', toSaved, tell),
 };
+const tripRows = table<Trip>(
+  'trips',
+  (item) => ({ id: idOf(item), name: text(item, 'name').trim(), kind: text(item, 'kind'), month: date(item, 'month'), from: date(item, 'from'), until: date(item, 'until'), budget: number(item, 'budget') ?? 0, done: ticked(item, 'done'), made: made(item) }),
+  tell,
+);
+const itemRows = table<Item>('trip_items', (item) => ({ id: idOf(item), name: text(item, 'name').trim(), trip: link(item, 'trip'), who: text(item, 'who'), due: date(item, 'due'), cost: number(item, 'cost') ?? 0, done: ticked(item, 'done'), made: made(item) }), tell);
 const ready = (goals: Goal[]) => goals.filter((g) => g.name && g.type && g.target > 0 && g.start && g.end);
 export const goals = () => ready(goalRows.rows());
 export const steps = stepRows.rows;
-export const trips = (): Trip[] => [];
+export const trips = () => tripRows.rows().filter((t) => t.name);
+export const items = () => itemRows.rows().filter((i) => i.name);
 export const savingNames = () => [...new Set(mine.lines.rows().map((l) => l.name).filter(Boolean))];
 export const world = (): World => ({
   me: { goals: goals(), log: logRows.rows(), savings: mine.savings.rows() },
@@ -85,6 +93,8 @@ export function watch(onChange: () => void) {
   mine.words.follow('all');
   mine.savings.follow('all', savings('category'));
   mine.lines.follow('all', { filter: { key: 'kind', select: { equals: 'Saving' } } });
+  tripRows.follow('all');
+  itemRows.follow('all');
   theirs.goals.follow('all');
   theirs.log.follow('this year', { filter: { key: 'date', date: { onOrAfter: since } } });
   theirs.steps.follow('open', { filter: { key: 'done', checkbox: { equals: false } } });
@@ -140,6 +150,52 @@ export const changeStep = (s: Step, values: Partial<Step>) => stepRows.change(s.
 export const finishStep = (s: Step, done: boolean) => changeStep(s, { done, doneOn: done ? today() : '' });
 export const removeStep = stepRows.remove;
 export const bringBack = stepRows.putBack;
+
+/* ---------- Trips ---------- */
+const tripWrites = (t: Partial<Trip>): NotionPagePropertyWrites => ({
+  ...(t.name !== undefined && { name: title(t.name) }),
+  ...(t.kind !== undefined && { kind: pick(t.kind) }),
+  ...(t.month !== undefined && { month: day(t.month) }),
+  ...(t.from !== undefined && { from: day(t.from) }),
+  ...(t.until !== undefined && { until: day(t.until) }),
+  ...(t.budget !== undefined && { budget: t.budget ? count(t.budget) : { type: 'number' as const, number: null } }),
+  ...(t.done !== undefined && { done: tick(t.done) }),
+});
+export function addTrip(values: Pick<Trip, 'name'> & Partial<Trip>) {
+  const sent = { kind: TRIP, ...values };
+  return tripRows.add({ month: '', from: '', until: '', budget: 0, done: false, made: stamp(), ...sent }, tripWrites({ ...sent, month: sent.month || undefined, from: sent.from || undefined, until: sent.until || undefined, budget: sent.budget || undefined }));
+}
+export const changeTrip = (t: Trip, values: Partial<Trip>) => tripRows.change(t.id, values, tripWrites(values));
+const itemWrites = (i: Partial<Item>): NotionPagePropertyWrites => ({
+  ...(i.name !== undefined && { name: title(i.name) }),
+  ...(i.trip !== undefined && { trip: to(i.trip) }),
+  ...(i.who !== undefined && { who: pick(i.who) }),
+  ...(i.due !== undefined && { due: day(i.due) }),
+  ...(i.cost !== undefined && { cost: i.cost ? count(i.cost) : { type: 'number' as const, number: null } }),
+  ...(i.done !== undefined && { done: tick(i.done) }),
+});
+export function addItem(values: Pick<Item, 'name' | 'trip' | 'who'> & Partial<Item>) {
+  return itemRows.add({ due: '', cost: 0, done: false, made: stamp(), ...values }, itemWrites({ ...values, due: values.due || undefined, cost: values.cost || undefined }));
+}
+export const changeItem = (i: Item, values: Partial<Item>) => itemRows.change(i.id, values, itemWrites(values));
+export const removeItem = itemRows.remove;
+export const bringItemBack = itemRows.putBack;
+
+/* ---------- Other pages ---------- */
+/** The rest of the planner. Each opens when its page is connected. `first` and `second` belong to one of them. */
+export const PAGES: [key: string, name: string, whose?: 'first' | 'second'][] = [['first_expenses', 'Expenses', 'first'], ['second_expenses', 'Expenses', 'second'], ['our_money', 'Our money'], ['our_dates', 'Our dates'], ['first_brain', 'Second Brain', 'first'], ['first_study', 'Playbook', 'first']];
+export const connected = new Set<string>();
+export async function findPages() {
+  await Promise.all(PAGES.map(async ([key]) => ((await NotionPage.fromKey(key).get()).status === 'success' ? connected.add(key) : undefined)));
+  changed();
+}
+export async function visit(key: string) {
+  const result = await openPage(NotionPage.fromKey(key), { mode: 'center_peek' });
+  if (result.status === 'error') {
+    console.warn(`${result.error.code}: ${result.error.message}`);
+    throw new Error("Notion can't open it from here. Find it on your home page instead.");
+  }
+}
 
 /* ---------- Goals ---------- */
 export const setCounts = (g: Goal, counts: Counts) => goalRows.change(g.id, { counts: writeCounts(counts) }, { counts: words(writeCounts(counts)) });

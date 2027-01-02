@@ -1,6 +1,6 @@
 /** The next step of a goal: asking for it, changing it, and ticking it. */
 import { add, diff, monday, nice, today } from '../../today/src/dates';
-import { h } from '../../today/src/dom';
+import { h, icon } from '../../today/src/dom';
 import { close, field, message, openSheet, removeButton, toast, valid } from '../../today/src/ui';
 import { addStep, bringBack, changeStep, finishStep, removeStep, steps, world } from './data';
 import { main, next, type Screen } from './flow';
@@ -106,10 +106,17 @@ export function stepSheet(goal: Goal, step: Step | null, heading = step ? 'Chang
 }
 
 /** What was just ticked, so only that circle moves. */
-export let fresh = { id: '', at: 0 };
+let fresh = { id: '', at: 0 };
+export function tickMark(id: string, name: string, done: boolean, run: () => void) {
+  const moved = fresh.id === id && Date.now() - fresh.at < 400;
+  const press = () => {
+    fresh = { id, at: Date.now() };
+    run();
+  };
+  return h('button', { type: 'button', class: `tick${done ? ' done' : ''}${moved ? ' fresh' : ''}`, 'aria-label': `${name}: done`, 'aria-pressed': String(done), onclick: press }, h('i', null, done && icon('tick')));
+}
 /** Ticks a step. When it was the last one, it asks for the next. */
 export function tickStep(goal: Goal | undefined, step: Step) {
-  fresh = { id: step.id, at: Date.now() };
   quietly(finishStep(step, !step.done));
   if (!step.done && goal && !nextStep(steps(), goal.id)) stepSheet(goal, null, 'Done! What’s next?');
 }

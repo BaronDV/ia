@@ -1,0 +1,110 @@
+{
+  "type": "worker",
+  "name": "Trip checklist",
+  "icon": "🧳",
+  "schema": {
+    "name": {
+      "name": "To do",
+      "type": "title"
+    },
+    "trip": {
+      "name": "Trip",
+      "type": "relation",
+      "targetFile": "worker_trips.json"
+    },
+    "who": {
+      "name": "Who",
+      "type": "select",
+      "options": [
+        {
+          "id": "sam",
+          "name": "Sam"
+        },
+        {
+          "id": "alex",
+          "name": "Alex"
+        },
+        {
+          "id": "both",
+          "name": "Both"
+        }
+      ]
+    },
+    "due": {
+      "name": "Due",
+      "type": "date"
+    },
+    "cost": {
+      "name": "Cost",
+      "type": "number"
+    },
+    "done": {
+      "name": "Done",
+      "type": "checkbox"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-00000000a005",
+      "name": "Book the flights",
+      "trip": [
+        {
+          "id": "00000000-0000-4000-8000-00000000a001",
+          "table": "block"
+        }
+      ],
+      "who": "Sam",
+      "due": {
+        "start": "2027-02-10"
+      },
+      "done": true,
+      "cost": 8000
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000a006",
+      "name": "Book where to stay",
+      "trip": [
+        {
+          "id": "00000000-0000-4000-8000-00000000a001",
+          "table": "block"
+        }
+      ],
+      "who": "Both",
+      "due": {
+        "start": "2027-03-12"
+      },
+      "done": false,
+      "cost": 6000
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000a007",
+      "name": "Check the ferry times",
+      "trip": [
+        {
+          "id": "00000000-0000-4000-8000-00000000a001",
+          "table": "block"
+        }
+      ],
+      "who": "Alex",
+      "due": {
+        "start": "2027-03-13"
+      },
+      "done": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000a008",
+      "name": "Check in online and pack",
+      "trip": [
+        {
+          "id": "00000000-0000-4000-8000-00000000a001",
+          "table": "block"
+        }
+      ],
+      "who": "Both",
+      "due": {
+        "start": "2027-03-26"
+      },
+      "done": false
+    }
+  ]
+}

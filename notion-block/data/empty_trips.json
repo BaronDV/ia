@@ -1,0 +1,46 @@
+{
+  "type": "worker",
+  "name": "Together",
+  "icon": "🤍",
+  "schema": {
+    "name": {
+      "name": "What",
+      "type": "title"
+    },
+    "month": {
+      "name": "Month",
+      "type": "date"
+    },
+    "done": {
+      "name": "Done",
+      "type": "checkbox"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "trip",
+          "name": "Trip"
+        },
+        {
+          "id": "plan",
+          "name": "Plan"
+        }
+      ]
+    },
+    "from": {
+      "name": "From",
+      "type": "date"
+    },
+    "until": {
+      "name": "Until",
+      "type": "date"
+    },
+    "budget": {
+      "name": "Budget",
+      "type": "number"
+    }
+  },
+  "rows": []
+}

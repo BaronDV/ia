@@ -60,6 +60,45 @@ li .name small.soft { padding: 0; }
 .says .line b { animation: none; background: var(--mine); }
 .quote { display: grid; gap: 4px; padding-left: 16px; border-left: 2px solid var(--mine); overflow-wrap: anywhere; }
 
+/* Seven days, like a training week */
+.seven { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); justify-content: space-between; gap: 4px; }
+.seven > * { display: grid; gap: 5px; justify-items: center; padding: 0; }
+.seven small { font-size: 12px; line-height: 1; color: var(--soft); }
+.seven i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--line) 70%, #0000); }
+.seven .now i { outline: 1.5px solid var(--edge); outline-offset: 2px; }
+.seven .on i { background: var(--tone); color: var(--bg); }
+.seven svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tap > * { padding: 6px 0; }
+.tap i { width: 34px; height: 34px; }
+
+/* Next up, trips and milestones */
+.up { display: grid; gap: 2px; justify-self: start; min-width: 190px; padding: 16px 22px 18px; border-radius: 24px; background: color-mix(in srgb, var(--bg) 55%, #0000); border: 1px solid var(--line); text-align: start; overflow-wrap: anywhere; }
+.up small { color: var(--soft); }
+.up b { font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
+.head { margin: 0; }
+.head h2 { margin: 0; }
+li .name > .of { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; }
+.next-mark { display: flex; align-items: center; gap: 20px; width: 100%; padding: 20px 22px; border-radius: 24px; background: var(--tint); text-align: start; }
+.next-mark > :last-child { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.next-mark b { font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
+.next-mark .soft { color: color-mix(in srgb, var(--soft) 82%, var(--ink)); }
+.ring { flex: none; width: 64px; height: 64px; border-radius: 50%; background: conic-gradient(var(--mine) var(--full, 0%), color-mix(in srgb, var(--mine) 22%, var(--tint)) 0); mask: radial-gradient(circle, #0000 22px, #000 23px); -webkit-mask: radial-gradient(circle, #0000 22px, #000 23px); }
+.got svg { width: 20px; fill: none; stroke: var(--mine); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.body .over .name > span { text-decoration: none; }
+.prize { font-size: clamp(28px, 8vw, 40px); line-height: 1.2; font-weight: 300; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.party { position: relative; height: 0; }
+.party i { position: absolute; left: calc(4% + (var(--i) * 37 % 92) * 1%); top: 0; width: 9px; height: 14px; border-radius: 3px; opacity: 0; background: var(--one); }
+.party i:nth-child(2n) { background: var(--two); }
+.party i:nth-child(3n) { width: 10px; height: 10px; border-radius: 50%; }
+
+/* One trip */
+.trip { display: grid; gap: 36px; }
+.trip > .bar { position: static; max-width: none; width: 100%; margin: 0; padding: 0; background: none; }
+.trip header { display: grid; gap: 12px; }
+.trip h1 { font-size: clamp(46px, 14vw, 84px); line-height: 1.02; letter-spacing: -0.04em; margin-left: -0.03em; overflow-wrap: anywhere; }
+.trip h1.long { font-size: clamp(36px, 10vw, 60px); }
+.sides { display: grid; gap: 40px; align-items: start; }
+
 /* Questions */
 .plan .bar { position: static; max-width: none; margin: 0; background: none; }
 .planning .stack { gap: 28px; }
@@ -99,6 +138,8 @@ li .name small.soft { padding: 0; }
   .plan .stack > :nth-child(2) { animation-delay: 0.06s; }
   .plan .stack > :nth-child(n + 3) { animation-delay: 0.12s; }
   @keyframes come { from { opacity: 0; translate: 0 14px; } }
+  .party i { animation: fall 2.6s calc(var(--i) * 0.05s) ease-in both; }
+  @keyframes fall { 0% { opacity: 0; translate: 0 -120px; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: 0 440px; rotate: 420deg; } }
   .end { transition: scale 0.25s ease-out; }
   .end:active { scale: 0.98; }
 }
@@ -114,7 +155,12 @@ li .name small.soft { padding: 0; }
   #root:has(.year) { max-width: 1320px; padding: 44px clamp(40px, 5vw, 88px) 72px; }
   #root:has(.planning) { max-width: 760px; padding-top: 32px; }
   .year { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px clamp(40px, 6vw, 104px); align-items: start; }
-  .year header { grid-column: 1 / -1; }
+  .year header { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; column-gap: 40px; }
+  .year header > * { grid-column: 1; }
+  .year header > .up { grid-area: 1 / 2 / span 3; align-self: center; min-width: 260px; }
+  #root:has(.trip) { max-width: 1240px; padding: 32px clamp(40px, 5vw, 88px) 72px; }
+  .trip h1 { font-size: clamp(64px, 7.6vw, 112px); }
+  .sides { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 104px); }
   .year h1 { font-size: clamp(72px, 8.4vw, 124px); }
   .needs { font-size: 24px; }
   /* A small window over the page, instead of a page of its own. */

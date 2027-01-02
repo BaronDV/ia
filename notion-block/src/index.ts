@@ -504,13 +504,41 @@ worker.customBlock('year', {
     other_steps: stepsFor('Their steps'),
     other_plan: wordsOf('Their year plan'),
     other_savings: savingsOf('Their spending'),
+    trips: {
+      name: 'Together',
+      description: 'The list you share in Today, with columns for trips. Kind needs Trip and Plan.',
+      properties: {
+        name: { name: 'What', type: 'title' },
+        month: { name: 'Month', type: 'date' },
+        done: { name: 'Done', type: 'checkbox' },
+        kind: { name: 'Kind', type: 'select' },
+        from: { name: 'From', type: 'date' },
+        until: { name: 'Until', type: 'date' },
+        budget: { name: 'Budget', type: 'number' },
+      },
+    },
+    trip_items: {
+      name: 'Trip checklist',
+      description: 'Who needs both names and Both',
+      properties: {
+        name: { name: 'To do', type: 'title' },
+        trip: { name: 'Trip', type: 'relation' },
+        who: { name: 'Who', type: 'select' },
+        due: { name: 'Due', type: 'date' },
+        cost: { name: 'Cost', type: 'number' },
+        done: { name: 'Done', type: 'checkbox' },
+      },
+    },
   },
+  // Only for the buttons that open them. The first two belong to one person each, and so do the last two.
+  pages: { first_expenses: { name: 'Expenses, green' }, second_expenses: { name: 'Expenses, pink' }, our_money: { name: 'Our money' }, our_dates: { name: 'Our dates' }, first_brain: { name: 'Second Brain' }, first_study: { name: 'Playbook' } },
   grants: [
+    { action: 'page.read', resource: 'pages' },
     { action: 'page.read', resource: 'data_sources' },
-    { action: 'page.insert', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews'] },
+    { action: 'page.insert', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:trips', 'data_source:trip_items'] },
     // On goals, only what fills them in, and one number for a goal they share.
-    { action: 'page.update', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:goals', 'data_source:other_goals'] },
-    { action: 'page.archive', resource: ['data_source:entries', 'data_source:steps'] },
+    { action: 'page.update', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:goals', 'data_source:other_goals', 'data_source:trips', 'data_source:trip_items'] },
+    { action: 'page.archive', resource: ['data_source:entries', 'data_source:steps', 'data_source:trip_items'] },
   ],
 });
 

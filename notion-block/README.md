@@ -100,9 +100,15 @@ What fills in a goal is written in its **Counts from** column. The page asks for
 |---|---|
 | Steps, one each | A title named after its owner, such as "A's steps", Kind (select with Step and Milestone), Goal (relation to their resolutions), Due and Done on (dates), Done (checkbox), At (number), Reward (text) |
 | Resolutions | The ones of Today, and Counts from (text) |
+| Trip checklist, shared | To do (title), Trip (relation to Together), Who (select with both names and Both), Due (date), Cost (number), Done (checkbox) |
+| Together | The one of Today, and Kind (select with Trip and Plan), From and Until (dates), Budget (number) |
+
+A milestone is a row in Steps with how far along it is and a reward. Trips are rows in Together with the kind Trip, and each
+one that is done counts for both people.
 
 Connect each page to its own lists, and to the other person's as `other_…`. From the other one it only shows joint savings,
-steps, and how they said you can help.
+steps, and how they said you can help. The buttons under **Open** need their pages connected on the block's definition, which
+both pages share. `first_…` shows for the first name in `blocks/guide/personal.json`, and `second_…` for the second.
 
 ## Expenses and Our money
 
