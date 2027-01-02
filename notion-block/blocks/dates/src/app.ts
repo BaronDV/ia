@@ -40,16 +40,26 @@ function picture(o: Outing, photo: Photo, alt: string) {
 }
 
 const viewer = () => byId('viewer') as HTMLDialogElement;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Turns the photo on screen: with the arrow keys, or the arrows a large screen shows. */
+function turnPhoto(by: number) {
+  const strip = viewer().querySelector('.strip');
+  strip?.scrollTo({ left: (Math.round(strip.scrollLeft / strip.clientWidth) + by) * strip.clientWidth, behavior: calm() ? 'auto' : 'smooth' });
+}
 /** Full screen, and you swipe from one to the next. */
 function openViewer(o: Outing, start: number) {
   const total = o.photos.length;
+  const arrow = (name: string, by: number) => h('button', { type: 'button', class: `arrow ${by < 0 ? 'back' : ''}`, 'aria-label': name, onclick: () => turnPhoto(by) }, icon('next'));
   const count = h('span', { role: 'status' }, `${start + 1} of ${total}`);
   const strip = h('div', { class: 'strip', tabindex: '0', role: 'group', 'aria-label': 'Swipe for more photos' }, o.photos.map((photo, i) => h('div', null, picture(o, photo, `${o.name}, photo ${i + 1} of ${total}`))));
   strip.addEventListener('scroll', () => {
-    const now = `${Math.round(strip.scrollLeft / strip.clientWidth) + 1} of ${total}`;
+    const at = Math.round(strip.scrollLeft / strip.clientWidth);
+    viewer().dataset.at = at <= 0 ? 'first' : at >= total - 1 ? 'last' : '';
+    const now = `${at + 1} of ${total}`;
     if (count.textContent !== now) count.textContent = now;
   });
-  viewer().replaceChildren(h('div', { class: 'top' }, h('button', { type: 'button', onclick: () => viewer().close() }, 'Close'), total > 1 && count), strip);
+  viewer().replaceChildren(h('div', { class: 'top' }, h('button', { type: 'button', onclick: () => viewer().close() }, 'Close'), total > 1 && count), strip, ...(total > 1 ? [arrow('Previous photo', -1), arrow('Next photo', 1)] : []));
+  viewer().dataset.at = start <= 0 ? 'first' : start >= total - 1 ? 'last' : '';
   viewer().showModal();
   strip.scrollLeft = start * strip.clientWidth;
 }
@@ -263,6 +273,7 @@ function dayTile(day: string) {
         {
           type: 'button',
           class: `${dates.length ? 'has' : ''} ${o ? 'photo' : ''} ${now ? 'now' : ''}`,
+          'data-stay': `day-${Number(day.slice(8))}`,
           'aria-label': [nice(day, { month: 'long', day: 'numeric' }), dates.length > 1 ? plural(dates.length, 'date') : dates[0] ? dates[0].name || 'Untitled date' : 'add a date'].join(': ') + (months ? `. ${togetherFor(months)}` : ''),
           onclick: tap,
         },
@@ -270,13 +281,15 @@ function dayTile(day: string) {
         months > 0 && h('i', { class: 'us' }),
         h('span', null, Number(day.slice(8))),
         dates.length > 1 && h('small', null, dates.slice(0, 3).map(() => h('i'))),
+        // Only shown where a tile has room for it.
+        dates[0] && h('em', null, dates[0].name || 'Untitled date'),
       ),
     ),
   );
 }
 function goTo(o: Outing) {
   const button = root.querySelector<HTMLElement>(`[data-date="${o.id}"]`);
-  button?.closest('li')!.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  button?.closest('li')!.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
   button?.focus({ preventScroll: true });
 }
 
@@ -313,21 +326,23 @@ function days() {
   const [y, m] = month.split('-').map(Number) as [number, number];
   const all = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
   const dates = inMonth(month);
-  return [
-    h('div', { class: 'weekdays', 'aria-hidden': 'true' }, [...'MTWTFSS'].map((d) => h('span', null, d))),
-    h('ol', { class: 'tiles days', ...turning.now, 'aria-label': `Days of ${monthName(month)} ${y}` }, all.map(dayTile)),
-    dates.length ? h('section', null, h('h2', { class: 'unseen' }, `Dates in ${monthName(month)}`), listOf(dates)) : h('p', { class: 'soft hint' }, 'Tap a day to add a date.'),
-  ];
+  return {
+    calendar: [
+      h('div', { class: 'weekdays', 'aria-hidden': 'true' }, [...'MTWTFSS'].map((d) => h('span', null, d))),
+      h('ol', { class: 'tiles days', ...turning.now, 'aria-label': `Days of ${monthName(month)} ${y}` }, all.map(dayTile)),
+    ],
+    list: [dates.length ? h('section', null, h('h2', { class: 'unseen' }, `Dates in ${monthName(month)}`), listOf(dates)) : h('p', { class: 'soft hint' }, 'Choose a day to add a date.')],
+  };
 }
 function months(year: string) {
   const all = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
-  return [
-    h('ol', { class: 'tiles year', ...turning.now, 'aria-label': `Months of ${year}` }, all.map(monthTile)),
-    ...all.toReversed().flatMap((of) => {
+  return {
+    calendar: [h('ol', { class: 'tiles year', ...turning.now, 'aria-label': `Months of ${year}` }, all.map(monthTile))],
+    list: all.toReversed().flatMap((of) => {
       const dates = inMonth(of);
       return dates.length ? [h('section', { 'aria-labelledby': `m-${of}` }, h('h2', { id: `m-${of}` }, monthName(of)), listOf(dates))] : [];
     }),
-  ];
+  };
 }
 
 function render() {
@@ -345,38 +360,46 @@ function render() {
   }
   // Someone using a keyboard stays on the button they pressed.
   const stay = (document.activeElement as HTMLElement | null)?.dataset.stay;
+  const { calendar, list } = state.loaded ? (inDays ? days() : months(year)) : { calendar: [], list: [] };
+  // One under the other on a phone. A large screen has room for the dates next to their calendar.
   root.replaceChildren(
     h(
-      'header',
-      null,
-      h('h1', turning.now, inDays ? monthName(month) : year),
+      'div',
+      { class: 'pane' },
+      h(
+        'header',
+        null,
+        h('h1', turning.now, inDays ? monthName(month) : year),
+        h(
+          'div',
+          null,
+          h('p', { class: 'soft' }, [inDays && year, count > 0 && plural(count, 'date'), together].filter(Boolean).join(' · ')),
+          h('button', { type: 'button', class: 'new', 'aria-label': 'Add a date', onclick: () => edit(null) }, icon('plus')),
+        ),
+      ),
       h(
         'div',
-        null,
-        h('p', { class: 'soft' }, [inDays && year, count > 0 && plural(count, 'date'), together].filter(Boolean).join(' · ')),
-        h('button', { type: 'button', class: 'new', 'aria-label': 'Add a date', onclick: () => edit(null) }, icon('plus')),
+        { class: 'views' },
+        h('nav', { 'aria-label': 'View' }, tab('Days', inDays, () => show('days', inDays || year === thisYear ? now.slice(0, 7) : month)), tab('Year', !inDays, () => show('year', month))),
+        inDays ? h('div', { class: 'turn' }, turn('Previous month', -1), turn('Next month', 1)) : years.length > 1 && h('nav', { 'aria-label': 'Years' }, years.map((y) => tab(y, y === year, () => show('year', y + month.slice(4))))),
       ),
+      state.error && h('p', { class: 'bad', role: 'alert' }, state.error),
+      !state.loaded && !state.error && h('p', { class: 'soft' }, 'Opening your dates…'),
+      state.loaded &&
+        !inMonth(year).length &&
+        year === thisYear &&
+        h('div', { class: 'empty' }, h('p', { class: 'lead' }, 'Your year starts here. Each day fills in as you add your dates.'), h('button', { type: 'button', class: 'pill strong', onclick: () => edit(null) }, 'Add your first date')),
+      h('div', { class: 'calendar' }, calendar),
     ),
     h(
       'div',
-      { class: 'views' },
-      h('nav', { 'aria-label': 'View' }, tab('Days', inDays, () => show('days', inDays || year === thisYear ? now.slice(0, 7) : month)), tab('Year', !inDays, () => show('year', month))),
-      inDays ? h('div', { class: 'turn' }, turn('Previous month', -1), turn('Next month', 1)) : years.length > 1 && h('nav', { 'aria-label': 'Years' }, years.map((y) => tab(y, y === year, () => show('year', y + month.slice(4))))),
+      { class: 'list' },
+      list,
+      noDay > 0 && h('p', { class: 'soft small' }, `${plural(noDay, 'date')} in Notion ${noDay === 1 ? 'needs' : 'need'} a day before showing here.`),
+      state.partial && h('p', { class: 'soft small' }, 'Older dates are in Notion. Only the newest 999 show here.'),
     ),
-    ...(state.error ? [h('p', { class: 'bad', role: 'alert' }, state.error)] : []),
-    ...(state.loaded
-      ? [
-          !inMonth(year).length && year === thisYear
-            ? h('div', { class: 'empty' }, h('p', { class: 'lead' }, 'Your year starts here. Each day fills in as you add your dates.'), h('button', { type: 'button', class: 'pill strong', onclick: () => edit(null) }, 'Add your first date'))
-            : '',
-          ...(inDays ? days() : months(year)),
-        ]
-      : state.error
-        ? []
-        : [h('p', { class: 'soft' }, 'Opening your dates…')]),
-    ...(noDay ? [h('p', { class: 'soft small' }, `${plural(noDay, 'date')} in Notion ${noDay === 1 ? 'needs' : 'need'} a day before showing here.`)] : []),
-    ...(state.partial ? [h('p', { class: 'soft small' }, 'Older dates are in Notion. Only the newest 999 show here.')] : []),
   );
+  root.className = inDays ? 'in-days' : 'in-year';
   if (stay) root.querySelector<HTMLElement>(`[data-stay="${stay}"]`)?.focus({ preventScroll: true });
 }
 
@@ -384,6 +407,14 @@ export function start(el: HTMLElement, sinceDay = '') {
   root = el;
   since = sinceDay;
   sheet().addEventListener('close', () => (open.detail = null));
+  addEventListener('keydown', (e) => {
+    const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!by || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (viewer().open) turnPhoto(by);
+    else if (!sheet().open && state.loaded && view === 'days') show('days', monthsFrom(month, by));
+    else return;
+    e.preventDefault();
+  });
   const refresh = () => {
     render();
     const o = open.detail && state.dates.find((d) => d.id === open.detail);

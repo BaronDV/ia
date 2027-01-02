@@ -687,6 +687,35 @@ const visits = [
       await p.axe();
     }),
   ),
+  ...[{ size: { width: 1440, height: 1130 }, mouse: true }, { size: { width: 1194, height: 720 } }, { size: { width: 834, height: 1100 }, dark: true }].map((screen) =>
+    visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00', motion: true, ...screen }, async (p) =>
+      step(`the guide fills a screen of ${screen.size.width} by ${screen.size.height}`, async () => {
+        await p.app.locator('#root.film').waitFor();
+        assert.equal(await p.app.locator('.scene.plain').count(), 0);
+        for (const box of await p.app.locator('.stage').evaluateAll((all) => all.map((el) => [el.offsetWidth, el.offsetHeight]))) assert.deepEqual(box, [screen.size.width, screen.size.height]);
+        for (const name of ['opening', 'meeting', 'steps', 'sunday', 'ending']) {
+          await p.frame().evaluate((name) => {
+            const scene = document.querySelector(`[data-scene=${name}]`);
+            scrollTo(0, scene.getBoundingClientRect().top + scrollY + scene.offsetHeight - innerHeight);
+          }, name);
+          await p.frame().waitForFunction((name) => Number(document.querySelector(`[data-scene=${name}]`).style.getPropertyValue('--p')) > 0.99, name);
+          await p.axe();
+          assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+        }
+        await p.shot(`guide-${screen.size.width}`);
+        assert.deepEqual(p.errors, []);
+      }),
+    ),
+  ),
+  visit({ block: 'guide', now: '2027-01-02T13:00:00+08:00', size: { width: 1440, height: 820 }, mouse: true }, async (p) =>
+    step('the guide keeps still on a Mac too, for people who ask for that', async () => {
+      await p.button('Open Our 2027').waitFor();
+      assert.equal(await p.app.locator('.film').count(), 0);
+      assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await p.shot('guide-mac-still');
+      await p.axe();
+    }),
+  ),
   visit({ block: 'dates', now: '2027-03-10T13:00:00+08:00' }, async (p) => {
     const cards = () => p.app.locator('.outing');
     const loaded = (where) => p.frame().waitForFunction((w) => [...document.querySelectorAll(w)].every((i) => i.complete && i.naturalWidth), where);
@@ -863,6 +892,127 @@ const visits = [
       assert.equal(await over(), 0);
       await p.axe();
     }),
+  ),
+  visit({ block: 'dates', size: { width: 1440, height: 820 }, mouse: true }, async (p) => {
+    const box = (at) => p.app.locator(at).first().boundingBox();
+    const title = (text) => p.app.locator('h1').getByText(text, { exact: true }).waitFor();
+    const fits = async () => assert.equal(await p.frame().evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map((d) => d.scrollWidth - d.clientWidth))), 0);
+    await step('dates: on a Mac the month stands next to its dates', async () => {
+      await p.app.locator('.outing').waitFor();
+      const [days, list] = [await box('.days'), await box('.list')];
+      assert.ok(list.x > days.x + days.width, 'side by side');
+      assert.ok(days.y + days.height <= 820, 'the whole month is in view');
+      await fits();
+      await p.axe();
+      await p.shot('dates-mac');
+      // The month stays where it is while its dates scroll.
+      await p.app.locator('.list').evaluate((el) => (el.style.paddingBottom = '2000px'));
+      await p.frame().evaluate(() => new Promise((done) => (scrollTo(0, 900), requestAnimationFrame(() => requestAnimationFrame(done)))));
+      assert.ok(Math.abs((await box('.days')).y - days.y) < 1);
+      await p.frame().evaluate(() => scrollTo(0, 0));
+    });
+    await step('dates: pointing at a day shows its name, or that you can add one', async () => {
+      const day = p.button('March 6: Sunset by the bay');
+      assert.equal(await day.locator('em').isVisible(), false);
+      await day.hover();
+      await day.locator('em').waitFor();
+      await p.button('March 14: add a date').hover();
+      assert.equal(await p.button('March 14: add a date').evaluate((el) => getComputedStyle(el, '::before').content), '""');
+    });
+    await step('dates: the arrow keys turn the month', async () => {
+      await p.page.mouse.move(5, 5);
+      await p.app.locator('.days button').nth(9).focus();
+      await p.page.keyboard.press('ArrowLeft');
+      await title('February');
+      assert.match(await p.frame().evaluate(() => document.activeElement.getAttribute('aria-label')), /^February 10:/);
+      await p.page.keyboard.press('ArrowLeft');
+      await title('January');
+      // A day without a photo shows its name.
+      await p.app.getByRole('button', { name: /^January 2: Planning our year/ }).locator('em').waitFor();
+      await p.axe();
+      await p.page.keyboard.press('ArrowRight');
+      await p.page.keyboard.press('ArrowRight');
+      await title('March');
+    });
+    await step('dates: on a Mac an open date has its photos next to the words', async () => {
+      await p.button('March 6: Sunset by the bay').click();
+      const [photo, name] = [await box('.photos > button'), await box('#sheet-title')];
+      assert.ok(name.x > photo.x + photo.width);
+      assert.ok(photo.y + photo.height <= 820, 'the large photo is in view');
+      await fits();
+      await p.axe();
+      await p.shot('dates-mac-one');
+      await p.button('Open photo 1 of 2').click();
+      const count = (text) => p.app.locator('#viewer').getByText(text).waitFor();
+      await count('1 of 2');
+      assert.equal(await p.button('Previous photo').count(), 0);
+      await p.axe();
+      await p.button('Next photo').click();
+      await count('2 of 2');
+      await p.button('Previous photo').waitFor();
+      await p.page.keyboard.press('ArrowLeft');
+      await count('1 of 2');
+      await p.page.keyboard.press('ArrowRight');
+      await count('2 of 2');
+      const [strip, tall] = [await box('.strip'), await box('.strip > div:nth-child(2) img')];
+      assert.ok(tall.y >= strip.y && tall.y + tall.height <= 820, 'a tall photo fits');
+      await p.page.keyboard.press('Escape');
+      await p.button('Close').click();
+      await title('March');
+    });
+    await step('dates: on a Mac a new date is a small window', async () => {
+      await p.button('Add a date').click();
+      const sheetBox = await box('#sheet');
+      assert.equal(sheetBox.width, 640);
+      assert.ok(sheetBox.y > 0 && sheetBox.y + sheetBox.height < 820);
+      await p.app.getByLabel('What you did').fill('Lunch');
+      await p.page.keyboard.press('ArrowLeft'); // moves in the text, and not to another month
+      await fits();
+      await p.axe();
+      await p.shot('dates-mac-new');
+      await p.button('Save').click();
+      await p.button('Close').click();
+      await p.button('March 10: Lunch').waitFor();
+      assert.equal(await p.app.locator('.outing').count(), 2);
+    });
+    await step('dates: on a Mac the year shows all its months in two rows', async () => {
+      await p.button('Year').click();
+      await p.app.locator('.outing').nth(4).waitFor();
+      assert.equal(new Set(await p.app.locator('.year > li').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)))).size, 2);
+      await fits();
+      await p.axe();
+      await p.shot('dates-mac-year');
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  ...[{ width: 834, height: 1100 }, { width: 1194, height: 720 }].map((size) =>
+    visit({ block: 'dates', size, dark: true }, async (p) =>
+      step(`dates: fits an iPad of ${size.width} by ${size.height}`, async () => {
+        const over = () => p.frame().evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map((d) => d.scrollWidth - d.clientWidth)));
+        await p.app.locator('.outing').waitFor();
+        assert.equal(await over(), 0);
+        await p.axe();
+        await p.shot(`dates-ipad-${size.width}`);
+        // The longest name, and a month in six rows.
+        for (let i = 0; i < 6; i++) await p.button('Next month').tap();
+        await p.app.locator('h1').getByText('September').waitFor();
+        assert.equal(await over(), 0);
+        await p.button('Previous month').tap();
+        const last = await p.button('August 31: add a date').boundingBox();
+        assert.ok(last.y + last.height <= size.height && last.height >= 44, `${last.height}`);
+        await p.button('Year').tap();
+        await p.app.locator('.outing').nth(3).waitFor();
+        assert.equal(await over(), 0);
+        await p.axe();
+        await p.button('Sunset by the bay').tap();
+        assert.equal(await over(), 0);
+        await p.axe();
+        await p.button('Edit').tap();
+        assert.equal(await over(), 0);
+        await p.axe();
+        assert.deepEqual(p.errors, []);
+      }),
+    ),
   ),
   visit({ block: 'dates', motion: true }, async (p) =>
     step('dates: moves gently, and settles', async () => {

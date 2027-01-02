@@ -28,7 +28,7 @@ Connect that page with `ntn api v1/custom_block_definitions/<definition id> -X P
 `{"pages": [{"key": "home", "page_id": "<page id>"}]}`, or the guide just says where to go.
 
 It plays as you scroll: `src/film.ts` in its folder holds each scene still and the styles move it. For
-people who ask for less motion, it's an ordinary page.
+people who ask for less motion, it's an ordinary page. On a Mac or an iPad, each scene fills the window.
 
 To put your names and a dot for each month together on its cover, add `blocks/guide/personal.json`,
 which git ignores:
@@ -44,7 +44,9 @@ which git ignores:
 
 A third block, `dates`, is a journal two people keep of their year. It opens on this month, where
 each day fills with a photo, then lists every date with a note from each of them in their own
-colour. Tap an empty day to add a date, or **Year** to see all twelve months. It needs one database:
+colour. Tap an empty day to add a date, or **Year** to see all twelve months. On a Mac, or an iPad on its
+side, the month stays on screen next to its dates, and the arrow keys turn the month and the photos.
+It needs one database:
 
 | Column | Type |
 |---|---|

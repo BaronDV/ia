@@ -14,6 +14,8 @@ export function film(root: HTMLElement, plays: Record<string, Play> = {}) {
   let height = 0;
   let width = 0;
   let waiting = false;
+  /** How tall a scene is: the window, unless Notion has stretched that to show the whole page. */
+  const tall = () => Math.min(innerHeight, 1600);
 
   const seen = new IntersectionObserver((all) => all.forEach((one) => one.isIntersecting && (one.target.classList.add('in'), seen.unobserve(one.target))), { rootMargin: '0px 0px -12% 0px' });
   root.querySelectorAll('.rise').forEach((el) => seen.observe(el));
@@ -38,10 +40,10 @@ export function film(root: HTMLElement, plays: Record<string, Play> = {}) {
   };
   const size = () => {
     const fits = !calm.matches && innerHeight >= 440;
-    if (height && fits && innerWidth === width && Math.abs(Math.min(innerHeight, 1000) - height) < 80) return;
+    if (height && fits && innerWidth === width && Math.abs(tall() - height) < 80) return;
     stop();
     if (!fits || page.scrollHeight < innerHeight * 1.5) return;
-    height = Math.min(innerHeight, 1000);
+    height = tall();
     width = innerWidth;
     root.classList.add('film');
     root.style.setProperty('--h', `${height}px`);

@@ -1,6 +1,6 @@
 /* On top of Today's styles and the two colours. */
 #root { padding-top: 20px; overflow-x: clip; }
-#root > .small { margin-top: 32px; }
+#root .list > .small { margin-top: 32px; }
 body { isolation: isolate; }
 /* The same soft light as the guide, behind the title */
 body::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 620px; background: radial-gradient(circle at 12% 12%, var(--one-tint), #0000 58%), radial-gradient(circle at 92% 46%, var(--two-tint), #0000 56%); mask: linear-gradient(#000 45%, #0000); -webkit-mask: linear-gradient(#000 45%, #0000); pointer-events: none; }
@@ -46,7 +46,9 @@ li { display: block; min-height: 0; border: 0; }
 .days small i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 .us { position: absolute; z-index: 1; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--both); }
 .photo .us { outline: 1.5px solid #fff; }
-.days + section { margin-top: 40px; }
+.list > section { margin-top: 40px; }
+.tiles em { display: none; font-style: normal; }
+.arrow { display: none; }
 .hint { margin-top: 20px; }
 section[aria-labelledby] { margin-top: 72px; }
 section > h2 { margin-bottom: 24px; font-size: 44px; line-height: 1.05; font-weight: 300; letter-spacing: -0.015em; }
@@ -127,7 +129,7 @@ time b { font-size: 34px; line-height: 1; font-weight: 200; letter-spacing: -0.0
 #viewer :focus-visible { outline-color: #fff; outline-offset: -2px; }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; min-height: 52px; }
 .strip { display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-.strip > div { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+.strip > div { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .strip img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .strip .missing { background: none; color: #bbb; }
 
@@ -156,3 +158,99 @@ time b { font-size: 34px; line-height: 1; font-weight: 200; letter-spacing: -0.0
   #viewer[open] { animation: appear 0.3s ease-out; }
   @keyframes appear { from { opacity: 0; } }
 }
+
+/* ---------- Larger screens ---------- */
+/* A mouse or trackpad */
+@media (hover: hover) and (pointer: fine) {
+  .tiles button:not(.now, .has):hover { border-color: var(--edge); color: var(--ink); background: var(--bg); }
+  .days button:not(.has):hover::before { content: ''; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; opacity: 0.55; }
+  .tiles img, .shot img { transition: scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .tiles button:hover img { scale: 1.06; }
+  .card:hover .shot img { scale: 1.04; }
+  .new:hover { background: linear-gradient(90deg, var(--one-tint), var(--two-tint)); }
+  .turn button { border-radius: 50%; }
+  .turn button:hover { background: color-mix(in srgb, var(--ink) 7%, #0000); }
+  .pill:not(.strong):hover { background: var(--one-tint); }
+  nav button:hover { color: var(--ink); }
+}
+
+/* An iPad, or a small window */
+@media (min-width: 720px) {
+  #root { max-width: 920px; padding: 32px 40px 96px; }
+  header { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  header > div { display: contents; }
+  header h1 { font-size: 84px; }
+  header p { grid-row: 2; grid-column: 1 / -1; font-size: 17px; }
+  .days, .weekdays { gap: 8px; margin-inline: 0; }
+  .weekdays { margin-bottom: 10px; }
+  .days button { aspect-ratio: 1; padding: 9px 11px; border-radius: 16px; font-size: 15px; flex-direction: column; align-items: start; justify-content: end; }
+  .days small { order: -1; padding: 0 0 5px; }
+  .days .has > span { font-weight: 600; }
+  .tiles .has em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; width: 100%; font-size: 13px; line-height: 1.25; text-align: start; overflow-wrap: anywhere; }
+  /* A photo speaks for itself. Its name shows when you point at it. */
+  .tiles .photo:not(:has(.missing)) em { display: none; }
+  .us { top: 10px; right: 10px; }
+  .year { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .year button { padding: 14px 18px; border-radius: 24px; font-size: 18px; }
+  .outings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 28px; align-items: start; }
+  .outing > .milestone { order: 1; margin: 6px 0 0; }
+  .outing > .milestone b { font-size: 88px; }
+
+  /* One date */
+  #sheet .bar { max-width: none; padding-inline: 40px; background: color-mix(in srgb, var(--bg) 35%, #0000); }
+  #sheet .body { max-width: 720px; padding: 24px 40px 72px; }
+  #sheet .body h2 { font-size: 56px; }
+  .body > .photos > * { width: 148px; height: 148px; }
+  .arrow { position: absolute; top: calc(50% + 10px); right: 24px; translate: 0 -50%; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #0009; }
+  .arrow.back { right: auto; left: 24px; }
+  .arrow svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .back.arrow svg { rotate: 180deg; }
+  #viewer[data-at='first'] .back, #viewer[data-at='last'] .arrow:not(.back) { visibility: hidden; }
+  .strip > div { padding-bottom: 32px; }
+
+  /* Writing one is a small window over the page, not a page of its own */
+  #sheet:has(#date-name) { width: 640px; height: fit-content; max-height: calc(100dvh - 64px); margin: auto; border-radius: 28px; box-shadow: 0 24px 80px #0004; }
+  #sheet:has(#date-name)::backdrop { background: #0006; }
+  #sheet:has(#date-name) .bar { padding-inline: 32px; padding-top: 6px; }
+  #sheet:has(#date-name) .body { padding: 12px 32px 36px; }
+  #sheet:has(#date-name) .body h2 { font-size: 40px; }
+}
+
+/* An iPad on its side, or a Mac */
+@media (min-width: 1000px) {
+  #root { max-width: 2000px; padding-inline: clamp(40px, 4vw, 88px); }
+  .year { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .outings { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+  /* The month on the left, and its dates on the right */
+  #root.in-days { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); column-gap: clamp(40px, 4vw, 80px); padding-block: 0; }
+  .in-days .list { padding-block: 40px 96px; }
+  .in-days .list > :first-child { margin-top: 0; }
+  .in-days .outings { grid-template-columns: minmax(0, 1fr); gap: 64px; }
+  .in-days .outing > .milestone { order: 0; margin: 0 0 6px; }
+  .in-days .hint { display: grid; align-content: center; min-height: calc(100dvh - 136px); font-size: 28px; line-height: 1.25; font-weight: 300; text-align: center; }
+
+  /* Each month's name stays next to its dates */
+  .in-year .list > section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .in-year section > h2 { position: sticky; top: 24px; }
+
+  /* The photos on the left, and the words on the right */
+  #sheet .body:has(> .photos) { --tall: max(360px, 100dvh - 132px); max-width: none; display: grid; grid-template-columns: minmax(0, calc(var(--tall) * 0.8)) minmax(300px, 520px); grid-template-rows: repeat(9, auto) 1fr; gap: 0 clamp(40px, 6vw, 96px); justify-content: center; padding-top: 12px; }
+  #sheet .body:has(> .photos > :nth-child(2)) { --tall: max(360px, 100dvh - 262px); }
+  #sheet .body:has(> .photos) > * { grid-column: 2; margin-top: 28px; }
+  #sheet .body:has(> .photos) > h2 { margin-top: 5vh; }
+  #sheet .body:has(> .photos) > h2 + .bad + p { margin-top: 10px; }
+  #sheet .body > .photos { grid-area: 1 / 1 / -1 / 2; margin-top: 0; align-content: start; }
+}
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
+  .days .photo:not(:has(.missing)):hover em { display: -webkit-box; }
+  .days .photo:not(:has(.missing)):hover::after { inset: 0; background: linear-gradient(#0003, #000a 45%, #000c); }
+}
+/* The month fills the window and stays still while you scroll its dates */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .in-days .pane { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; height: 100dvh; padding-block: 32px 36px; }
+  .in-days .calendar { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .in-days .days { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .in-days .days button { height: 100%; aspect-ratio: auto; }
+}
+@media (min-width: 1000px) and (max-height: 599px) { .in-days .pane { padding-block: 32px; } }
