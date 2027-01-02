@@ -1,0 +1,54 @@
+/* On top of Today's styles and the two colours. */
+#root { padding-top: 20px; }
+html { background: var(--bg); }
+body { background: none; }
+body::before { content: ''; position: fixed; z-index: -1; inset: 0; background: radial-gradient(circle at 8% 14%, var(--one-tint), #0000 56%), radial-gradient(circle at 96% 62%, var(--two-tint), #0000 56%); }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.overview { display: grid; gap: 32px; }
+.overview header { display: grid; gap: 10px; }
+.turner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.turner > div { display: flex; gap: 4px; margin-right: -10px; }
+.arrow { display: grid; place-items: center; width: 44px; height: 44px; }
+.arrow svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.arrow.back svg { rotate: 180deg; }
+.arrow:disabled { opacity: 0.25; cursor: default; }
+h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+h1 span { font-size: clamp(48px, 16vw, 84px); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+h1 small { font-size: 20px; letter-spacing: 0; }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { display: grid; align-content: start; gap: 4px; padding: 20px 18px; border-radius: 24px; background: var(--mine-tint); border: 1px solid color-mix(in srgb, var(--mine) 32%, #0000); overflow-wrap: anywhere; }
+.card h2 { font-size: 15px; margin-bottom: 8px; }
+.card h2::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--mine); vertical-align: 1px; }
+.card .big { font-size: clamp(26px, 7.6vw, 34px); line-height: 1.1; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.card .soft { color: color-mix(in srgb, var(--soft) 78%, var(--ink)); }
+.card .line { height: 6px; margin: 10px 0 6px; background: color-mix(in srgb, var(--mine) 24%, var(--mine-tint)); }
+.first .line b, .second .line b { background: var(--mine); }
+.owing { padding: 16px 22px; border-radius: 24px; background: linear-gradient(90deg, var(--one-tint), var(--two-tint)); overflow-wrap: anywhere; }
+.owing b { white-space: nowrap; }
+
+.halves { display: grid; gap: 40px; }
+.block { display: grid; align-content: start; gap: 18px; }
+.block h2 { font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; }
+.category { display: grid; gap: 6px; }
+.category > div { display: grid; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 14px; }
+.category p { text-align: end; font-size: 15px; font-variant-numeric: tabular-nums; }
+.category .line { height: 8px; border-radius: 4px; background: none; }
+.category .line b { min-width: 2px; border-radius: 4px; }
+li .name { display: grid; gap: 2px; padding: 12px 0; line-height: 1.35; }
+li .name small.soft { padding: 0; }
+li > b { flex: none !important; font-weight: 400; font-variant-numeric: tabular-nums; }
+.line b { animation: none; }
+
+/* ---------- iPad and Mac ---------- */
+@media (min-width: 720px) {
+  #root { max-width: 1240px; padding: 40px clamp(40px, 5vw, 88px) 72px; }
+  .overview { gap: 44px; }
+  h1 span { font-size: clamp(72px, 9vw, 128px); }
+  h1 small { font-size: 26px; }
+  .pair { gap: 20px; }
+  .card { padding: 28px 30px; border-radius: 28px; }
+  .card .big { font-size: 48px; }
+  .halves { grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 104px); }
+}
+@media (min-width: 1800px) { #root { zoom: 1.25; max-width: 1600px; } }

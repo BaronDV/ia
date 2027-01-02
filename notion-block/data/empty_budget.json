@@ -1,0 +1,72 @@
+{
+  "type": "worker",
+  "name": "Plan",
+  "icon": "🗓️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "pay",
+          "name": "Pay"
+        },
+        {
+          "id": "bill",
+          "name": "Bill"
+        },
+        {
+          "id": "saving",
+          "name": "Saving"
+        },
+        {
+          "id": "limit",
+          "name": "Limit"
+        },
+        {
+          "id": "payday",
+          "name": "Payday"
+        }
+      ]
+    },
+    "amount": {
+      "name": "Amount",
+      "type": "number"
+    },
+    "cutoff": {
+      "name": "Cutoff",
+      "type": "select",
+      "options": [
+        {
+          "id": "10th",
+          "name": "10th"
+        },
+        {
+          "id": "25th",
+          "name": "25th"
+        },
+        {
+          "id": "both",
+          "name": "Both"
+        }
+      ]
+    },
+    "from": {
+      "name": "From",
+      "type": "date"
+    },
+    "until": {
+      "name": "Until",
+      "type": "date"
+    },
+    "day": {
+      "name": "Day",
+      "type": "date"
+    }
+  },
+  "rows": []
+}

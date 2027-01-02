@@ -32,11 +32,12 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell(...['guide.home', 'brain.playbook'].flatMap((key) => ['--bind-page', `${key}=00000000-0000-4000-8000-0000000000e1`]));
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.tasks', 'brain.projects', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.tasks', 'brain.projects', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals', 'money.spending', 'money.budget', 'money.shared', 'overview.shared', 'overview.first_spending', 'overview.second_spending', 'overview.first_budget', 'overview.second_budget'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
-const helped = await startShell('--bind-data-source', 'answers.second_plan=unfinished_plan.json', { VITE_PHOTO_HELPER: HELPER });
-const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain', playbook: 'Playbook', answers: 'Our answers' };
+/** And the second person's expenses, where the two columns of what they share are swapped. */
+const helped = await startShell(...['answers.second_plan=unfinished_plan.json', 'money.spending=worker_second_spending.json', 'money.budget=worker_second_budget.json', 'money.shared=swapped_shared.json'].flatMap((one) => ['--bind-data-source', one]), { VITE_PHOTO_HELPER: HELPER });
+const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain', playbook: 'Playbook', answers: 'Our answers', money: 'Expenses', overview: 'Our money' };
 
 const browser = await chromium.launch();
 /** One phone on the block, with its own copy of the sample data. */
@@ -1256,6 +1257,320 @@ const visits = [
       assert.deepEqual(p.errors, []);
     });
   }),
+  /* ---------- Expenses ---------- */
+  visit({ block: 'money' }, async (p) => {
+    const left = (text) => p.app.locator('h1').getByText(text, { exact: true }).waitFor();
+    const spent = () => p.frame().evaluate(() => [...document.querySelectorAll('.spent li')].map((li) => li.innerText.replace(/\n+/g, ' | ')));
+    const owes = (text) => p.app.locator('.owing').getByText(text, { exact: true }).waitFor();
+    const save = () => p.button('Save').tap();
+    const amount = () => p.app.getByLabel('How much?');
+    await step('money: what is left after bills and savings', async () => {
+      await left('₱10,151');
+      await p.app.getByText('Mar 10 to Mar 23', { exact: true }).waitFor();
+      await p.app.getByText('About ₱725 a day until Mar 24.').waitFor();
+      await owes('Alex owes you ₱130');
+      assert.deepEqual((await spent()).sort(), ['Dinner by the bay | Dates · Split, you paid ₱900 | ₱450', 'Grab | Transport | ₱220', 'Halo-halo | Dates · Alex’s treat | ₱0', 'Lunch | Food | ₱180']);
+      assert.deepEqual(await p.app.locator('.bill').evaluateAll((all) => all.map((li) => `${li.innerText.replace(/\n+/g, ' ')}${li.classList.contains('over') ? ' (paid)' : ''}`)), ['Phone ₱999 (paid)', 'Internet ₱1,500', 'Savings ₱2,500']);
+      assert.deepEqual(await p.app.locator('.limits').first().locator('p').evaluateAll((all) => all.map((el) => el.innerText.replace(/\n+/g, ' '))), ['Food ₱180 of ₱3,000', 'Transport ₱220 of ₱1,000']);
+      await p.shot('money');
+      await p.axe();
+    });
+    await step('money: an expense is an amount and a tap', async () => {
+      await p.button('Add an expense').tap();
+      assert.equal(await p.frame().evaluate(() => document.activeElement.id), 'amount');
+      await p.shot('money-add');
+      await p.axe();
+      await save();
+      assert.equal(await sheet(p).count(), 1); // an amount is needed
+      await amount().fill('1,250.50');
+      await p.app.getByRole('radio', { name: 'Groceries' }).check();
+      await save();
+      await left('₱8,900.50');
+      assert.ok((await spent()).includes('Groceries | ₱1,250.50'));
+      await p.button('Change Groceries, ₱1,250.50').tap();
+      await amount().fill('1000');
+      await p.app.getByLabel('What was it? (optional)').fill('Market');
+      await p.app.getByLabel('Day').fill('2027-03-11');
+      await save();
+      await left('₱9,151');
+      await p.app.getByText('Thursday, Mar 11').waitFor();
+      await p.button('Change Market, ₱1,000').tap();
+      await p.button('Remove this expense').tap();
+      await p.button('Tap again to remove it').tap();
+      await left('₱10,151');
+      await p.button('Undo').tap();
+      await left('₱9,151');
+    });
+    await step('money: what you buy often takes one tap', async () => {
+      await p.button('Add Lunch, ₱180').tap();
+      await left('₱8,971');
+      await p.button('Undo').tap();
+      await left('₱9,151');
+    });
+    await step('money: split a date, and see who owes who', async () => {
+      await p.button('Add an expense').tap();
+      await amount().fill('501.01');
+      await p.app.getByRole('radio', { name: 'Split' }).check();
+      await p.app.getByText('Alex owes you ₱250.50.').waitFor();
+      await p.app.getByRole('radio', { name: 'Alex' }).check();
+      await p.app.getByText('You owe Alex ₱250.50.').waitFor();
+      await p.app.getByLabel('What was it? (optional)').fill('Ramen');
+      await p.shot('money-split');
+      await p.axe();
+      await save();
+      await owes('You owe Alex ₱120.50');
+      await left('₱8,900.50');
+      assert.ok((await spent()).includes('Ramen | Dates · Split, Alex paid ₱501.01 | ₱250.50'));
+    });
+    await step('money: a treat counts for whoever paid', async () => {
+      await p.button('Change Ramen, ₱250.50').tap();
+      await p.app.getByRole('radio', { name: 'Treat' }).check();
+      await p.app.getByText('It counts for Alex, and not for you.').waitFor();
+      await p.app.getByRole('radio', { name: 'Me', exact: true }).check();
+      await p.app.getByText('All of it counts for you.').waitFor();
+      await save();
+      await left('₱8,649.99');
+      await owes('Alex owes you ₱130');
+      await p.button('Change Ramen, ₱501.01').tap();
+      await p.app.getByRole('radio', { name: 'Just me' }).check();
+      await save();
+      await p.app.getByText('Dates', { exact: true }).first().waitFor();
+      assert.ok((await spent()).includes('Ramen | Dates | ₱501.01'));
+      await left('₱8,649.99');
+    });
+    await step('money: settle up, and take it back', async () => {
+      await p.button('Settled').tap();
+      await said(p, 'Settled');
+      assert.equal(await p.app.locator('.owing').count(), 0);
+      await p.button('Undo').tap();
+      await owes('Alex owes you ₱130');
+      await left('₱8,649.99');
+    });
+    await step('money: tick a bill, or pay another amount', async () => {
+      await p.button('Internet: paid').tap();
+      await left('₱8,649.99');
+      assert.equal(await p.button('Internet: paid').getAttribute('aria-pressed'), 'true');
+      await p.button('Internet: paid').tap();
+      await p.button('Change Internet, ₱1,500').tap();
+      await p.app.getByLabel('How much was it this time?').fill('1700');
+      await p.button('Paid').tap();
+      await left('₱8,449.99');
+      await p.button('Savings: put away').tap();
+      await left('₱8,449.99');
+      await p.app.getByText('2 of 2 done').waitFor();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'money' }, async (p) => {
+    const left = (text) => p.app.locator('h1').getByText(text, { exact: true }).waitFor();
+    await step('money: earlier cutoffs, also from long ago', async () => {
+      assert.ok(await p.button('Next cutoff').isDisabled());
+      await p.button('Previous cutoff').tap();
+      await p.app.getByText('Feb 25 to Mar 9', { exact: true }).waitFor();
+      await left('₱745.50');
+      await p.app.locator('h1').getByText('over').waitFor();
+      await p.app.getByText('Yesterday').waitFor();
+      await p.button('Show earlier days').tap();
+      await p.app.getByText('Birthday lunch').waitFor();
+      await p.shot('money-earlier');
+      await p.axe();
+      for (let i = 0; i < 6; i++) await p.button('Previous cutoff').tap();
+      await p.app.getByText('Nov 25 to Dec 9', { exact: true }).waitFor();
+      await p.app.getByText('Old shoes').waitFor();
+      await p.app.locator('h1').getByText('was left').waitFor();
+      for (let i = 0; i < 7; i++) await p.button('Next cutoff').tap();
+      await left('₱10,151');
+    });
+    await step('money: another pay and payday, for this cutoff alone', async () => {
+      await p.button('Paid on Wed, Mar 10').tap();
+      await p.app.getByLabel('Pay this cutoff').fill('20000');
+      await p.app.getByLabel('Paid on').fill('2027-03-09');
+      await p.shot('money-once');
+      await p.axe();
+      await p.button('Save').tap();
+      await left('₱13,986'); // yesterday's lunch is in this cutoff now
+      await p.app.getByText('Mar 9 to Mar 23', { exact: true }).waitFor();
+      await p.button('Previous cutoff').tap();
+      await p.app.getByText('Feb 25 to Mar 8', { exact: true }).waitFor();
+      await p.button('Next cutoff').tap();
+      await p.button('Paid on Tue, Mar 9').tap();
+      await p.button('Back to usual').tap();
+      await left('₱10,151');
+    });
+    await step('money: change the plan from now on, and the past stays', async () => {
+      await p.button('Previous cutoff').tap();
+      const before = await p.app.locator('h1').innerText();
+      await p.button('Next cutoff').tap();
+      await p.button('Change my plan').tap();
+      await p.app.getByText('Paid on the 10th').waitFor();
+      await p.shot('money-plan');
+      await p.axe();
+      await p.button('Change pay').tap();
+      await p.app.getByLabel('On the 10th').fill('18000');
+      await p.app.getByLabel('On the 25th').fill('17000');
+      await p.button('Done').tap();
+      await p.button('Change bills').tap();
+      await p.button('Change Internet').tap();
+      await p.app.getByLabel('How much?').fill('1000');
+      await p.button('Save').tap();
+      await p.button('Done').tap();
+      await p.app.locator('.total').first().getByText('₱13,501').waitFor();
+      await p.button('Done').tap();
+      await left('₱12,651');
+      await p.button('Previous cutoff').tap();
+      assert.equal(await p.app.locator('h1').innerText(), before);
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'money', url: helped.shellUrl }, async (p) =>
+    step('money: the other one sees the same split from their side', async () => {
+      await p.app.locator('.owing').getByText('You owe Sam ₱130', { exact: true }).waitFor();
+      // 15,000 minus 799 and 3,000, then 150, 1,200, half of 900 and the 260 treat.
+      await p.app.locator('h1').getByText('₱9,141', { exact: true }).waitFor();
+      await p.app.getByText('Dates · Split, Sam paid ₱900').waitFor();
+      await p.app.getByText('Dates · Your treat').waitFor();
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
+  visit({ block: 'money', url: fresh.shellUrl, now: '2027-01-03T13:00:00+08:00', motion: true }, async (p) => {
+    const title = (name) => p.app.getByRole('heading', { name, exact: true }).waitFor();
+    const still = () => p.page.waitForTimeout(700);
+    await step('money: starts with the form, one question at a time', async () => {
+      await title('Plan your cutoffs');
+      await still();
+      await p.shot('money-form');
+      await p.axe();
+      await p.button('Start').tap();
+      await title('What’s your pay?');
+      await p.app.getByLabel('On the 10th').fill('abc');
+      await p.button('Next').tap();
+      await title('What’s your pay?');
+      await p.app.getByLabel('On the 10th').fill('20,000');
+      await p.app.getByLabel('On the 25th').fill('18000');
+      await still();
+      await p.shot('money-form-pay');
+      await p.axe();
+      await p.button('Next').tap();
+      await title('Which bills do you pay every month?');
+      await p.button('Rent').tap();
+      await p.app.getByLabel('How much?').fill('7000');
+      await p.button('Save').tap();
+      assert.equal(await sheet(p).count(), 1); // it asks which cutoff
+      await p.app.getByRole('radio', { name: 'The 25th' }).check();
+      await p.shot('money-form-bill');
+      await p.axe();
+      await p.button('Save').tap();
+      await p.button('Add a bill').tap();
+      await p.app.getByLabel('What is it?').fill('Gym');
+      await p.app.getByLabel('How much?').fill('1500');
+      await p.app.getByRole('radio', { name: 'Both' }).check();
+      await p.button('Save').tap();
+      await p.button('Change Gym').waitFor();
+      assert.equal(await p.button('Rent').count(), 0);
+      await still();
+      await p.shot('money-form-bills');
+      await p.axe();
+      await p.button('Next').tap();
+      await p.button('Emergency fund').tap();
+      await p.app.getByLabel('How much?').fill('2000');
+      await p.button('Save').tap();
+      await p.button('Next').tap();
+      await p.button('Food').tap();
+      await p.app.getByLabel('At most, each cutoff').fill('4000');
+      await p.button('Save').tap();
+      await p.button('Change Food').waitFor();
+      await p.button('Next').tap();
+      await title('What’s left to spend');
+      assert.deepEqual(await p.app.locator('.total .free').allInnerTexts(), ['₱16,500\nleft to spend', '₱7,500\nleft to spend']);
+      await still();
+      await p.shot('money-form-total');
+      await p.axe();
+    });
+    await step('money: then the app opens, with nothing spent yet', async () => {
+      await p.button('Done').tap();
+      await p.app.locator('h1').getByText('₱7,500', { exact: true }).waitFor();
+      await p.app.getByText('Dec 23 to Jan 7', { exact: true }).waitFor();
+      await p.app.getByText('Nothing yet this cutoff.').waitFor();
+      await p.app.getByText('0 of 2 done').waitFor();
+      assert.equal(await p.app.locator('header .line b').evaluate((el) => el.getBoundingClientRect().width), 0);
+      await p.shot('money-start');
+      await p.axe();
+      assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'money', url: fresh.shellUrl }, async (p) =>
+    step('money: works without a plan too', async () => {
+      await p.button('Close').tap();
+      await p.app.locator('h1').getByText('₱0', { exact: true }).waitFor();
+      await p.button('Add an expense').tap();
+      await p.app.getByLabel('How much?').fill('90');
+      await p.app.getByLabel('How much?').press('Enter');
+      await p.app.locator('h1').getByText('₱90', { exact: true }).waitFor();
+      await p.app.getByText('spent so far').waitFor();
+      await p.app.getByRole('button', { name: 'Plan your cutoffs', exact: false }).waitFor();
+      await p.shot('money-no-plan');
+      await p.axe();
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
+  ...[{ size: { width: 320, height: 568 }, dark: true }, { size: { width: 834, height: 1100 } }, { size: { width: 1194, height: 720 }, dark: true }, { size: { width: 1440, height: 820 }, mouse: true }, { size: { width: 2328, height: 1130 }, mouse: true }].map((screen) =>
+    visit({ block: 'money', ...screen }, async (p) =>
+      step(`money: fits a screen of ${screen.size.width} by ${screen.size.height}`, async () => {
+        const press = (at) => (screen.mouse ? at.click() : at.tap());
+        const fits = async () => assert.equal(await p.frame().evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map((d) => d.scrollWidth - d.clientWidth))), 0);
+        await p.app.locator('h1').getByText('₱10,151', { exact: true }).waitFor();
+        await fits();
+        await p.axe();
+        await p.shot(`money-${screen.size.width}`);
+        await press(p.button('Add an expense'));
+        await p.app.getByLabel('How much?').fill('12345678.90');
+        await p.app.getByLabel('What was it? (optional)').fill(`${'Extraordinarilylongword'.repeat(3)} and more`);
+        await p.app.getByRole('radio', { name: 'Split' }).check();
+        await fits();
+        await p.axe();
+        await p.shot(`money-${screen.size.width}-add`);
+        await press(p.button('Save'));
+        await p.app.locator('h1').getByText('over').waitFor();
+        await fits();
+        await p.axe();
+        await press(p.button('Change my plan'));
+        await fits();
+        await press(p.button('Change bills'));
+        await fits();
+        await p.axe();
+        await press(p.button('Change Internet'));
+        await fits();
+        assert.deepEqual(p.errors, []);
+      }),
+    ),
+  ),
+  ...[{}, { size: { width: 320, height: 568 }, dark: true }, { size: { width: 834, height: 1100 }, dark: true }, { size: { width: 1440, height: 820 }, mouse: true }, { size: { width: 2328, height: 1130 }, mouse: true }].map((screen) =>
+    visit({ block: 'overview', ...screen }, async (p) =>
+      step(`overview: both of them side by side, ${screen.size?.width ?? 390} wide`, async () => {
+        const fits = async () => assert.equal(await p.frame().evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+        await p.app.locator('h1').getByText('₱2,910', { exact: true }).waitFor();
+        assert.deepEqual(await p.app.locator('.card').evaluateAll((all) => all.map((el) => el.innerText.replace(/\n+/g, ' '))), ['Sam ₱850 spent ₱10,151 left to spend', 'Alex ₱2,060 spent ₱9,141 left to spend']);
+        await p.app.locator('.owing').getByText('Alex owes Sam ₱130', { exact: true }).waitFor();
+        assert.equal(await p.app.getByText('16,000', { exact: false }).count(), 0); // nobody's pay
+        await fits();
+        await p.axe();
+        await p.shot(`overview-${screen.size?.width ?? 390}`);
+        await (screen.mouse ? p.button('Previous cutoff').click() : p.button('Previous cutoff').tap());
+        await p.app.getByText('Feb 25 to Mar 9', { exact: true }).waitFor();
+        await p.app.getByText('Split, Sam paid · Settled').waitFor();
+        await fits();
+        await p.axe();
+        assert.deepEqual(p.errors, []);
+      }),
+    ),
+  ),
+  visit({ block: 'overview', url: fresh.shellUrl }, async (p) =>
+    step('overview: nothing yet', async () => {
+      await p.app.getByText('No plan yet').nth(1).waitFor();
+      await p.axe();
+      assert.deepEqual(p.errors, []);
+    }),
+  ),
   /* ---------- My day ---------- */
   visit({ block: 'day' }, async (p) => {
     const list = () => p.app.locator('ol .thing').evaluateAll((all) => all.map((li) => `${li.querySelector('.name').innerText}${li.classList.contains('over') ? ' (done)' : ''}`));

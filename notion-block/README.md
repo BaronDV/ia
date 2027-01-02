@@ -80,6 +80,26 @@ tapped **Start the year**, then asks each question again and keeps both answers 
 reads. Connect `first_plan` and `second_plan` to each person's Year plan, `first_goals` and `second_goals` to their
 Resolutions, and `together` to the list they share. Names come from `blocks/guide/personal.json`.
 
+## Expenses and Our money
+
+`money` is one person's expenses, cutoff by cutoff. It opens with a form: pay, monthly bills, savings and limits. After
+that it shows what's left to spend, and adding an expense is an amount and a tap. An expense can be split in half, or be
+a treat. Each person gets a page with their own lists, and both pages use the same **Shared** list. `overview` shows
+them side by side, and only reads.
+
+A cutoff starts on payday: the 10th or the 25th, or the last working day before it. `blocks/money/src/paydays.ts` knows
+the weekends and holidays in the Philippines. Holidays that are announced late are changed in the app, for that cutoff.
+
+| List | Columns | How many |
+|---|---|---|
+| Spending | What (title), Amount (number), Day (date), Category (select), Bill (text) | One each |
+| Plan | Name (title), Kind (select with Pay, Bill, Saving, Limit and Payday), Amount (number), Cutoff (select with 10th, 25th and Both), From, Until and Day (dates) | One each |
+| Shared | What (title), two numbers named after both people, such as "A paid" and "B paid", Split and Settled (checkboxes), Day (date), Category (select) | One |
+
+On each page, connect `me` to the number of whoever it belongs to, and `other` to the other one. The app takes both names
+from these columns, and its colour from `blocks/guide/personal.json`. The categories are the options of **Category**, so
+you can rename them in Notion. A change to the plan counts from the current cutoff on, and older cutoffs keep what they had.
+
 ## My day
 
 A fourth block, `day`, is one page to open every morning: up to three things for today, your habits,

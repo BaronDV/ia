@@ -370,6 +370,77 @@ worker.customBlock('answers', {
   grants: [{ action: 'page.read', resource: 'data_sources' }],
 });
 
+/** What someone spends, cutoff by cutoff. Each person gets a page with their own lists, and both use the same Shared. */
+const spendingOf = (name: string) => ({
+  name,
+  description: 'One row for each expense',
+  properties: {
+    name: { name: 'What', type: 'title' },
+    amount: { name: 'Amount', type: 'number' },
+    day: { name: 'Day', type: 'date' },
+    category: { name: 'Category', type: 'select' },
+    bill: { name: 'Bill', type: 'rich_text' },
+  },
+}) as const;
+const budgetOf = (name: string) => ({
+  name,
+  description: 'Pay, bills, savings and limits. Kind needs Pay, Bill, Saving, Limit and Payday. Cutoff needs 10th, 25th and Both.',
+  properties: {
+    name: { name: 'Name', type: 'title' },
+    kind: { name: 'Kind', type: 'select' },
+    amount: { name: 'Amount', type: 'number' },
+    cutoff: { name: 'Cutoff', type: 'select' },
+    from: { name: 'From', type: 'date' },
+    until: { name: 'Until', type: 'date' },
+    day: { name: 'Day', type: 'date' },
+  },
+}) as const;
+/** `me` is the column of whoever the page belongs to. The apps read both names from the columns. */
+const sharedCosts = {
+  name: 'Shared',
+  description: 'What two people split or treat each other to. Swap the two columns with the amounts on the other page.',
+  properties: {
+    name: { name: 'What', type: 'title' },
+    me: { name: 'First paid', type: 'number' },
+    other: { name: 'Second paid', type: 'number' },
+    split: { name: 'Split', type: 'checkbox' },
+    settled: { name: 'Settled', type: 'checkbox' },
+    day: { name: 'Day', type: 'date' },
+    category: { name: 'Category', type: 'select' },
+  },
+} as const;
+worker.customBlock('money', {
+  version: 1,
+  name: 'Expenses',
+  description: 'What’s left to spend this cutoff, after bills and savings.',
+  icon: { type: 'emoji', emoji: '💸' },
+  slashCommand: 'money',
+  path: './blocks/money',
+  command: 'npx vite build',
+  output: 'dist',
+  dataSources: { spending: spendingOf('Spending'), budget: budgetOf('Plan'), shared: sharedCosts },
+  grants: [
+    { action: 'page.read', resource: 'data_sources' },
+    { action: 'page.insert', resource: 'data_sources' },
+    { action: 'page.update', resource: 'data_sources' },
+    // Undo and Remove move a row to Notion's archive. Nothing is ever deleted.
+    { action: 'page.archive', resource: 'data_sources' },
+  ],
+});
+/** Both of them, side by side. It only reads. */
+worker.customBlock('overview', {
+  version: 1,
+  name: 'Our money',
+  description: 'What you both spent this cutoff, and who owes who.',
+  icon: { type: 'emoji', emoji: '🪙' },
+  slashCommand: 'overview',
+  path: './blocks/overview',
+  command: 'npx vite build',
+  output: 'dist',
+  dataSources: { first_spending: spendingOf('First spending'), first_budget: budgetOf('First plan'), second_spending: spendingOf('Second spending'), second_budget: budgetOf('Second plan'), shared: sharedCosts },
+  grants: [{ action: 'page.read', resource: 'data_sources' }],
+});
+
 /** Saves photos picked in the journal. It needs a connection that can only open the dates, in NOTION_API_TOKEN. */
 worker.webhook('photo', {
   title: 'Photos from the journal',

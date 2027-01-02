@@ -1,0 +1,170 @@
+{
+  "type": "worker",
+  "name": "Sam's spending",
+  "icon": "💸",
+  "schema": {
+    "name": {
+      "name": "What",
+      "type": "title"
+    },
+    "amount": {
+      "name": "Amount",
+      "type": "number"
+    },
+    "day": {
+      "name": "Day",
+      "type": "date"
+    },
+    "category": {
+      "name": "Category",
+      "type": "select",
+      "options": [
+        {
+          "id": "food",
+          "name": "Food"
+        },
+        {
+          "id": "groceries",
+          "name": "Groceries"
+        },
+        {
+          "id": "transport",
+          "name": "Transport"
+        },
+        {
+          "id": "dates",
+          "name": "Dates"
+        },
+        {
+          "id": "shopping",
+          "name": "Shopping"
+        },
+        {
+          "id": "health",
+          "name": "Health"
+        },
+        {
+          "id": "fun",
+          "name": "Fun"
+        },
+        {
+          "id": "family",
+          "name": "Family"
+        },
+        {
+          "id": "home",
+          "name": "Home"
+        },
+        {
+          "id": "other",
+          "name": "Other"
+        },
+        {
+          "id": "bills",
+          "name": "Bills"
+        },
+        {
+          "id": "savings",
+          "name": "Savings"
+        }
+      ]
+    },
+    "bill": {
+      "name": "Bill",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-00000000701b",
+      "name": "Lunch",
+      "amount": 180,
+      "day": {
+        "start": "2027-03-10"
+      },
+      "category": "Food"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000701c",
+      "name": "Grab",
+      "amount": 220,
+      "day": {
+        "start": "2027-03-10"
+      },
+      "category": "Transport"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000701d",
+      "name": "Phone",
+      "amount": 999,
+      "day": {
+        "start": "2027-03-10"
+      },
+      "category": "Bills",
+      "bill": "00000000-0000-4000-8000-000000007027"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000701e",
+      "name": "Lunch",
+      "amount": 165,
+      "day": {
+        "start": "2027-03-09"
+      },
+      "category": "Food"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000701f",
+      "name": "Grab",
+      "amount": 210,
+      "day": {
+        "start": "2027-03-08"
+      },
+      "category": "Transport"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000007020",
+      "name": "Groceries",
+      "amount": 1840.5,
+      "day": {
+        "start": "2027-03-06"
+      },
+      "category": "Groceries"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000007021",
+      "name": "Lunch",
+      "amount": 170,
+      "day": {
+        "start": "2027-03-02"
+      },
+      "category": "Food"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000007022",
+      "name": "Concert ticket",
+      "amount": 2500,
+      "day": {
+        "start": "2027-02-27"
+      },
+      "category": "Fun"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000007023",
+      "name": "Grab",
+      "amount": 190,
+      "day": {
+        "start": "2027-02-26"
+      },
+      "category": "Transport"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000007024",
+      "name": "Old shoes",
+      "amount": 1900,
+      "day": {
+        "start": "2026-11-28"
+      },
+      "category": "Shopping"
+    }
+  ]
+}
