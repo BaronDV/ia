@@ -2,12 +2,13 @@
 #root { --tone: var(--mine); --tint: var(--mine-tint); padding-top: 20px; overflow-x: clip; }
 html { background: var(--bg); }
 body { background: none; }
-body::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 680px; background: radial-gradient(circle at 12% 6%, var(--one-tint), #0000 62%); mask: linear-gradient(#000 40%, #0000); -webkit-mask: linear-gradient(#000 40%, #0000); pointer-events: none; }
-body:has(#root.second)::before { background: radial-gradient(circle at 12% 6%, var(--two-tint), #0000 62%); }
 dialog { --tone: var(--one); --tint: var(--one-tint); --mine: var(--one); }
 body:has(#root.second) dialog { --tone: var(--two); --tint: var(--two-tint); --mine: var(--two); }
 #root.first, #root.second { background: none; }
 .pre { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* White, with each person's colour in the title. */
+.year h1, .cutoff h1 span, .trip h1 { color: var(--word, var(--mine)); font-weight: 400; }
 
 /* The top */
 /* One thing at a time, with room around it. */
@@ -185,26 +186,83 @@ li .name > .of { display: flex; justify-content: space-between; align-items: bas
   .over .name:hover > span:first-child { text-decoration: line-through; }
 }
 @media (min-width: 720px) {
-  #root:has(.year) { max-width: 1320px; padding: 44px clamp(40px, 5vw, 88px) 72px; }
   #root:has(.planning) { max-width: 760px; padding-top: 32px; }
-  .year { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 56px clamp(40px, 7vw, 120px); align-items: start; }
-  .cats button { grid-template-columns: 112px minmax(0, 1fr) auto; min-height: 88px; }
-  .cats span { font-size: 22px; }
-  .cats small { font-size: 16px; }
-  .year:not(.home) h1 { font-size: clamp(60px, 7vw, 100px); }
-  .year > .half:last-child { padding-top: 10px; }
-  .cutoff > .bar { grid-column: 1 / -1; }
-  #root:has(.trip) { max-width: 1240px; padding: 32px clamp(40px, 5vw, 88px) 72px; }
-  .trip h1 { font-size: clamp(64px, 7.6vw, 112px); }
-  .sides { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 104px); }
-  .year h1 { font-size: clamp(72px, 8.4vw, 124px); }
-  .needs { font-size: 24px; }
   /* A small window over the page, instead of a page of its own. */
   #sheet { width: 640px; height: fit-content; max-height: calc(100dvh - 64px); margin: auto; border-radius: 28px; }
   #sheet::backdrop { background: #0006; }
   #sheet .body { padding-bottom: 40px; }
 }
+/* A menu that stays, and white cards on a quiet ground. */
+.wide.first { --word: light-dark(#5f8a5b, #9cc497); }
+.wide.second { --word: light-dark(#c6668a, #eaa3ba); }
+.wide { --ground: light-dark(#f6f5f3, #161616); --card: light-dark(#fff, #212120); }
+#root.wide { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; max-width: none; min-height: 100dvh; margin: 0; padding: 0; overflow-x: visible; background: var(--ground); }
+.wide > main { width: 100%; max-width: 1360px; padding: 44px clamp(28px, 3.6vw, 60px) 72px; }
+.menu { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; height: 100dvh; margin: 0; padding: 36px 16px; overflow-y: auto; background: var(--card); border-right: 1px solid var(--line); }
+.menu .whose { padding: 0 14px 22px; font-size: 20px; font-weight: 300; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 16px; color: var(--soft); text-align: start; }
+.menu [aria-current] { background: var(--mine-tint); border: 0; border-radius: 16px; color: var(--ink); font-weight: 500; }
+.menu svg, .again svg, .today .tick > svg { flex: none; width: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.menu [aria-current] svg { stroke: var(--mine); }
+
+.card { display: grid; gap: 14px; align-content: start; padding: 24px 26px 26px; border-radius: 24px; background: var(--card); overflow-wrap: anywhere; }
+.card h2, .card h2 button { font-size: 15px; line-height: 1.4; font-weight: 400; color: var(--soft); }
+.card h2 button { min-height: 0; }
+.card .line { height: 6px; border-radius: 3px; }
+.card .line b { animation: none; background: var(--mine); }
+.figure { font-size: 20px; line-height: 1.2; text-align: start; }
+.card small, .card small.soft { padding: 0; }
+.figure b { display: block; font-size: clamp(34px, 3.4vw, 46px); font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.figure.small { font-size: 25px; font-weight: 300; letter-spacing: -0.015em; min-height: 0; }
+.card .tap > * { padding: 2px 0; }
+.card .tap i { width: 28px; height: 28px; }
+.card .seven { gap: 2px; }
+.card .seven .now i { outline-offset: 1px; }
+.today { padding-bottom: 12px; }
+.today ul { border: 0; }
+.today li { border-top: 1px solid var(--line); border-bottom: 0; min-height: 72px; }
+.today .tick > svg { margin-left: 3px; color: var(--soft); }
+.again { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--soft); }
+.goal { position: relative; gap: 12px; padding: 20px 22px; }
+.goal .name { display: grid; gap: 2px; min-height: 0; padding-right: 40px; text-align: start; }
+.goal b { font-weight: 500; }
+.goal .line b { background: var(--tone); }
+.plus { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.plus svg { width: 20px; fill: none; stroke: var(--soft); stroke-width: 1.6; stroke-linecap: round; }
+.next-step:empty { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .menu button:not([aria-current]):hover, .again:hover, .plus:hover { background: var(--ground); color: var(--ink); }
+  .card h2 button:hover, button.figure:hover, .goal .name:hover b { text-decoration: underline; text-decoration-color: var(--past); text-underline-offset: 4px; }
+}
+@media (min-width: 800px) {
+  .wide .year { display: grid; gap: 28px; }
+  .wide .year header { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 40px; }
+  .wide .year header > * { grid-column: 1; }
+  .wide .year header > .aim { grid-area: 1 / 2 / span 2; align-self: end; max-width: 360px; margin: 0 0 8px; }
+  .wide .year h1 { font-size: clamp(56px, 6vw, 88px); }
+  .wide .end.ready { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 20px 26px; }
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .board .today, .board .next { grid-column: 1 / -1; }
+  .small-cards { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+
+  /* One part: what you do on the left, how it goes on a card. */
+  .wide .bar:not(.trip > .bar) { display: none; }
+  #sheet .bar { display: flex !important; }
+  .wide .year:not(.home) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px clamp(28px, 4vw, 64px); align-items: start; }
+  .wide .year:not(.home) > .half:last-child, .wide .cutoff > .first-half, .wide .cutoff > .second-half, .wide .sides > * { padding: 28px 30px 32px; border-radius: 28px; background: var(--card); }
+  .wide .cutoff { gap: 32px 20px; align-items: start; }
+  .wide .sides { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; }
+  .wide .trip h1 { font-size: clamp(56px, 6vw, 92px); }
+  .needs { font-size: 24px; }
+}
+@media (min-width: 1160px) {
+  .board { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .board .today { grid-column: 1; grid-row: span 2; }
+  .board .next { grid-column: 2 / -1; }
+}
 @media (min-width: 1800px) {
   #root { zoom: 1.25; }
-  #root:has(.year) { max-width: 1680px; }
+  /* The height of the screen, before it's made larger. */
+  .menu { height: calc(100dvh / 1.25); }
+  .wide > main { max-width: 1480px; }
 }

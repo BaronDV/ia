@@ -86,6 +86,9 @@ Resolutions, and `together` to the list they share. Names come from `blocks/guid
 money, trips, reading, career), with one thing for today on each. A tap opens that category alone: log it, do today's thing or
 ask for another one, and see how its goals go. Nothing else shows at once, because earlier versions felt like too much.
 
+From 800 pixels wide there's room for more: a menu on the left that stays, and a dashboard with today, money, the gym, the
+next trip and every goal on cards. Most things can be ticked or logged right there.
+
 - **Gym** follows the plan in the gym list: sessions go round in order, on any days, with a rest day after each. Tick the
   exercises, with the weight of last time filled in. A finished session also goes in the log, once a day.
 - **Money** is the whole expenses app, drawn by the same code, with the savings goals under it. Connect the same three lists

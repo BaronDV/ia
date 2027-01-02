@@ -4,7 +4,7 @@ import { add, monday, nice } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { close, openSheet, sheet, toast, valid } from '../../today/src/ui';
 import { amountBox } from '../../money/src/add';
-import { categoryOf, gentle, saysOf } from './categories';
+import { categoryOf, gentle, saysOf, type Known } from './categories';
 import { changeSavings } from './checkin';
 import { goals, known, logNow, logOf, relog, steps, unlog, who } from './data';
 import { countsOf, entriesOf, nextStep, progress, stepsOf, type Goal, type Step, type World } from './goals';
@@ -48,8 +48,9 @@ export function saved(goal: Goal, amount: number | null, words = '') {
 /** "Add a book" when that says enough, and the goal's name when there are more. */
 const label = (g: Goal, alone: boolean) => (!alone ? g.name : isMoney(g) ? 'Add an amount' : isHabit(g) ? 'I did it today' : /^[a-z]+s$/i.test(g.unit) ? `Add a ${g.unit.slice(0, -1).toLowerCase()}` : 'Add one');
 /** What can be logged by hand. Trips, steps and ticked savings fill themselves in. */
+const byHand = (g: Goal, w: World) => countsOf(g, w.savingNames).from === 'log' && g.start <= w.today;
 export function logging(all: Goal[], w: World) {
-  const mine = all.filter((g) => countsOf(g, w.savingNames).from === 'log' && g.start <= w.today);
+  const mine = all.filter((g) => byHand(g, w));
   if (!mine.length) return null;
   return h(
     'div',
@@ -120,6 +121,19 @@ function goalSheet(goal: Goal) {
       ),
   );
   shown = goal.id;
+}
+/** One goal on the dashboard, with a plus when you log it yourself. */
+export function goalCard(g: Goal, k: Known) {
+  const p = progress(g, k.w);
+  const step = nextStep(steps(), g.id);
+  return h(
+    'section',
+    { class: `card goal ${g.area}`, 'aria-label': g.name },
+    h('button', { type: 'button', class: 'name', 'aria-label': `${g.name}, ${p.says}`, onclick: () => goalSheet(g) }, h('b', null, g.name), h('small', { class: 'soft' }, p.says)),
+    !isHabit(g) && byHand(g, k.w) && h('button', { type: 'button', class: 'plus', 'aria-label': `${g.name}: ${isMoney(g) ? 'add an amount' : 'add 1'}`, onclick: () => (isMoney(g) ? amountSheet(g) : saved(g, 1)) }, icon('plus')),
+    bar(p.share, p.says),
+    h('small', { class: 'soft next-step' }, step ? step.name : ''),
+  );
 }
 /** In short, where the screen above already shows the week. */
 export function goalRows(all: Goal[], short = false) {

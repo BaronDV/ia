@@ -1,13 +1,15 @@
-/** One person's year: a line for each part of it, and one part at a time. */
+/** One person's year: a line for each part of it, and one part at a time. On a big screen, a menu and a dashboard. */
 import { add, monday, nice, today } from '../../today/src/dates';
 import { cutoffParts, form, inside, reset } from '../../money/src/app';
 import * as purse from '../../money/src/data';
 import { h, icon } from '../../today/src/dom';
 import { sheet, toast } from '../../today/src/ui';
 import { problem } from '../../money/src/rows';
+import { actOf, edit, finish, note } from './act';
+import { board, menu, type Moves } from './board';
 import { goalsIn, has, lastSeen, nameOf, options, slipped, todayIn, type Category, type Known, type Slipped, type Today } from './categories';
 import { startCheckIn } from './checkin';
-import { bringBack, changeItem, changeStep, closed, finishStep, addStep, focus, goals, known, opening, removeStep, steps, trips, watch, who, word } from './data';
+import { bringBack, changeItem, changeStep, closed, focus, goals, known, opening, removeStep, steps, trips, watch, who, word } from './data';
 import { keepTyped, onDraw, screen } from './flow';
 import { follow, goalRows, logging } from './goal-view';
 import { running, toClose, type World } from './goals';
@@ -16,8 +18,8 @@ import { gymScreen } from './gym-view';
 import { celebrate, rewards } from './milestones';
 import { milestoneName, reached } from './plans';
 import { moneySays } from './purse';
-import { quietly, stepSheet, whenDue } from './steps';
-import { itemSheet, tripList, tripPage, tripSheet } from './trips';
+import { quietly, whenDue } from './steps';
+import { tripList, tripPage, tripSheet } from './trips';
 
 let root: HTMLElement;
 let names: string[] = [];
@@ -36,6 +38,15 @@ function go(to: Place, id = '') {
   render();
   window.scrollTo(0, 0);
 }
+/** From here on there's room for the menu. */
+const wide = matchMedia('(min-width: 800px)');
+const moves = (k: Known): Moves => ({
+  go,
+  turn: (c) => turns.get(c) ?? 0,
+  another: (c) => (turns.set(c, (turns.get(c) ?? 0) + 1), render()),
+  settle: (c) => void turns.delete(c),
+  money: moneyNow(k.w.today),
+});
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const back = (to: () => void, name: string) => h('div', { class: 'bar' }, h('button', { type: 'button', onclick: to }, name));
 
@@ -57,14 +68,17 @@ function waiting(w: World) {
   const used = steps().length > 0 || w.me.log.length > 0;
   return mon && used ? card(mon === monday(w.today) ? 'Look back on your week' : 'Time for your Sunday check-in', 'A few minutes, together', () => startCheckIn(mon)) : null;
 }
+const top = (k: Known) => h('header', null, h('p', { class: 'soft' }, nice(k.w.today, { weekday: 'long', month: 'long', day: 'numeric' })), h('h1', null, word() || `Your ${k.w.today.slice(0, 4)}`), focus() && h('div', { class: 'aim' }, h('p', { class: 'small soft' }, 'What matters most this week'), h('p', { class: 'why pre' }, focus())));
 function home(k: Known) {
   const all = has(k);
   const gone = slipped(k, since ?? '').length;
+  const missed = gone > 0 && h('div', null, h('button', { type: 'button', class: 'quiet', onclick: () => go('away') }, `Since ${dayName(since!, k.w.today)}: ${many(gone, 'thing')}`));
+  if (wide.matches && all.length) return [top(k), waiting(k.w), missed, board(k, moves(k))];
   return [
     h(
       'div',
       { class: 'half' },
-      h('header', null, h('p', { class: 'soft' }, nice(k.w.today, { weekday: 'long', month: 'long', day: 'numeric' })), h('h1', null, word() || `Your ${k.w.today.slice(0, 4)}`), focus() && h('div', { class: 'aim' }, h('p', { class: 'small soft' }, 'What matters most this week'), h('p', { class: 'why pre' }, focus()))),
+      top(k),
       waiting(k.w),
     ),
     h(
@@ -80,7 +94,7 @@ function home(k: Known) {
             }),
           )
         : h('p', { class: 'soft' }, 'No goals yet. Add them in Today.'),
-      gone > 0 && h('div', null, h('button', { type: 'button', class: 'quiet', onclick: () => go('away') }, `Since ${dayName(since!, k.w.today)}: ${many(gone, 'thing')}`)),
+      missed,
     ),
   ];
 }
@@ -117,27 +131,16 @@ function suggestion(c: Category, now: Today, k: Known) {
   const settle = () => turns.delete(c);
   if (now.kind === 'none') return c === 'trips' ? null : h('section', { class: 'block now' }, h('p', { class: 'big' }, now.says));
   if (now.done) return h('section', { class: 'block now' }, h('h2', { class: 'label' }, 'Today'), h('p', { class: 'big done' }, h('i', { class: 'got' }, icon('tick')), now.says), h('div', null, h('button', { type: 'button', class: 'quiet', onclick: another }, 'One more?')));
-  const act = now.kind === 'step' || now.kind === 'item' || now.kind === 'idea' ? now : null;
+  const act = actOf(now);
   if (!act) return null;
-  const did = () => {
-    settle();
-    if (act.kind === 'step') quietly(finishStep(act.step, true));
-    else if (act.kind === 'item') quietly(changeItem(act.item, { done: true }));
-    const made = act.kind === 'idea' ? addStep({ name: act.says, goal: act.goal.id, due: k.w.today, done: true, doneOn: k.w.today }) : null;
-    if (made) quietly(made);
-    const undo = () => (act.kind === 'step' ? finishStep({ ...act.step, done: true }, false) : act.kind === 'item' ? changeItem({ ...act.item, done: true }, { done: false }) : made!.then(removeStep));
-    toast('Done', 'Undo', () => quietly(undo()));
-  };
-  const edit = () => (act.kind === 'step' ? stepSheet(act.goal, act.step) : act.kind === 'item' ? itemSheet(act.trip, act.item) : stepSheet(act.goal, null, act.says));
-  const [where, due] = act.kind === 'item' ? [act.trip.name, act.item.due] : act.kind === 'step' ? [goalsIn(c, goals(), k.w.today).length > 1 ? act.goal.name : '', act.step.due] : ['', ''];
-  const small = act.kind === 'idea' ? 'Just an idea' : [where, whenDue(due)].filter(Boolean).join(' · ');
+  const small = note(act, c, k.w.today);
   return h(
     'section',
     { class: 'block now' },
     h('h2', { class: 'label' }, 'Today'),
-    h('button', { type: 'button', class: 'big', 'aria-label': `Change ${act.says}`, onclick: edit }, act.says),
+    h('button', { type: 'button', class: 'big', 'aria-label': `Change ${act.says}`, onclick: () => edit(act) }, act.says),
     small && h('p', { class: 'soft' }, small),
-    h('div', { class: 'acts' }, h('button', { type: 'button', class: 'pill strong', onclick: did }, 'Done'), options(c, k).length > 1 && h('button', { type: 'button', class: 'pill', onclick: another }, 'Something else')),
+    h('div', { class: 'acts' }, h('button', { type: 'button', class: 'pill strong', onclick: () => (settle(), finish(act, k.w.today)) }, 'Done'), options(c, k).length > 1 && h('button', { type: 'button', class: 'pill', onclick: another }, 'Something else')),
   );
 }
 function category(c: Category, k: Known) {
@@ -187,7 +190,11 @@ export function render() {
   if (at === 'money' && !opening() && form()?.isConnected) return;
   const label = focused?.getAttribute('aria-label') ?? focused?.textContent;
   root.className = names[1] && names[1] === who.me ? 'second' : 'first';
-  root.replaceChildren(page());
+  const main = page();
+  // Questions get the whole screen.
+  const beside = wide.matches && !opening() && !problem() && !main.classList.contains('planning') && has(known()).length > 0;
+  root.classList.toggle('wide', beside);
+  root.replaceChildren(...(beside ? [menu(at, known(), moves(known())), main] : [main]));
   follow();
   if (label && !focused?.isConnected) [...root.querySelectorAll<HTMLElement>('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === label)?.focus({ preventScroll: true });
 }
@@ -199,6 +206,7 @@ export function start(el: HTMLElement, people: string[] = []) {
   watch(render);
   purse.watch(render);
   render();
+  wide.addEventListener('change', render);
   let day = today();
   const roll = () => {
     if (day === today()) return;

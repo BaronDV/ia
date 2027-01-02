@@ -1581,12 +1581,14 @@ const visits = [
     const year = (options, run) =>
       visit({ block: 'year', ...options }, (p) => {
         const press = (at) => (options.mouse ? at.click() : at.tap());
+        const big = options.size?.width >= 800; // there's a menu, and a dashboard
+        const from = (name) => press(p.app.locator('.menu').getByRole('button', { name, exact: true }));
         const lines = (at) => p.frame().evaluate((at) => [...document.querySelectorAll(at)].map((el) => el.innerText.replace(/\n+/g, ' | ')), at);
         return run(p, {
           lines,
           until: (at, want) => p.frame().waitForFunction(({ at, want }) => JSON.stringify([...document.querySelectorAll(at)].map((el) => el.innerText.replace(/\n+/g, ' | '))) === JSON.stringify(want), { at, want }).catch(async () => assert.deepEqual(await lines(at), want)),
-          open: (name) => press(p.app.locator('.cats button', { has: p.app.locator('small', { hasText: new RegExp(`^${name}$`) }) })),
-          back: () => press(p.button('Back')),
+          open: (name) => (big ? from(name) : press(p.app.locator('.cats button', { has: p.app.locator('small', { hasText: new RegExp(`^${name}$`) }) }))),
+          back: () => (big ? from('Home') : press(p.button('Back'))),
           title: (name) => p.app.getByRole('heading', { name, exact: true }).waitFor(),
           goal: (name) => p.app.getByRole('button', { name: new RegExp(`^${name},`) }),
           big: (text) => p.app.locator('.now .big', { hasText: text }).waitFor(),
@@ -2018,6 +2020,54 @@ const visits = [
           assert.deepEqual(p.errors, []);
         }),
       ),
+      year({ size: { width: 1440, height: 820 }, mouse: true }, async (p, { lines, open, goal, title }) => {
+        const card = (name) => p.app.getByRole('region', { name, exact: true });
+        const menu = (name) => p.app.locator('.menu').getByRole('button', { name, exact: true });
+        await step('year: a big screen has a menu and a dashboard', async () => {
+          assert.deepEqual(await lines('.menu button'), ['Home', 'Gym', 'Money', 'Trips', 'Reading', 'Career']);
+          assert.equal(await menu('Home').getAttribute('aria-current'), 'page');
+          assert.deepEqual(await lines('.today .name'), ['Session C is next | Gym', 'Put away your savings | Money', 'Book where to stay | Trips · Island week · Friday', 'Choose the next book | Reading · Mar 20', 'Finish one lesson | Career · From yesterday']);
+          await card('Money').getByText('₱10,151').waitFor();
+          await card('Money').getByText('About ₱725 a day until Mar 24').waitFor(); // as on the Money page
+          await card('Next trip').getByText('1 of 4 ready').waitFor();
+          assert.deepEqual(await lines('.goal .name b'), ['Read more', 'Rainy day savings', 'Joint savings', 'A new direction at work', 'Travel more together']);
+        });
+        await step('year: log and tick right from the dashboard', async () => {
+          await p.button('Finish one lesson: done').click();
+          await p.app.locator('.today .over').waitFor();
+          await goal('A new direction at work').getByText('2 of 3 steps').waitFor();
+          await p.button('Undo').click();
+          await goal('A new direction at work').getByText('1 of 3 steps').waitFor();
+          await p.button('Something else for Career').click();
+          assert.equal(await p.app.locator('.today').getByText('Finish one lesson').count(), 0);
+          await p.button('Read more: add 1').click();
+          await goal('Read more').getByText('3 of 24 books').waitFor();
+          await p.button('Wednesday').click();
+          await p.button('Wednesday').and(p.app.locator('[aria-pressed="true"]')).waitFor();
+          await p.button('Add an expense').click();
+          await p.app.getByLabel('How much?').fill('151');
+          await p.button('Save').click();
+          await card('Money').getByText('₱10,000').waitFor();
+          await goal('Joint savings').click();
+          await p.app.getByText('You and Alex fill this one together.').waitFor();
+          await p.button('Close').click();
+        });
+        await step('year: the menu stays, and a smaller window is the phone again', async () => {
+          await p.button('Open Island week').click();
+          await title('Island week');
+          assert.equal(await menu('Trips').getAttribute('aria-current'), 'page');
+          await menu('Money').click();
+          await p.app.locator('.cutoff').waitFor();
+          assert.equal(await p.button('Back').isVisible(), false);
+          await menu('Home').click();
+          await p.page.setViewportSize({ width: 600, height: 820 });
+          await p.app.locator('.cats').waitFor();
+          assert.equal(await p.app.locator('.menu, .board').count(), 0);
+          await p.page.setViewportSize({ width: 1440, height: 820 });
+          await p.app.locator('.board').waitFor();
+          assert.deepEqual(p.errors, []);
+        });
+      }),
       ...[{ size: { width: 320, height: 568 }, dark: true }, { size: { width: 834, height: 1100 } }, { size: { width: 1194, height: 720 }, dark: true }, { size: { width: 1440, height: 820 }, mouse: true }, { size: { width: 2328, height: 1130 }, mouse: true }].map((screen) =>
         year(screen, async (p, { open, back, goal }) =>
           step(`year: fits a screen of ${screen.size.width} by ${screen.size.height}`, async () => {
@@ -2027,7 +2077,7 @@ const visits = [
               await p.axe();
               await p.shot(`year-${name}-${screen.size.width}`);
             };
-            await p.app.getByText('Session C is next').waitFor();
+            await p.app.getByText('Session C is next').first().waitFor();
             await good('home');
             for (const name of ['Gym', 'Money', 'Trips', 'Career']) {
               await open(name);

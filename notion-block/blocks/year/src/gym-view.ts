@@ -12,8 +12,9 @@ import { activities, dayName, gymDay, history, howMany, kindWords, lastWeight, l
 import { quietly, tickMark } from './steps';
 import type { Goal } from './goals';
 
-/** The one the sessions count for: the habit you do most often. Another one is for sports. */
 const most = (goals: Goal[]) => goals.filter(isHabit).sort((a, b) => b.target - a.target);
+/** The one the sessions count for: the habit you do most often. Another one is for sports. */
+export const trains = (goals: Goal[]): Goal | undefined => most(goals)[0];
 
 let day = '';
 let chosen = '';
