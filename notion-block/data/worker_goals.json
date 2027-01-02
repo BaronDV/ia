@@ -93,6 +93,20 @@
       }
     },
     {
+      "id": "00000000-0000-4000-8000-00000000b0f0",
+      "name": "Play sports",
+      "area": "Fitness",
+      "type": "Weekly habit",
+      "target": 1,
+      "unit": "days",
+      "start": {
+        "start": "2027-01-02"
+      },
+      "end": {
+        "start": "2027-12-31"
+      }
+    },
+    {
       "id": "00000000-0000-4000-8000-000000009002",
       "name": "Read more",
       "area": "Learning",

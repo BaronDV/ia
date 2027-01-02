@@ -82,13 +82,16 @@ Resolutions, and `together` to the list they share. Names come from `blocks/guid
 
 ## My year
 
-`year` is one page per person that turns their resolutions into small steps. It uses the same resolutions, log and weekly
-reviews as Today, and a list of steps of its own. Each goal shows how it goes and what comes next. Ticking a step asks for
-the next one. On Sundays a check-in looks back on the week and plans the next, and shows what the other one has planned.
+`year` is one page per person that turns their resolutions into small steps. It opens on one line for each category (gym,
+money, trips, reading, career), with one thing for today on each. A tap opens that category alone: log it, do today's thing or
+ask for another one, and see how its goals go. Nothing else shows at once, because earlier versions felt like too much.
 
-It shows one thing at a time, because the first version felt like too much at once. There are three screens: the week, the
-goals and the trips. The week has at most three steps (the others open with a tap), the next thing for each trip, and one
-card. Someone starts with one or two goals, and the check-in only asks about goals they have begun.
+- **Gym** follows the plan in the gym list: sessions go round in order, on any days, with a rest day after each. Tick the
+  exercises, with the weight of last time filled in. A finished session also goes in the log, once a day.
+- **Without exercises in that list**, any movement counts. It only counts up, and never says that something was missed.
+- After three days or more without logging anything, a line lists what was due since then.
+- On Sundays a check-in looks back on the week and plans the next, and shows what the other one has planned. It only asks
+  about goals they have begun.
 
 What fills in a goal is written in its **Counts from** column. The page asks for it when they start with that goal, or guesses:
 
@@ -104,6 +107,7 @@ What fills in a goal is written in its **Counts from** column. The page asks for
 |---|---|
 | Steps, one each | A title named after its owner, such as "A's steps", Kind (select with Step and Milestone), Goal (relation to their resolutions), Due and Done on (dates), Done (checkbox), At (number), Reward (text) |
 | Resolutions | The ones of Today, and Counts from (text) |
+| Gym, one each | Name (title), Kind (select with Exercise, Activity, Lift and Session), Session (select), Order, Sets and Weight (numbers), Reps and How (text), Day (date) |
 | Trip checklist, shared | To do (title), Trip (relation to Together), Who (select with both names and Both), Due (date), Cost (number), Done (checkbox) |
 | Together | The one of Today, and Kind (select with Trip and Plan), From and Until (dates), Budget (number) |
 

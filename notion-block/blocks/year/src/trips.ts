@@ -50,7 +50,7 @@ export function tripSheet(trip: Trip | null, open: (id: string) => void = () => 
   if (!trip) name.focus({ preventScroll: true });
 }
 
-function itemSheet(trip: Trip, item: Item | null) {
+export function itemSheet(trip: Trip, item: Item | null) {
   const name = h('input', { id: 'item', maxlength: 160, required: true, autocomplete: 'off', value: item?.name });
   const whose = choice('Who does it?', 'whose', people(), item?.who || BOTH);
   const day = dayChips(item ? item.due : sunday());
@@ -158,6 +158,5 @@ export function tripList(open: (id: string) => void) {
           return h('li', null, h('button', { type: 'button', class: 'name', 'aria-label': `${t.name}, ${whenIs(t)}`, onclick: () => open(t.id) }, h('span', { class: 'of' }, h('span', null, t.name), h('span', { class: 'soft' }, whenIs(t))), h('small', { class: 'soft' }, [countdown(t, today()), r.all ? `${r.done} of ${r.all} ready` : starts(t) ? 'Needs a checklist' : 'Pick a month to start planning'].filter(Boolean).join(' · '))));
         }),
       ),
-    h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => tripSheet(null, open) }, 'Plan a trip')),
   );
 }

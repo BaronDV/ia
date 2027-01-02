@@ -3,9 +3,9 @@ import { isMoney } from '../../today/src/calc';
 import { today } from '../../today/src/dates';
 import { h, icon } from '../../today/src/dom';
 import { choice, close, field, openSheet, removeButton, toast, valid } from '../../today/src/ui';
-import { addStep, bringBack, changeStep, goals, removeStep, steps, world } from './data';
+import { addStep, bringBack, changeStep, removeStep, steps, world } from './data';
 import { begin, leave, main } from './flow';
-import { MILESTONE, running, type Goal, type Step } from './goals';
+import { MILESTONE, type Goal, type Step } from './goals';
 import { REWARDS, milestoneName, milestonesOf, nearest, suggest, type Mark } from './plans';
 import { quietly } from './steps';
 
@@ -43,20 +43,29 @@ export function milestoneSheet(goal: Goal, mark: Step | null = null) {
   );
   reward.addEventListener('keydown', (e) => e.key === 'Enter' && act?.click());
 }
-/** The ones of one goal, in its own window. */
-export function milestoneList(goal: Goal) {
+/** The ones of one goal. */
+function milestoneList(goal: Goal, named: boolean) {
   const all = milestonesOf(steps(), goal.id);
   return h(
     'section',
     { class: 'block' },
-    h('h3', null, 'Milestones'),
+    named && h('h3', null, goal.name),
     all.length > 0 && h('ul', null, all.map((m) => h('li', { class: m.done ? 'over' : '' }, h('button', { type: 'button', class: 'name', 'aria-label': `Change ${milestoneName(goal, m.at)}`, onclick: () => milestoneSheet(goal, m) }, h('span', null, milestoneName(goal, m.at)), h('small', { class: 'soft' }, m.reward)), m.done && h('span', { class: 'got', role: 'img', 'aria-label': 'Reached' }, icon('tick'))))),
     h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => milestoneSheet(goal) }, 'Add a milestone')),
   );
 }
-export function nextMilestone() {
+let open = false;
+/** Folded away at the end of a category, with the closest reward on the outside. */
+export function rewards(all: Goal[]) {
+  if (!all.length) return null;
+  const one = nearest(all, world());
+  const el = h('details', { class: 'fold', open }, h('summary', null, h('span', null, 'Milestones and rewards'), one && h('small', { class: 'soft' }, `${one.mark.reward} at ${milestoneName(one.goal, one.mark.at)}`)), h('div', null, all.map((g) => milestoneList(g, all.length > 1))));
+  el.addEventListener('toggle', () => (open = el.open));
+  return el;
+}
+export function nextMilestone(all: Goal[]) {
   const w = world();
-  const one = nearest(running(goals(), w.today), w);
+  const one = nearest(all, w);
   if (!one) return null;
   const { goal, mark, now } = one;
   return h(

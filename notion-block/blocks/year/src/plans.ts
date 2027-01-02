@@ -76,7 +76,7 @@ export const milestonesOf = (steps: Step[], goal: string) => steps.filter((s) =>
 /** Good places to stop and celebrate, that aren't chosen yet and aren't behind you. */
 export function suggest(g: Goal, w: World) {
   const from = countsOf(g, w.savingNames).from;
-  const all = from === 'steps' ? [3, 5, 10] : isHabit(g) ? [10, 25, 50, 100] : [0.25, 0.5, 1].map((part) => (isMoney(g) ? g.target * part : Math.ceil(g.target * part)));
+  const all = from === 'steps' ? [3, 5, 10] : isHabit(g) ? [5, 10, 25, 50, 100] : [0.25, 0.5, 1].map((part) => (isMoney(g) ? g.target * part : Math.ceil(g.target * part)));
   const taken = new Set(milestonesOf(w.steps, g.id).map((m) => m.at));
   const now = measure(g, w);
   return [...new Set(all)].filter((at) => at > now && !taken.has(at));

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ahead, checklist, countdown, measure, milestoneName, nearest, reached, ready, suggest, tripWork, whenIs, type Item } from '../blocks/year/src/plans';
+import { categoryOf, has, lastSeen, nameOf, options, saysOf, slipped, todayIn, type Known } from '../blocks/year/src/categories';
+import { gymDay, history, lastWeight, liftsOn, sets, sessionOn, small, unfinished, upNext, type GymRow } from '../blocks/year/src/gym';
 import { begun, countsOf, disagree, entriesOf, guess, ideas, nextStep, progress, readCounts, thisWeek, toClose, weekSays, writeCounts, type Goal, type Logged, type Saved, type Side, type Step, type Trip, type World } from '../blocks/year/src/goals';
 
 const goal = (name: string, values: Partial<Goal> = {}): Goal => ({ id: name, name, area: 'Fitness', type: 'Weekly habit', target: 3, unit: 'days', why: '', start: '2027-01-02', end: '2027-12-31', counts: '', ...values });
@@ -138,5 +140,96 @@ describe('milestones', () => {
     expect(reached(all, { ...w, steps }).map((m) => m.mark.name)).toEqual(['Gym 10']);
     expect(nearest(all, { ...w, steps })!.mark.name).toBe('Read 3');
     expect(reached(all, { ...w, steps: steps.map((s) => ({ ...s, done: true })) })).toEqual([]);
+  });
+});
+
+const lift = (name: string, session: string, day: string, weight = 20): GymRow => ({ id: `${name} ${day}`, name, kind: 'Lift', session, order: 0, sets: 0, reps: '', weight, day, how: '', made: day });
+const went = (session: string, day: string): GymRow => ({ ...lift(`Session ${session}`, session, day, 0), kind: 'Session' });
+const PLAN: GymRow[] = ['A', 'B', 'C'].flatMap((session) => ['Press', 'Row'].map((name, order) => ({ ...lift(`${name} ${session}`, session, '', 0), kind: 'Exercise', order, sets: 3, reps: '10–12' })));
+
+describe('gym', () => {
+  it('goes round the sessions in order, whatever the day', () => {
+    expect(upNext(PLAN)).toBe('A');
+    expect(upNext([...PLAN, went('A', '2027-01-04')])).toBe('B');
+    expect(upNext([...PLAN, went('C', '2027-01-09'), went('B', '2027-01-06')])).toBe('A');
+    expect(upNext([...PLAN, went('Old one', '2027-01-04')])).toBe('A');
+  });
+  it('rests the day after, and knows when you are halfway or done', () => {
+    const rows = [...PLAN, went('A', '2027-01-04')];
+    expect(['2027-01-04', '2027-01-05', '2027-01-06'].map((day) => gymDay(rows, day).says)).toEqual(['Session A done', 'Rest day, then session B', 'Session B is next']);
+    expect(gymDay([...rows, lift('Press C', 'C', '2027-01-05')], '2027-01-05')).toMatchObject({ session: 'C', open: true, rest: false });
+  });
+  it('remembers the last weight, not today’s', () => {
+    const rows = [...PLAN, lift('Press A', 'A', '2027-01-04', 20), lift('press a ', 'A', '2027-01-11', 22.5), lift('Press A', 'A', '2027-01-18', 0)];
+    expect([lastWeight(rows, 'Press A', '2027-01-18'), lastWeight(rows, 'Press A', '2027-01-11'), lastWeight(rows, 'Row A', '2027-01-18')]).toEqual([22.5, 20, 0]);
+    expect(history(rows, 'Press A')).toHaveLength(2);
+    expect(liftsOn(rows, '2027-01-11')).toHaveLength(1);
+  });
+  it('asks about a session you never finished, for a week', () => {
+    const rows = [...PLAN, lift('Press A', 'A', '2027-01-04')];
+    expect(unfinished(rows, '2027-01-05')).toEqual({ session: 'A', day: '2027-01-04' });
+    expect(unfinished(rows, '2027-01-04')).toBeNull();
+    expect(unfinished(rows, '2027-01-12')).toBeNull();
+    expect(unfinished([...rows, went('A', '2027-01-04')], '2027-01-05')).toBeNull();
+  });
+  it('starts light', () => {
+    expect([0, 1, 2].map((n) => sets(PLAN[0]!, [...PLAN, ...Array.from({ length: n }, (_, i) => went('A', `2027-01-0${i + 1}`))]).sets)).toEqual([2, 2, 3]);
+  });
+});
+
+describe('categories', () => {
+  const gym = goal('Gym');
+  const play = goal('Play', { target: 1 });
+  const read = total('Read', 12, { area: 'Learning', unit: 'books' });
+  const save = money('Save', 30000);
+  const job = total('Job', 1, { area: 'Work' });
+  const sea = trip('Sea', { month: '2027-03-01' });
+  const travel = total('Travel with you', 3, { area: 'Other', unit: 'trips' });
+  const all = [gym, play, read, save, job, travel];
+  const item = (name: string, values: Partial<Item> = {}): Item => ({ id: name, name, trip: 'Sea', who: 'Both', due: '', cost: 0, done: false, made: '', ...values });
+  const know = (values: Partial<Known> = {}, more: Partial<World> = {}): Known => ({ w: world({ me: side({ goals: all }), trips: [sea], today: '2027-01-13', ...more }), items: [], gym: PLAN, me: 'A', other: 'B', ...values });
+  it('puts every goal in one place', () => {
+    expect(all.map(categoryOf)).toEqual(['gym', 'gym', 'learning', 'money', 'work', 'trips']);
+    expect(categoryOf(total('hiking', 1, { area: 'Other', unit: 'hiking' }))).toBe('trips');
+    expect(categoryOf(total('Call home', 12, { area: 'People' }))).toBe('other');
+    expect(has(know())).toEqual(['gym', 'money', 'trips', 'learning', 'work']);
+    expect(has(know({}, { me: side({ goals: [] }), trips: [] }))).toEqual([]);
+    expect([nameOf('learning', all), nameOf('learning', [total('Study', 1, { area: 'Learning' })])]).toEqual(['Reading', 'Learning']);
+  });
+  it('always has something for today, and something else', () => {
+    for (const c of has(know())) expect(todayIn(c, know()).says).not.toBe('');
+    const steps = [step('CV', 'Job', { due: '2027-01-15' }), step('Ask', 'Job', { due: '2027-01-14' })];
+    const k = know({}, { steps });
+    expect([0, 1, 2].map((turn) => todayIn('work', k, turn).says)).toEqual(['Ask', 'CV', 'Write down what I’m going for']);
+    expect(todayIn('work', k, options('work', k).length).says).toBe('Ask'); // and round again
+    expect(todayIn('trips', know({ items: [item('theirs', { who: 'B' }), item('Dates', { due: '2027-01-03' })] })).says).toBe('Dates');
+  });
+  it('is done once you did or logged something', () => {
+    expect(todayIn('work', know({}, { steps: [step('CV', 'Job', { done: true, doneOn: '2027-01-13' })] }))).toMatchObject({ says: 'CV', done: true });
+    const readNow = know({}, { me: side({ goals: all, log: [log('Read', '2027-01-13', 1)] }) });
+    expect(todayIn('learning', readNow)).toMatchObject({ done: true });
+    expect(todayIn('learning', readNow, 1).says).toBe('Choose the first one'); // one more, if you like
+    expect(todayIn('gym', know({ gym: [...PLAN, went('A', '2027-01-13')] }))).toMatchObject({ says: 'Session A done', done: true });
+  });
+  it('without a plan, movement only ever counts up', () => {
+    const quiet = (logs: Logged[]) => know({ gym: [] }, { me: side({ goals: all, log: logs }) });
+    expect([quiet([]), quiet([log('Gym', '2027-01-04')]), quiet([log('Gym', '2027-01-04'), log('Gym', '2027-01-12')])].map((k) => saysOf(gym, k))).toEqual(['Any movement counts', '1 day so far', '1 day this week']);
+    expect(saysOf(gym, know())).toBe('0 of 3 days this week');
+    const ideas = new Set(Array.from({ length: 8 }, (_, turn) => small('2027-01-13', turn, 'B')));
+    expect(ideas.size).toBe(8);
+    expect(ideas.has('Go along with B')).toBe(true);
+    expect(todayIn('gym', quiet([log('Gym', '2027-01-13')]))).toMatchObject({ says: 'You moved today', done: true });
+  });
+  it('after a while away, says what slipped', () => {
+    const steps = [step('CV', 'Job', { due: '2027-01-10' }), step('Later', 'Read', { due: '2027-01-20' }), step('Bag', 'Gym', { due: '2027-01-10' })];
+    const items = [item('Dates', { due: '2027-01-11' }), item('theirs', { who: 'B', due: '2027-01-11' })];
+    const names = (k: Known, since: string) => slipped(k, since).map((s) => (s.kind === 'step' ? s.step.name : s.kind === 'item' ? s.item.name : `gym ${s.days}`));
+    expect(names(know({ items }, { steps }), '2027-01-09')).toEqual(['gym 4', 'Bag', 'CV', 'Dates']);
+    expect(names(know({ items }, { steps }), '2027-01-11')).toEqual([]); // only two days
+    expect(names(know({ items }, { steps }), '')).toEqual([]); // the first visit
+    expect(names(know({ items, gym: [] }, { steps }), '2027-01-09')).toEqual(['CV', 'Dates']);
+    expect(lastSeen(know({ gym: [...PLAN, went('A', '2027-01-08')] }, { me: side({ goals: all, log: [log('Read', '2027-01-06', 1)] }) }))).toBe('2027-01-08');
+    expect(lastSeen(know())).toBe('');
+    expect(sessionOn([...PLAN, went('A', '2027-01-08')], '2027-01-08')!.session).toBe('A');
   });
 });

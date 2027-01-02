@@ -7,6 +7,8 @@ import { add, dayOf, monday, nice, today } from '../../today/src/dates';
 import { made, state, table, ticked } from '../../money/src/rows';
 import { MILESTONE, STEP, TRIP, writeCounts, type Counts, type Goal, type Logged, type Saved, type Step, type Trip, type World } from './goals';
 import type { Item } from './plans';
+import type { Known } from './categories';
+import { ACTIVITY, EXERCISE, LIFT, SESSION, sessionOn, type GymRow } from './gym';
 
 let changed = () => {};
 const tell = () => changed();
@@ -57,6 +59,11 @@ const tripRows = table<Trip>(
   tell,
 );
 const itemRows = table<Item>('trip_items', (item) => ({ id: idOf(item), name: text(item, 'name').trim(), trip: link(item, 'trip'), who: text(item, 'who'), due: date(item, 'due'), cost: number(item, 'cost') ?? 0, done: ticked(item, 'done'), made: made(item) }), tell);
+const gymRows = table<GymRow>(
+  'gym',
+  (item) => ({ id: idOf(item), name: text(item, 'name').trim(), kind: text(item, 'kind'), session: text(item, 'session'), order: number(item, 'order') ?? 0, sets: number(item, 'sets') ?? 0, reps: text(item, 'reps').trim(), weight: number(item, 'weight') ?? 0, day: date(item, 'day'), how: text(item, 'how').trim(), made: made(item) }),
+  tell,
+);
 const ready = (goals: Goal[]) => goals.filter((g) => g.name && g.type && g.target > 0 && g.start && g.end);
 export const goals = () => ready(goalRows.rows());
 export const steps = stepRows.rows;
@@ -71,6 +78,9 @@ export const world = (): World => ({
   savingNames: savingNames(),
   today: today(),
 });
+export const gym = () => gymRows.rows().filter((r) => r.name);
+/** Everything the categories look at. */
+export const known = (): Known => ({ w: world(), items: items(), gym: gym(), me: who.me, other: who.other });
 const thisYear = (all: Words[]) => all.find((w) => w.year === today().slice(0, 4));
 export const word = () => thisYear(mine.words.rows())?.word ?? '';
 /** What the other one wrote about how I can help. */
@@ -94,6 +104,8 @@ export function watch(onChange: () => void) {
   mine.lines.follow('all', { filter: { key: 'kind', select: { equals: 'Saving' } } });
   tripRows.follow('all');
   itemRows.follow('all');
+  for (const kind of [EXERCISE, ACTIVITY]) gymRows.follow(kind, { filter: { key: 'kind', select: { equals: kind } } });
+  gymRows.follow('lately', { filter: { key: 'day', date: { onOrAfter: add(today(), -180) } }, sorts: [{ key: 'day', direction: 'descending' }] });
   theirs.goals.follow('all');
   theirs.log.follow('this year', { filter: { key: 'date', date: { onOrAfter: since } } });
   theirs.steps.follow('open', { filter: { key: 'done', checkbox: { equals: false } } });
@@ -179,6 +191,22 @@ export function addItem(values: Pick<Item, 'name' | 'trip' | 'who'> & Partial<It
 export const changeItem = (i: Item, values: Partial<Item>) => itemRows.change(i.id, values, itemWrites(values));
 export const removeItem = itemRows.remove;
 export const bringItemBack = itemRows.putBack;
+
+/* ---------- The gym ---------- */
+export const addLift = (line: GymRow, session: string, weight: number) =>
+  gymRows.add({ name: line.name, kind: LIFT, session, order: line.order, sets: 0, reps: '', weight, day: today(), how: '', made: stamp() }, { name: title(line.name), kind: pick(LIFT), session: pick(session), order: count(line.order), day: onDay(today()), ...(weight > 0 && { weight: count(weight) }) });
+export const setWeight = (lift: GymRow, weight: number) => gymRows.change(lift.id, { weight }, { weight: weight > 0 ? count(weight) : { type: 'number', number: null } });
+export const removeLift = gymRows.remove;
+/** Counts the day for the goal first, so a save that fails can simply be tried again. */
+export async function finishSession(goal: Goal | undefined, session: string, on = today()) {
+  const made = goal && !logOf(goal.id).some((e) => e.day === on) ? await logNow(goal, null, on) : '';
+  if (sessionOn(gym(), on)) return async () => {};
+  const row = await gymRows.add({ name: `Session ${session}`, kind: SESSION, session, order: 0, sets: 0, reps: '', weight: 0, day: on, how: '', made: stamp() }, { name: title(`Session ${session}`), kind: pick(SESSION), session: pick(session), day: onDay(on) });
+  return async () => {
+    await gymRows.remove(row);
+    if (made) await unlog(made);
+  };
+}
 
 /* ---------- Goals ---------- */
 export const setCounts = (g: Goal, counts: Counts) => goalRows.change(g.id, { counts: writeCounts(counts) }, { counts: words(writeCounts(counts)) });

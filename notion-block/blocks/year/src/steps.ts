@@ -75,11 +75,11 @@ export function askStep(goal: Goal, above: string, when?: () => boolean): Screen
 }
 
 /** Writes one step, or changes it. */
-export function stepSheet(goal: Goal, step: Step | null, heading = step ? 'Change this step' : 'The next small step') {
-  const what = h('input', { id: 'step', maxlength: 200, required: true, autocomplete: 'off', value: step?.name });
-  const day = dayChips(step ? step.due : sunday());
+export function stepSheet(goal: Goal, step: Step | null, idea = '') {
+  const what = h('input', { id: 'step', maxlength: 200, required: true, autocomplete: 'off', value: step?.name ?? idea });
+  const day = dayChips(step ? step.due : idea ? today() : sunday());
   const act = openSheet(
-    heading,
+    step ? 'Change this step' : 'The next small step',
     {
       label: 'Save',
       run() {
@@ -92,7 +92,7 @@ export function stepSheet(goal: Goal, step: Step | null, heading = step ? 'Chang
     },
     h('p', { class: 'soft' }, goal.name),
     field('What is it?', what),
-    !step && ideaChips(goal, what),
+    !step && !idea && ideaChips(goal, what),
     h('div', { class: 'field' }, h('p', { class: 'small soft' }, 'When?'), day.el),
     step &&
       h('div', null, removeButton('Remove this step', 'Tap again to remove it', async () => {
@@ -115,8 +115,8 @@ export function tickMark(id: string, name: string, done: boolean, run: () => voi
   };
   return h('button', { type: 'button', class: `tick${done ? ' done' : ''}${moved ? ' fresh' : ''}`, 'aria-label': `${name}: done`, 'aria-pressed': String(done), onclick: press }, h('i', null, done && icon('tick')));
 }
-/** Ticks a step. When it was the last one, it asks for the next. */
-export function tickStep(goal: Goal | undefined, step: Step) {
+/** Ticks a step, or takes the tick back. */
+export function tickStep(step: Step) {
   quietly(finishStep(step, !step.done));
-  if (!step.done && goal && !nextStep(steps(), goal.id)) stepSheet(goal, null, 'Done! What’s next?');
+  if (!step.done) toast('Done', 'Undo', () => quietly(finishStep({ ...step, done: true }, false)));
 }

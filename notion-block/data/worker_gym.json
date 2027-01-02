@@ -1,0 +1,214 @@
+{
+  "type": "worker",
+  "name": "Gym",
+  "icon": "🏋️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "exercise",
+          "name": "Exercise"
+        },
+        {
+          "id": "activity",
+          "name": "Activity"
+        },
+        {
+          "id": "lift",
+          "name": "Lift"
+        },
+        {
+          "id": "session",
+          "name": "Session"
+        }
+      ]
+    },
+    "session": {
+      "name": "Session",
+      "type": "select",
+      "options": [
+        {
+          "id": "a",
+          "name": "A"
+        },
+        {
+          "id": "b",
+          "name": "B"
+        },
+        {
+          "id": "c",
+          "name": "C"
+        }
+      ]
+    },
+    "order": {
+      "name": "Order",
+      "type": "number"
+    },
+    "sets": {
+      "name": "Sets",
+      "type": "number"
+    },
+    "reps": {
+      "name": "Reps",
+      "type": "rich_text"
+    },
+    "weight": {
+      "name": "Weight",
+      "type": "number"
+    },
+    "day": {
+      "name": "Day",
+      "type": "date"
+    },
+    "how": {
+      "name": "How",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "00000000-0000-4000-8000-00000000b001",
+      "name": "Leg press",
+      "kind": "Exercise",
+      "session": "A",
+      "order": 1,
+      "sets": 3,
+      "reps": "10–12",
+      "how": "Sit with your back flat on the pad.\n\nPush slowly, and come back slower."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b002",
+      "name": "Chest press",
+      "kind": "Exercise",
+      "session": "A",
+      "order": 2,
+      "sets": 3,
+      "reps": "10–12",
+      "how": "Sit with your back flat on the pad.\n\nPush slowly, and come back slower."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b003",
+      "name": "Calf raise",
+      "kind": "Exercise",
+      "session": "A",
+      "order": 3,
+      "sets": 2,
+      "reps": "12–15",
+      "how": "Sit with your back flat on the pad.\n\nPush slowly, and come back slower."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b004",
+      "name": "Pulldown",
+      "kind": "Exercise",
+      "session": "B",
+      "order": 1,
+      "sets": 3,
+      "reps": "10–12",
+      "how": "Sit with your back flat on the pad.\n\nPush slowly, and come back slower."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b005",
+      "name": "Shoulder press",
+      "kind": "Exercise",
+      "session": "B",
+      "order": 2,
+      "sets": 3,
+      "reps": "10–12",
+      "how": "Sit with your back flat on the pad.\n\nPush slowly, and come back slower."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b006",
+      "name": "Leg press",
+      "kind": "Exercise",
+      "session": "C",
+      "order": 1,
+      "sets": 3,
+      "reps": "10–12",
+      "how": "Sit with your back flat on the pad.\n\nPush slowly, and come back slower."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b007",
+      "name": "Seated row",
+      "kind": "Exercise",
+      "session": "C",
+      "order": 2,
+      "sets": 3,
+      "reps": "10–12",
+      "how": "Sit with your back flat on the pad.\n\nPush slowly, and come back slower."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b008",
+      "name": "Face pull",
+      "kind": "Exercise",
+      "session": "C",
+      "order": 3,
+      "sets": 2,
+      "reps": "12–15",
+      "how": "Sit with your back flat on the pad.\n\nPush slowly, and come back slower."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b009",
+      "name": "Tennis",
+      "kind": "Activity",
+      "order": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b00a",
+      "name": "Leg press",
+      "kind": "Lift",
+      "session": "A",
+      "order": 1,
+      "weight": 40,
+      "day": {
+        "start": "2027-03-05"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b00b",
+      "name": "Chest press",
+      "kind": "Lift",
+      "session": "A",
+      "order": 1,
+      "weight": 20,
+      "day": {
+        "start": "2027-03-05"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b00c",
+      "name": "Session A",
+      "kind": "Session",
+      "session": "A",
+      "day": {
+        "start": "2027-03-05"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b00d",
+      "name": "Pulldown",
+      "kind": "Lift",
+      "session": "B",
+      "order": 1,
+      "weight": 25,
+      "day": {
+        "start": "2027-03-08"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000b00e",
+      "name": "Session B",
+      "kind": "Session",
+      "session": "B",
+      "day": {
+        "start": "2027-03-08"
+      }
+    }
+  ]
+}

@@ -517,6 +517,21 @@ worker.customBlock('year', {
         budget: { name: 'Budget', type: 'number' },
       },
     },
+    gym: {
+      name: 'Gym',
+      description: 'The plan and what was done. Kind needs Exercise, Activity, Lift and Session. Without exercises, any movement counts',
+      properties: {
+        name: { name: 'Name', type: 'title' },
+        kind: { name: 'Kind', type: 'select' },
+        session: { name: 'Session', type: 'select' },
+        order: { name: 'Order', type: 'number' },
+        sets: { name: 'Sets', type: 'number' },
+        reps: { name: 'Reps', type: 'rich_text' },
+        weight: { name: 'Weight', type: 'number' },
+        day: { name: 'Day', type: 'date' },
+        how: { name: 'How', type: 'rich_text' },
+      },
+    },
     trip_items: {
       name: 'Trip checklist',
       description: 'Who needs both names and Both',
@@ -532,10 +547,10 @@ worker.customBlock('year', {
   },
   grants: [
     { action: 'page.read', resource: 'data_sources' },
-    { action: 'page.insert', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:trips', 'data_source:trip_items'] },
+    { action: 'page.insert', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:trips', 'data_source:trip_items', 'data_source:gym'] },
     // On goals, only what fills them in, and one number for a goal they share.
-    { action: 'page.update', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:goals', 'data_source:other_goals', 'data_source:trips', 'data_source:trip_items'] },
-    { action: 'page.archive', resource: ['data_source:entries', 'data_source:steps', 'data_source:trip_items'] },
+    { action: 'page.update', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:goals', 'data_source:other_goals', 'data_source:trips', 'data_source:trip_items', 'data_source:gym'] },
+    { action: 'page.archive', resource: ['data_source:entries', 'data_source:steps', 'data_source:trip_items', 'data_source:gym'] },
   ],
 });
 

@@ -1,0 +1,76 @@
+{
+  "type": "worker",
+  "name": "Gym",
+  "icon": "🏋️",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Kind",
+      "type": "select",
+      "options": [
+        {
+          "id": "exercise",
+          "name": "Exercise"
+        },
+        {
+          "id": "activity",
+          "name": "Activity"
+        },
+        {
+          "id": "lift",
+          "name": "Lift"
+        },
+        {
+          "id": "session",
+          "name": "Session"
+        }
+      ]
+    },
+    "session": {
+      "name": "Session",
+      "type": "select",
+      "options": [
+        {
+          "id": "a",
+          "name": "A"
+        },
+        {
+          "id": "b",
+          "name": "B"
+        },
+        {
+          "id": "c",
+          "name": "C"
+        }
+      ]
+    },
+    "order": {
+      "name": "Order",
+      "type": "number"
+    },
+    "sets": {
+      "name": "Sets",
+      "type": "number"
+    },
+    "reps": {
+      "name": "Reps",
+      "type": "rich_text"
+    },
+    "weight": {
+      "name": "Weight",
+      "type": "number"
+    },
+    "day": {
+      "name": "Day",
+      "type": "date"
+    },
+    "how": {
+      "name": "How",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}
