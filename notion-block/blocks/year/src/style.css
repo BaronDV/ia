@@ -192,18 +192,23 @@ li .name > .of { display: flex; justify-content: space-between; align-items: bas
   #sheet::backdrop { background: #0006; }
   #sheet .body { padding-bottom: 40px; }
 }
-/* A menu that stays, and white cards on a quiet ground. */
-.wide.first { --word: light-dark(#5f8a5b, #9cc497); }
-.wide.second { --word: light-dark(#c6668a, #eaa3ba); }
-.wide { --ground: light-dark(#f6f5f3, #161616); --card: light-dark(#fff, #212120); }
-#root.wide { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; max-width: none; min-height: 100dvh; margin: 0; padding: 0; overflow-x: visible; background: var(--ground); }
+/* A menu that stays, and white cards on a deep ground in each person's colour. */
+.wide { --card: light-dark(#fff, #212120); }
+.wide.first { --deep: light-dark(#47704a, #203423); }
+.wide.second { --deep: light-dark(#a04a69, #452431); }
+/* What sits right on the colour is white, buttons and all. */
+.wide .menu, .wide .year > header, .wide .year > div:not([class]), .wide .year:not(.home) > .half:first-child, .wide .cutoff > header, .wide .trip > .bar, .wide .trip > header {
+  --ink: #fff; --soft: #ffffffdb; --line: #ffffff3d; --edge: #ffffffa3; --past: #ffffff80; --bg: var(--deep); --mine: #fff; --tone: #fff; --tint: #ffffff2e; --word: #fff;
+  color: #fff;
+}
+#root.wide { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; max-width: none; min-height: 100dvh; margin: 0; padding: 0; overflow-x: visible; background: var(--deep); }
 .wide > main { width: 100%; max-width: 1360px; padding: 44px clamp(28px, 3.6vw, 60px) 72px; }
-.menu { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; height: 100dvh; margin: 0; padding: 36px 16px; overflow-y: auto; background: var(--card); border-right: 1px solid var(--line); }
+.menu { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; height: 100dvh; margin: 0; padding: 36px 16px; overflow-y: auto; background: #0000001f; }
 .menu .whose { padding: 0 14px 22px; font-size: 20px; font-weight: 300; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 16px; color: var(--soft); text-align: start; }
-.menu [aria-current] { background: var(--mine-tint); border: 0; border-radius: 16px; color: var(--ink); font-weight: 500; }
+.menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 16px; color: #ffffffe0; text-align: start; }
+.menu [aria-current] { background: light-dark(#fff, #ffffff26); border: 0; border-radius: 16px; color: light-dark(#2c2a27, #fff); font-weight: 500; }
 .menu svg, .again svg, .today .tick > svg { flex: none; width: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.menu [aria-current] svg { stroke: var(--mine); }
+.menu [aria-current] svg { stroke: light-dark(var(--deep), #fff); }
 
 .card { display: grid; gap: 14px; align-content: start; padding: 24px 26px 26px; border-radius: 24px; background: var(--card); overflow-wrap: anywhere; }
 .card h2, .card h2 button { font-size: 15px; line-height: 1.4; font-weight: 400; color: var(--soft); }
@@ -231,7 +236,8 @@ li .name > .of { display: flex; justify-content: space-between; align-items: bas
 .plus svg { width: 20px; fill: none; stroke: var(--soft); stroke-width: 1.6; stroke-linecap: round; }
 .next-step:empty { display: none; }
 @media (hover: hover) and (pointer: fine) {
-  .menu button:not([aria-current]):hover, .again:hover, .plus:hover { background: var(--ground); color: var(--ink); }
+  .menu button:not([aria-current]):hover { background: #ffffff1f; color: #fff; }
+  .again:hover, .plus:hover { background: color-mix(in srgb, var(--line) 60%, #0000); color: var(--ink); }
   .card h2 button:hover, button.figure:hover, .goal .name:hover b { text-decoration: underline; text-decoration-color: var(--past); text-underline-offset: 4px; }
 }
 @media (min-width: 800px) {
@@ -240,10 +246,10 @@ li .name > .of { display: flex; justify-content: space-between; align-items: bas
   .wide .year header > * { grid-column: 1; }
   .wide .year header > .aim { grid-area: 1 / 2 / span 2; align-self: end; max-width: 360px; margin: 0 0 8px; }
   .wide .year h1 { font-size: clamp(56px, 6vw, 88px); }
-  .wide .end.ready { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 20px 26px; }
+  .wide .end.ready { background: var(--card); color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 20px 26px; }
   .board { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .board .today, .board .next { grid-column: 1 / -1; }
-  .small-cards { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+  .small-cards { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 18px; }
 
   /* One part: what you do on the left, how it goes on a card. */
   .wide .bar:not(.trip > .bar) { display: none; }

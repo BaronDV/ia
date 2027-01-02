@@ -87,7 +87,8 @@ money, trips, reading, career), with one thing for today on each. A tap opens th
 ask for another one, and see how its goals go. Nothing else shows at once, because earlier versions felt like too much.
 
 From 800 pixels wide there's room for more: a menu on the left that stays, and a dashboard with today, money, the gym, the
-next trip and every goal on cards. Most things can be ticked or logged right there.
+next trip and every goal on cards. Most things can be ticked or logged right there. There the page is in each person's deep
+colour, with white cards. On a phone it's white, and only the title has the colour.
 
 - **Gym** follows the plan in the gym list: sessions go round in order, on any days, with a rest day after each. Tick the
   exercises, with the weight of last time filled in. A finished session also goes in the log, once a day.
