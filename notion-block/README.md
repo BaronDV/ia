@@ -88,6 +88,8 @@ ask for another one, and see how its goals go. Nothing else shows at once, becau
 
 - **Gym** follows the plan in the gym list: sessions go round in order, on any days, with a rest day after each. Tick the
   exercises, with the weight of last time filled in. A finished session also goes in the log, once a day.
+- **Money** is the whole expenses app, drawn by the same code, with the savings goals under it. Connect the same three lists
+  (`spending`, `budget` and `shared`) as on that person's expenses page.
 - **Without exercises in that list**, any movement counts. It only counts up, and never says that something was missed.
 - After three days or more without logging anything, a line lists what was due since then.
 - On Sundays a check-in looks back on the week and plans the next, and shows what the other one has planned. It only asks

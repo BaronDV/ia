@@ -34,7 +34,10 @@ body:has(#root.second) dialog { --tone: var(--two); --tint: var(--two-tint); --m
 .cats .got { display: grid; }
 
 /* One part, with today's thing */
-.half > .bar { position: static; max-width: none; margin: 0 0 -20px; padding: 0; background: none; }
+.half > .bar, .cutoff > .bar { position: static; max-width: none; width: 100%; margin: 0 0 -20px; padding: 0; background: none; }
+.cutoff .block { gap: 8px; }
+.cutoff .block h3 { margin: 14px 0 6px; }
+.cutoff .goals { border-top: 0; }
 .now { gap: 12px; }
 .now .big { font-size: clamp(30px, 8.6vw, 42px); line-height: 1.15; font-weight: 300; letter-spacing: -0.02em; text-align: start; overflow-wrap: anywhere; text-wrap: balance; }
 .now .acts { margin-top: 8px; }
@@ -190,6 +193,7 @@ li .name > .of { display: flex; justify-content: space-between; align-items: bas
   .cats small { font-size: 16px; }
   .year:not(.home) h1 { font-size: clamp(60px, 7vw, 100px); }
   .year > .half:last-child { padding-top: 10px; }
+  .cutoff > .bar { grid-column: 1 / -1; }
   #root:has(.trip) { max-width: 1240px; padding: 32px clamp(40px, 5vw, 88px) 72px; }
   .trip h1 { font-size: clamp(64px, 7.6vw, 112px); }
   .sides { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 104px); }

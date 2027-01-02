@@ -220,6 +220,20 @@ const plan = (last: boolean) => {
   render();
   window.scrollTo(0, 0);
 };
+/** The form while you plan, or nothing. */
+export const form = () => (planning ? formScreen(() => ((planning = false), render(), window.scrollTo(0, 0)), render) : null);
+/** The cutoff on screen: its top, and two columns. */
+export function cutoffParts() {
+  const c = viewing ? at(viewing) : now();
+  const s = sums(c.key);
+  const side = [ticks(BILLS, s.bills, c, BILLS), ticks(SAVINGS, s.savings, c, SAVINGS), limits(s), where(s)].filter((el) => !!el);
+  const invite = s.pay === null && !viewing && h('button', { type: 'button', class: 'invite', onclick: () => plan(lines().length > 0) }, h('span', null, 'Plan your cutoffs'), h('span', { class: 'soft' }, 'Add your pay to see what’s left to spend'));
+  return [
+    top(c, s),
+    h('div', { class: 'first-half' }, invite, adding(c), owing(), spent(c, s)),
+    h('div', { class: 'second-half' }, side.map((el) => el!), !invite && h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => plan(true) }, 'Change my plan'))),
+  ];
+}
 function page() {
   const wrong = problem();
   if (wrong) return h('main', null, h('p', { class: 'bad', role: 'alert' }, wrong));
@@ -228,20 +242,19 @@ function page() {
     greeted = true;
     if (!lines().length) planning = true;
   }
-  if (planning) return h('main', { class: 'planning' }, formScreen(() => ((planning = false), render(), window.scrollTo(0, 0)), render));
-  const c = viewing ? at(viewing) : now();
-  const s = sums(c.key);
-  const side = [ticks(BILLS, s.bills, c, BILLS), ticks(SAVINGS, s.savings, c, SAVINGS), limits(s), where(s)].filter((el) => !!el);
-  const invite = s.pay === null && !viewing && h('button', { type: 'button', class: 'invite', onclick: () => plan(lines().length > 0) }, h('span', null, 'Plan your cutoffs'), h('span', { class: 'soft' }, 'Add your pay to see what’s left to spend'));
-  return h(
-    'main',
-    { class: 'cutoff' },
-    top(c, s),
-    h('div', { class: 'first-half' }, invite, adding(c), owing(), spent(c, s)),
-    h('div', { class: 'second-half' }, side.map((el) => el!), !invite && h('div', null, h('button', { type: 'button', class: 'pill', onclick: () => plan(true) }, 'Change my plan'))),
-  );
+  const asked = form();
+  return asked ? h('main', { class: 'planning' }, asked) : h('main', { class: 'cutoff' }, cutoffParts());
 }
+/** Draws the page around these screens, when they're part of another app. */
+let around: (() => void) | null = null;
+export const inside = (draw: () => void) => void (around = draw);
+/** Back to this cutoff, for the next visit. */
+export const reset = () => {
+  viewing = '';
+  earlier = false;
+};
 export function render() {
+  if (around) return around();
   const focused = document.activeElement as HTMLElement | null;
   const label = focused?.getAttribute('aria-label') ?? focused?.textContent;
   // Each of them has a colour.

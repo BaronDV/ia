@@ -504,6 +504,10 @@ worker.customBlock('year', {
     other_steps: stepsFor('Their steps'),
     other_plan: wordsOf('Their year plan'),
     other_savings: savingsOf('Their spending'),
+    // The same lists as the expenses block.
+    spending: spendingOf('Spending'),
+    budget: budgetOf('Plan'),
+    shared: sharedCosts,
     trips: {
       name: 'Together',
       description: 'The list you share in Today, with columns for trips. Kind needs Trip and Plan.',
@@ -547,10 +551,10 @@ worker.customBlock('year', {
   },
   grants: [
     { action: 'page.read', resource: 'data_sources' },
-    { action: 'page.insert', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:trips', 'data_source:trip_items', 'data_source:gym'] },
+    { action: 'page.insert', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:trips', 'data_source:trip_items', 'data_source:gym', 'data_source:spending', 'data_source:budget', 'data_source:shared'] },
     // On goals, only what fills them in, and one number for a goal they share.
-    { action: 'page.update', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:goals', 'data_source:other_goals', 'data_source:trips', 'data_source:trip_items', 'data_source:gym'] },
-    { action: 'page.archive', resource: ['data_source:entries', 'data_source:steps', 'data_source:trip_items', 'data_source:gym'] },
+    { action: 'page.update', resource: ['data_source:entries', 'data_source:steps', 'data_source:reviews', 'data_source:goals', 'data_source:other_goals', 'data_source:trips', 'data_source:trip_items', 'data_source:gym', 'data_source:spending', 'data_source:budget', 'data_source:shared'] },
+    { action: 'page.archive', resource: ['data_source:entries', 'data_source:steps', 'data_source:trip_items', 'data_source:gym', 'data_source:spending', 'data_source:budget', 'data_source:shared'] },
   ],
 });
 

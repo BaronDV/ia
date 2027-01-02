@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ahead, checklist, countdown, measure, milestoneName, nearest, reached, ready, suggest, tripWork, whenIs, type Item } from '../blocks/year/src/plans';
 import { categoryOf, has, lastSeen, nameOf, options, saysOf, slipped, todayIn, type Known } from '../blocks/year/src/categories';
+import { moneySays, type Purse } from '../blocks/year/src/purse';
 import { gymDay, history, lastWeight, liftsOn, sets, sessionOn, small, unfinished, upNext, type GymRow } from '../blocks/year/src/gym';
 import { begun, countsOf, disagree, entriesOf, guess, ideas, nextStep, progress, readCounts, thisWeek, toClose, weekSays, writeCounts, type Goal, type Logged, type Saved, type Side, type Step, type Trip, type World } from '../blocks/year/src/goals';
 
@@ -231,5 +232,20 @@ describe('categories', () => {
     expect(lastSeen(know({ gym: [...PLAN, went('A', '2027-01-08')] }, { me: side({ goals: all, log: [log('Read', '2027-01-06', 1)] }) }))).toBe('2027-01-08');
     expect(lastSeen(know())).toBe('');
     expect(sessionOn([...PLAN, went('A', '2027-01-08')], '2027-01-08')!.session).toBe('A');
+  });
+});
+
+describe('money in one line', () => {
+  const purse: Purse = { planned: true, savings: [], bills: [], left: 520000, spent: 80000, from: '2027-01-08', to: '2027-01-24', next: '2027-01-25' };
+  it('savings first, then bills, then what is left', () => {
+    expect(moneySays({ ...purse, savings: ['Trips'], bills: ['Rent'] }, '2027-01-10')).toBe('Put away your savings');
+    expect(moneySays({ ...purse, savings: ['Trips'], bills: ['Rent'] }, '2027-01-12')).toBe('Pay Rent');
+    expect(moneySays({ ...purse, bills: ['Rent', 'Phone'] }, '2027-01-12')).toBe('2 bills to pay');
+    expect(moneySays(purse, '2027-01-12')).toBe('₱5,200 left until Jan 25');
+    expect(moneySays({ ...purse, left: -30050 }, '2027-01-12')).toBe('₱300.50 over, until Jan 25');
+  });
+  it('works without a plan, and without pay', () => {
+    expect(moneySays({ ...purse, planned: false, left: null }, '2027-01-12')).toBe('Plan your first cutoff');
+    expect(moneySays({ ...purse, left: null }, '2027-01-12')).toBe('₱800 spent so far');
   });
 });

@@ -32,11 +32,11 @@ async function startShell(...options) {
 // One after the other, because each one builds the block into the same folder.
 const ready = await startShell(...['guide.home', 'brain.playbook'].flatMap((key) => ['--bind-page', `${key}=00000000-0000-4000-8000-0000000000e1`]));
 /** The same block for someone who has nothing in it yet. */
-const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.tasks', 'brain.projects', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals', 'money.spending', 'money.budget', 'money.shared', 'overview.shared', 'overview.first_spending', 'overview.second_spending', 'overview.first_budget', 'overview.second_budget', 'year.goals', 'year.entries', 'year.steps', 'year.year_plan', 'year.savings', 'year.saving_lines', 'year.trips', 'year.trip_items', 'year.gym'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
+const fresh = await startShell('--bind-data-source', 'today.resolutions=empty_resolutions.json', '--bind-data-source', 'dates.dates=empty_dates.json', ...['day.resolutions', 'day.tasks', 'day.notes', 'brain.notes', 'brain.topics', 'brain.courses', 'brain.tasks', 'brain.projects', 'playbook.progress', 'answers.first_plan', 'answers.second_plan', 'answers.first_goals', 'answers.second_goals', 'money.spending', 'money.budget', 'money.shared', 'overview.shared', 'overview.first_spending', 'overview.second_spending', 'overview.first_budget', 'overview.second_budget', 'year.goals', 'year.entries', 'year.steps', 'year.year_plan', 'year.savings', 'year.saving_lines', 'year.trips', 'year.trip_items', 'year.gym', 'year.spending', 'year.budget', 'year.shared'].flatMap((key) => ['--bind-data-source', `${key}=empty_${key.split('.')[1].replace(/^(first|second)_/, '').replace('goals', 'resolutions')}.json`]));
 /** The journal with a photo helper. Nothing is really there: each visit answers for it. */
 const HELPER = 'https://helper.example/photo';
 /** And the second person's expenses, where the two columns of what they share are swapped. */
-const helped = await startShell(...['answers.second_plan=unfinished_plan.json', 'money.spending=worker_second_spending.json', 'money.budget=worker_second_budget.json', 'money.shared=swapped_shared.json', 'year.steps=empty_steps.json', 'year.gym=empty_gym.json'].flatMap((one) => ['--bind-data-source', one]), { VITE_PHOTO_HELPER: HELPER });
+const helped = await startShell(...['answers.second_plan=unfinished_plan.json', 'money.spending=worker_second_spending.json', 'money.budget=worker_second_budget.json', 'money.shared=swapped_shared.json', 'year.steps=empty_steps.json', 'year.gym=empty_gym.json', 'year.savings=worker_spending.json'].flatMap((one) => ['--bind-data-source', one]), { VITE_PHOTO_HELPER: HELPER });
 const NAMES = { guide: 'Start here', dates: 'Our dates', day: 'My day', brain: 'Second Brain', playbook: 'Playbook', answers: 'Our answers', money: 'Expenses', overview: 'Our money', year: 'My year' };
 
 const browser = await chromium.launch();
@@ -1595,7 +1595,7 @@ const visits = [
     return [
       year({}, async (p, { until, open, back, big, goal, lines, title }) => {
         await step('year: one line for each category, and nothing else', async () => {
-          await until('.cats li', ['Gym | Session C is next', 'Money | Decide how much from each payday', 'Trips | Book where to stay', 'Reading | Choose the next book', 'Career | Finish one lesson']);
+          await until('.cats li', ['Gym | Session C is next', 'Money | Put away your savings', 'Trips | Book where to stay', 'Reading | Choose the next book', 'Career | Finish one lesson']);
           await p.app.getByText('Pack the gym bag the night before').waitFor(); // from Today's review
           assert.equal(await p.app.locator('.end, .goals, h2').count(), 0);
           await p.shot('year');
@@ -1699,16 +1699,40 @@ const visits = [
           await big('Choose the next book');
           await back();
         });
-        await step('year: money, and the window of one goal', async () => {
+        await step('year: money is the whole expenses app, with the savings goals under it', async () => {
+          const left = (text) => p.app.locator('h1').getByText(text, { exact: true }).waitFor();
           await open('Money');
-          await p.button('Joint savings: add an amount').or(p.button('Rainy day savings: add an amount')).first().waitFor();
+          await left('₱10,151');
+          await p.shot('year-money');
+          await p.axe();
+          await p.button('Add an expense').tap();
+          await p.app.getByLabel('How much?').fill('151');
+          await p.app.getByRole('radio', { name: 'Food' }).check();
+          await p.button('Save').tap();
+          await left('₱10,000');
+          await p.button('Change Food, ₱151').waitFor();
+          await p.button('Settled').tap();
+          await p.app.locator('.owing').waitFor({ state: 'hidden' });
+          await p.button('Internet: paid').tap();
+          await p.button('Savings: put away').tap();
+          await p.app.getByText('1 of 1 done').waitFor();
+          await p.button('Change my plan').tap();
+          await p.app.locator('.plan h1').waitFor();
+          await p.shot('year-money-plan');
+          await p.axe();
+          await p.button('Close').tap();
+          await p.button('Add an expense').waitFor();
+          await back();
+          await p.app.getByText(/^₱[\d,.]+ left until Mar 24$/).waitFor();
+          await p.shot('year-home-money');
+        });
+        await step('year: a savings goal, and its window', async () => {
+          await open('Money');
           assert.equal(await p.app.getByRole('button', { name: /^Rainy day savings: / }).count(), 0); // it fills itself in
           await p.button('Joint savings: add an amount').tap();
           await p.app.getByLabel('How much?').fill('1500');
           await p.button('Save').tap();
           await goal('Joint savings').getByText('₱10,500 of ₱60,000').waitFor();
-          await p.shot('year-money');
-          await p.axe();
           await goal('Joint savings').tap();
           await p.app.getByText('You and Alex fill this one together.').waitFor();
           await p.button('Add a step').tap();
@@ -1827,7 +1851,7 @@ const visits = [
       }),
       year({ now: '2027-03-17T09:00:00+08:00' }, async (p, { until, title, big }) =>
         step('year: after a week away, what slipped is a short list', async () => {
-          await p.button('Since Mar 9: 4 things').tap();
+          await p.button('Since Mar 10: 4 things').tap();
           await title('Welcome back');
           await until('.slip p:first-child', ['Gym', 'Finish one lesson', 'Book where to stay', 'Pack my bag the night before']);
           await p.shot('year-away');
@@ -1867,6 +1891,11 @@ const visits = [
           await p.button('A slow day off').tap();
           await p.button('Save').tap();
           await p.app.getByText('A slow day off').first().waitFor();
+          await back();
+          await open('Money');
+          await goal('Rainy day savings').getByText('₱0 of ₱30,000').waitFor();
+          await p.button('Savings: put away').tap(); // ticked in the expenses, counted for the goal
+          await goal('Rainy day savings').getByText('₱2,500 of ₱30,000').waitFor();
           await back();
           assert.doesNotMatch(await words(), harsh);
           assert.deepEqual(p.errors, []);

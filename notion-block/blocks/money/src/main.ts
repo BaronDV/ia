@@ -2,6 +2,7 @@ import '@fontsource-variable/hanken-grotesk';
 import '../../today/src/style.css';
 import '../../guide/src/pair.css';
 import './style.css';
+import './cutoff.css';
 import { initCustomBlock } from '@notionhq/custom-blocks';
 import { getTheme, subscribeToTheme } from '@notionhq/custom-blocks/preferences';
 import { h } from '../../today/src/dom';

@@ -24,7 +24,7 @@ export const nameOf = (c: Category, goals: Goal[]) => {
 export type Known = { w: World; items: Item[]; gym: GymRow[]; me: string; other: string };
 /** Without a plan for the gym, every bit of movement counts and nothing is ever missed. */
 export const gentle = (k: Known) => sessions(k.gym).length === 0;
-export const has = (k: Known): Category[] => ORDER.filter((c) => goalsIn(c, k.w.me.goals, k.w.today).length > 0 || (c === 'trips' && k.w.trips.some((t) => t.kind === TRIP && !t.done)));
+export const has = (k: Known): Category[] => ORDER.filter((c) => goalsIn(c, k.w.me.goals, k.w.today).length > 0 || (c === 'money' && k.w.me.goals.length > 0) || (c === 'trips' && k.w.trips.some((t) => t.kind === TRIP && !t.done)));
 
 export type Today =
   | { kind: 'gym'; says: string; done: boolean }
