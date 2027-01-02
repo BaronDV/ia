@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { NOTES, standIn } from './brain.mjs';
-import { PHOTOS } from './photos.mjs';
+import { HEIC, PHOTOS } from './photos.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -1141,6 +1141,62 @@ const visits = [
       await p.app.getByText("One of those isn't a photo this can open").waitFor();
       assert.equal(sent.length, 5);
       assert.deepEqual(p.errors, []);
+    });
+  }),
+  visit({ block: 'dates', url: helped.shellUrl, size: { width: 1440, height: 820 }, mouse: true }, async (p) => {
+    const sent = [];
+    const loaded = [];
+    p.context.on('request', (request) => /libheif/.test(request.url()) && loaded.push(request.url()));
+    await p.context.route(`${HELPER}**`, async (route) => {
+      const one = JSON.parse(route.request().postData());
+      sent.push(one);
+      await route.fulfill({ status: 202 });
+      await p.frame().evaluate(({ page, name }) => (window.saved[page] ??= []).push({ type: 'external', name, external: { url: 'https://prod-files-secure.s3.us-west-2.amazonaws.com/sample/coffee.jpg' } }), one);
+    });
+    const choose = (...files) => p.app.locator('.choose input').setInputFiles(files.map(([name, data]) => ({ name, mimeType: 'image/heic', buffer: Buffer.from(data, 'base64') })));
+    /** The size of a saved photo, and its colour a quarter and three quarters of the way across and down. */
+    const look = (data) =>
+      p.frame().evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/jpeg;base64,${data}`;
+        await image.decode();
+        const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+        const ink = canvas.getContext('2d');
+        ink.drawImage(image, 0, 0);
+        const at = (x, y) => [...ink.getImageData(image.width * x, image.height * y, 1, 1).data.slice(0, 3)];
+        return { size: [image.width, image.height], topLeft: at(0.25, 0.25), topRight: at(0.75, 0.25), bottomLeft: at(0.25, 0.75) };
+      }, data);
+    const near = (is, want) => assert.ok(is.every((n, i) => Math.abs(n - want[i]) <= 12), `${is} is not ${want}`);
+    await step("dates: an iPhone's own photos can be added from a Mac", async () => {
+      await p.button('March 6: Sunset by the bay').click();
+      assert.equal(loaded.length, 0); // it costs nothing until it's needed
+      await choose(['IMG_0001.HEIC', HEIC.side], ['renamed.jpg', HEIC.plain]);
+      await p.app.getByText('Opening your photos…').waitFor();
+      await p.app.locator('.photos > button').nth(3).waitFor({ timeout: 15000 });
+      const [side, plain] = [await look(sent[0].data), await look(sent[1].data)];
+      assert.deepEqual([side.size, plain.size], [[120, 160], [160, 120]]);
+      near(plain.topLeft, [200, 60, 60]);
+      near(plain.topRight, [40, 60, 200]);
+      near(plain.bottomLeft, [200, 60, 60]);
+      // Turned the right way up, and a little stronger, as the iPhone shows it.
+      near(side.topLeft, [217, 41, 52]);
+      near(side.topRight, [217, 41, 52]);
+      near(side.bottomLeft, [34, 61, 208]);
+      assert.ok(sent.every((s) => /^2027-03-06 [0-9a-f]{8}\.jpg$/.test(s.name)));
+    });
+    await step('dates: a broken iPhone photo is turned down, and the next one still works', async () => {
+      await choose(['broken.heic', HEIC.plain.slice(0, 400)], ['IMG_0002.HEIC', HEIC.plain]);
+      await p.app.getByText("One of those isn't a photo this can open").waitFor();
+      await p.app.locator('.photos > button').nth(4).waitFor({ timeout: 15000 });
+      assert.equal(sent.length, 3);
+      assert.deepEqual(p.errors, []);
+    });
+    await step('dates: says what to do about an iPhone photo added in Notion', async () => {
+      await p.frame().evaluate((page) => window.saved[page].push({ type: 'external', name: 'IMG_0003.HEIC', external: { url: 'https://prod-files-secure.s3.us-west-2.amazonaws.com/sample/IMG_0003.HEIC' } }), sent[0].page);
+      await choose(['IMG_0004.HEIC', HEIC.plain]);
+      await p.app.locator('.photos .missing').getByText('This is a HEIC photo. Add it here instead of in Notion.').waitFor({ timeout: 15000 });
+      await p.axe();
+      await p.shot('dates-heic');
     });
   }),
   /* ---------- My day ---------- */

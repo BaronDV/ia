@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { isHeic, isVivid } from '../blocks/dates/src/heic';
+import { HEIC } from '../e2e/photos.mjs';
 import { read, savePhoto, type Sent } from '../src/photo';
 
 const page = '00000000-0000-4000-8000-0000000000e1';
@@ -91,4 +93,18 @@ describe('what the helper accepts', () => {
     ['a name with a path', { ...sent('a.jpg'), name: '../a.jpg' }],
     ['no column', { ...sent('a.jpg'), column: '' }],
   ])('is not %s', (_what, body) => expect(read(body)).toBeNull());
+});
+
+describe("an iPhone's own photos", () => {
+  const bytes = (data: string) => new Uint8Array(Buffer.from(data, 'base64'));
+  const starts = (brand: string) => isHeic(new TextEncoder().encode(`\0\0\0\x18ftyp${brand}rest`));
+  it('are known by what is in them, not by their name', () => {
+    expect([HEIC.side, HEIC.plain].map((data) => isHeic(bytes(data)))).toEqual([true, true]);
+    expect(['heic', 'heix', 'mif1', 'avif', 'mp42', 'qt  '].map(starts)).toEqual([true, true, true, false, false, false]);
+    expect(isHeic(bytes('/9j/4AAQSkZJRgABAQ=='))).toBe(false);
+    expect(isHeic(new Uint8Array())).toBe(false);
+  });
+  it('keep their more vivid colours', () => {
+    expect([HEIC.side, HEIC.plain].map((data) => isVivid(bytes(data)))).toEqual([true, false]);
+  });
 });

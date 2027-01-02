@@ -26,6 +26,7 @@ const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const attempt = (run: Promise<unknown>) => void run.catch((error) => toast(message(error)));
 
 /* ---------- Photos ---------- */
+const HEIC = /\.hei[cf]$/i;
 /** One photo. If its address has stopped working, it asks Notion for a new one, once. */
 function picture(o: Outing, photo: Photo, alt: string) {
   const img = h('img', { src: photo.url, alt, loading: 'lazy', decoding: 'async', draggable: 'false' });
@@ -34,7 +35,7 @@ function picture(o: Outing, photo: Photo, alt: string) {
     const again = asked ? undefined : (await freshPhotos(o.id).catch(() => [])).find((p) => pathOf(p.url) === pathOf(photo.url));
     asked = true;
     if (again && again.url !== photo.url) img.src = photo.url = again.url;
-    else img.replaceWith(h('span', { class: 'missing' }, "This photo didn't load"));
+    else img.replaceWith(h('span', { class: 'missing' }, HEIC.test(photo.name) || HEIC.test(pathOf(photo.url)) ? 'This is a HEIC photo. Add it here instead of in Notion.' : "This photo didn't load"));
   });
   return img;
 }
@@ -80,7 +81,7 @@ function photoButton(start: () => ((photo: Ready) => void) | null) {
     const each = start();
     if (!each || !files.length) return;
     busy = busy.then(async () => {
-      const unreadable = await prepareAll(files, each);
+      const unreadable = await prepareAll(files, each, () => toast(files.length === 1 ? 'Opening your photo…' : 'Opening your photos…'));
       if (unreadable) toast(`${unreadable === 1 ? "One of those isn't a photo" : `${unreadable} of those aren't photos`} this can open`);
     });
   });

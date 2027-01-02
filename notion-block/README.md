@@ -67,7 +67,9 @@ To pick photos without leaving the app, turn on the helper (`src/photo.ts`), whi
 
 Never commit the address: anyone who has it can add photos to dates the connection can open. Photos
 are made smaller first, because Notion takes at most 768 KB at a time, and that also removes where
-they were taken. Videos and other files stay in Notion and aren't shown. With `blocks/guide/personal.json`, dates that
+they were taken. **Add photos** also opens the HEIC photos iPhones take, with
+[libheif](https://github.com/catdad-experiments/libheif-js) (LGPL-3.0). One added straight in Notion only shows on
+Apple's own browsers. Videos and other files stay in Notion and aren't shown. With `blocks/guide/personal.json`, dates that
 fall on the day of the month you got together say how long it has been.
 
 ## My day

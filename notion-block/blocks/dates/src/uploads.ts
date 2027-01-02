@@ -1,6 +1,7 @@
 /** Photos on their way to a date. A block can't upload files, so a helper in the same Worker saves them. */
 import { HELPER } from '../../../src/helper';
 import { arrived, photoColumn } from './data';
+import { isHeic, openHeic } from './heic';
 
 const address: string = HELPER || import.meta.env.VITE_PHOTO_HELPER || '';
 export const canUpload = address !== '';
@@ -28,8 +29,20 @@ function draw(image: ImageBitmap, longest: number, quality: number) {
   ink.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', quality);
 }
-async function prepare(file: Blob): Promise<Ready> {
-  const image = await createImageBitmap(file);
+/** Most browsers can't open an iPhone's own format themselves. That takes a moment, so `slow` can say so first. */
+async function opened(file: Blob, slow: () => void) {
+  try {
+    return await createImageBitmap(file);
+  } catch (error) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!isHeic(bytes)) throw error;
+    slow();
+    await pause(50); // opening it holds the screen still, so let the words appear
+    return openHeic(bytes);
+  }
+}
+async function prepare(file: Blob, slow: () => void): Promise<Ready> {
+  const image = await opened(file, slow);
   try {
     for (const [longest, quality] of SIZES) {
       const data = draw(image, longest, quality).split(',')[1]!;
@@ -79,11 +92,11 @@ async function work() {
 }
 
 /** Opens each file in turn. Returns how many weren't photos it could open. */
-export async function prepareAll(files: File[], each: (photo: Ready) => void) {
+export async function prepareAll(files: File[], each: (photo: Ready) => void, slow = () => {}) {
   let unreadable = 0;
   for (const file of files) {
     try {
-      each(await prepare(file));
+      each(await prepare(file, slow));
     } catch (error) {
       console.warn(error);
       unreadable++;
